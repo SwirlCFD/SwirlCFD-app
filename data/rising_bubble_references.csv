@@ -1,0 +1,12 @@
+# Hysing et al. (2009), Int. J. Numer. Meth. Fluids 60, 1259-1288: the same quantities of the three
+# groups' finest meshes, from the FEATFLOW benchmark's pages; and Aland & Voigt's (2012), Int. J. Numer.
+# Meth. Fluids 69, 747-761, Model 3 with epsilon = 0.005, which stops at t = 2 in case 2
+case,source,c_min,t_c,v_1,t_v1,v_2,t_v2,y_3,c_2,y_2
+1,TP2D,0.9012,1.904,0.2417,0.921,NaN,NaN,1.0813,NaN,NaN
+1,FreeLIFE,0.9011,1.875,0.2421,0.931,NaN,NaN,1.0799,NaN,NaN
+1,MooNMD,0.9013,1.9,0.2417,0.924,NaN,NaN,1.0817,NaN,NaN
+1,Aland & Voigt (2012),0.9045,1.946,0.2401,0.946,NaN,NaN,1.0785,NaN,NaN
+2,TP2D,0.5869,2.4,0.2524,0.733,0.2434,2.071,1.138,0.6913,0.9165
+2,FreeLIFE,0.4647,3.0,0.2514,0.728,0.244,1.984,1.1249,0.6744,0.9119
+2,MooNMD,0.5144,2.999,0.2502,0.732,0.2393,2.06,1.1376,0.6902,0.9152
+2,Aland & Voigt (2012),NaN,NaN,0.249,0.754,NaN,NaN,NaN,0.6722,0.9098

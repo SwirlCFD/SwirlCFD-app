@@ -13,6 +13,10 @@ release notes.
 
 ### Added
 
+- Hysing et al.'s (2009) two rising bubbles on the **Two-phase flows** page, density ratios 10
+  and 1000, with a phase field, a volume fraction and a conservative level set on three
+  grids: circularity, centre of mass and rise velocity against the values the benchmark's
+  three groups publish, whose time series, which state no licence, are not reproduced.
 - The **Two-phase flows** page of the validation gallery, opening with surface tension: a drop
   at rest with a phase field, a volume fraction and a conservative level set, its pressure
   jump against Laplace's law and its spurious currents, and a capillary wave's amplitude

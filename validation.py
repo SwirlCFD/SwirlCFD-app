@@ -318,6 +318,18 @@ def laplace_error(row: dict) -> float:
     return abs(relative(row["jump"], row["laplace"]))
 
 
+#: The groups of Hysing et al.'s (2009) benchmark of rising bubbles.
+BUBBLE_GROUPS = ("TP2D", "FreeLIFE", "MooNMD")
+
+
+def bubble_deviation(case: int, method: str, n: int) -> float:
+    """The largest relative difference of a rising bubble's least circularity, peak rise
+    velocity and height at t = 3 on n x 2n cells from TP2D's."""
+    found = rows(read("rising_bubble.csv"), case=case, method=method, N=n)[0]
+    reference = rows(read("rising_bubble_references.csv"), case=case, source="TP2D")[0]
+    return max(abs(relative(found[name], reference[name])) for name in ("c_min", "v_1", "y_3"))
+
+
 def nominal(re_tau: float) -> int:
     """The Re_τ a DNS is known by, as its file names it: 1000 for Lee & Moser's 1000.512."""
     return int(CHANNEL_DNS[re_tau].split("retau")[1].removesuffix(".csv"))

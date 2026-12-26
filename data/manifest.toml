@@ -268,6 +268,21 @@ package_version = "0.9.0"
 script = "fast/rayleigh_benard_onset.jl"
 sources_sha256 = "9bd9e705ee2f545beedd66550416e1889e0696d8b030483779599c9fbf0166d1"
 
+["rising_bubble.csv"]
+package_version = "0.9.0"
+script = "slow/rising_bubble.jl"
+sources_sha256 = "07428289b605586459c9d636abdacc99b9ecae9b135afad72a6b7e3a1afb1f24"
+
+["rising_bubble_history.csv"]
+package_version = "0.9.0"
+script = "slow/rising_bubble.jl"
+sources_sha256 = "07428289b605586459c9d636abdacc99b9ecae9b135afad72a6b7e3a1afb1f24"
+
+["rising_bubble_references.csv"]
+package_version = "0.9.0"
+script = "slow/rising_bubble.jl"
+sources_sha256 = "07428289b605586459c9d636abdacc99b9ecae9b135afad72a6b7e3a1afb1f24"
+
 ["static_drop.csv"]
 package_version = "0.9.0"
 script = "slow/static_drop.jl"

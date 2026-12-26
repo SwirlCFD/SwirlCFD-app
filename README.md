@@ -53,8 +53,9 @@ own similarity solutions, and Betts & Bokhari's (2000) turbulent tall cavity wit
 models that resolve the viscous sublayer: their profiles and Nusselt numbers, and what the
 measurements, which are licensed CC BY-NC-SA 4.0 and not reproduced, make of them. The
 **Two-phase flows** page sets a drop at rest with a phase field, a volume fraction and a
-conservative level set against Laplace's law, with its spurious currents, and a capillary
-wave against Prosperetti's (1981) solution. The solver is Julia, which does not run in the browser: the gallery shows results worked out beforehand (see
+conservative level set against Laplace's law, with its spurious currents, a capillary
+wave against Prosperetti's (1981) solution, and Hysing et al.'s (2009) two rising bubbles
+against the values the benchmark's groups publish. The solver is Julia, which does not run in the browser: the gallery shows results worked out beforehand (see
 Precomputed results). Where the app runs locally, the **Run a simulation** page runs the
 setup of the model equations page with the package, on a coarse grid, through juliacall,
 charts its residual after each step, sets the cavity's centreline profiles against their
