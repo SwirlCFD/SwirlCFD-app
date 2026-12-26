@@ -1,7 +1,7 @@
 """The two-phase flows of the validation gallery, opening with surface tension: a drop at rest,
 its pressure jump against Laplace's law and its spurious currents, with a phase field, a volume
 fraction and a conservative level set, and a capillary wave's amplitude against Prosperetti's
-(1981) solution.
+(1981) solution; then Hysing et al.'s (2009) two rising bubbles against the benchmark's groups.
 
 The results come from data/, through validation, which the tests check without Streamlit.
 """
@@ -11,11 +11,19 @@ import pandas as pd
 import streamlit as st
 
 import validation as va
-from charts import GREY, ORANGE, TEAL, described, provenance
+from charts import GREY, ORANGE, TEAL, VIOLET, described, provenance
 
 REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
 DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
 WAVE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/capillary_wave"
+BUBBLE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rising_bubble"
+FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
+            "bubble.html")
+#: The bubbles' charts: each quantity's column in the history, its title, and the benchmark's
+#: points on it, as the columns of its value and of its time, or the time itself.
+BUBBLE_CHARTS = (("v", "Rise velocity", (("v_1", "t_v1"), ("v_2", "t_v2"))),
+                 ("circularity", "Circularity", (("c_min", "t_c"),)),
+                 ("y", "Centre of mass", (("y_3", 3.0),)))
 #: How the fluids are told apart, as the drop's tables name it, and as the page does.
 METHODS = {"phase field": "Phase field", "volume of fluid": "Volume of fluid",
            "level set": "Conservative level set"}
@@ -154,11 +162,121 @@ def capillary_wave() -> None:
     provenance("capillary_wave.csv")
 
 
+def bubble_chart(case: int, column: str, title: str, points: tuple) -> None:
+    """A quantity of the bubble of case against time, by each method on the finest grid, and
+    the benchmark groups' values of it at the times they take them."""
+    history = va.read("rising_bubble_history.csv")
+    groups = [row for row in va.rows(va.read("rising_bubble_references.csv"), case=case)
+              if row["source"] in va.BUBBLE_GROUPS]
+    frame = pd.concat([pd.DataFrame(
+        {"t": [row["t"] for row in found], title: [row[column] for row in found], "Curve": name})
+        for method, name in METHODS.items()
+        for found in [va.rows(history, case=case, method=method, N=256)]])
+    marks = pd.DataFrame([
+        {"t": when if isinstance(when, float) else row[when], title: row[name],
+         "Curve": "Hysing et al. (2009)", "Group": row["source"]}
+        for name, when in points for row in groups if row[name] == row[name]])
+    names = [*METHODS.values(), "Hysing et al. (2009)"]
+    legend = alt.Legend(orient="bottom", columns=1, symbolType="stroke", symbolSize=300)
+    colour = alt.Color("Curve:N", title=None, sort=names, legend=legend,
+                       scale=alt.Scale(domain=names, range=[TEAL, ORANGE, GREY, VIOLET]))
+    # Dashes, as the curves run over one another; the points' own is a dot in the legend
+    dash = alt.StrokeDash("Curve:N", title=None, sort=names, legend=legend,
+                          scale=alt.Scale(domain=names, range=[[1, 0], [6, 3], [2, 2], [3, 30]]))
+    x = alt.X("t:Q", title="t")
+    y = alt.Y(f"{title}:Q", title=title, scale=alt.Scale(zero=False))
+    shown = [alt.Tooltip("t:Q", format=".4g"), alt.Tooltip(f"{title}:Q", format=".4g")]
+    chart = alt.Chart(frame).mark_line().encode(
+        x=x, y=y, color=colour, strokeDash=dash, order="t:Q", tooltip=["Curve", *shown])
+    chart += alt.Chart(marks).mark_point(filled=True, size=60, opacity=1).encode(
+        x=x, y=y, color=colour, tooltip=["Group", *shown])
+    described(chart.properties(title=f"{title}, case {case}"),
+              f"{title} of the bubble of case {case} from t = 0 to 3 with a phase field, a volume "
+              f"fraction and a conservative level set on 256 × 512 cells, and {len(marks)} points "
+              "of the benchmark's three groups.", pd.concat([frame, marks]))
+
+
+def bubble_table(case: int) -> None:
+    """The benchmark's quantities of the bubble of case: the groups', and each run's."""
+    def shown(row, name, decimals=4):
+        return "–" if row[name] != row[name] else f"{row[name]:.{decimals}f}"
+    table = []
+    for row in (va.rows(va.read("rising_bubble_references.csv"), case=case)
+                + va.rows(va.read("rising_bubble.csv"), case=case)):
+        ours = "method" in row
+        table.append({"": METHODS[row["method"]] if ours else row["source"],
+                      "N": str(row["N"]) if ours else "–", "c_min": shown(row, "c_min"),
+                      "at t": shown(row, "t_c", 3), "v_max": shown(row, "v_1"),
+                      "at t ": shown(row, "t_v1", 3)})
+        if case == 2:
+            table[-1] |= {"v_max,2": shown(row, "v_2"), "at t  ": shown(row, "t_v2", 3),
+                          "c(2)": shown(row, "c_2"), "y_c(2)": shown(row, "y_2")}
+        table[-1]["y_c(3)"] = shown(row, "y_3")
+    st.dataframe(pd.DataFrame(table), hide_index=True, height="content")
+
+
+def rising_bubbles() -> None:
+    """Hysing et al.'s two rising bubbles against the benchmark's groups."""
+    st.header("Rising bubbles")
+    st.markdown(
+        "The benchmark of Hysing et al. (2009): a bubble of radius 0.25 rises from rest through "
+        "a heavier fluid, under the gravity 0.98, in a box 1 wide and 2 high, no-slip at the "
+        "bottom and the top and free-slip at the sides. In case 1 the fluid around is 10 times "
+        "as dense and as viscous as the bubble, and the bubble settles into an ellipse; in "
+        "case 2 it is 1000 times as dense and 100 times as viscous, with less surface tension, "
+        "and the bubble spreads into a skirt that trails two thin filaments. MAC2 with RK3CN "
+        f"on N × 2N cells to $t = 3$, as the package's [rising_bubble]({BUBBLE_EXAMPLE}) "
+        "example runs it, the phase field's interface $2\\varepsilon$ wide for "
+        "$\\varepsilon = 2h$, with the mobility $10^{-5}$.")
+    st.markdown(
+        "The benchmark follows the bubble's centre of mass $y_c$, its rise velocity $v_c$ and its "
+        "circularity, the perimeter of the circle of its area over its own perimeter. The "
+        f"points are the values that its three groups, TP2D, FreeLIFE and MooNMD, [publish]"
+        f"({FEATFLOW}) for their finest meshes. Their time series state no licence, so the "
+        "page does not reproduce them.")
+    for tab, case in zip(st.tabs(["Case 1: density ratio 10", "Case 2: density ratio 1000"]),
+                         (1, 2)):
+        with tab:
+            for place, chart in zip(st.columns(3), BUBBLE_CHARTS):
+                with place:
+                    bubble_chart(case, *chart)
+            bubble_table(case)
+            if case == 1:
+                off = {method: 100 * va.bubble_deviation(1, method, 256) for method in METHODS}
+                coarse = {method: 100 * va.bubble_deviation(1, method, 64) for method in METHODS}
+                st.markdown(
+                    "$c_{min}$ is the least circularity, $v_{max}$ the peak rise velocity and "
+                    "$y_c(3)$ the centre of mass's height at $t = 3$. On 64 × 128 cells the "
+                    f"volume fraction is within {coarse['volume of fluid']:.2f}% of TP2D's in all "
+                    f"three, the level set within {coarse['level set']:.1f}% and the phase field "
+                    f"within {coarse['phase field']:.0f}%; on 256 × 512 they are within "
+                    f"{off['volume of fluid']:.2f}%, {off['level set']:.2f}% and "
+                    f"{off['phase field']:.1f}%. The phase field's error shrinks with its "
+                    "interface's width: Aland & Voigt's (2012) phase field, whose interface is "
+                    "0.64 times as wide as the one on 256 × 512 cells, lies between it and the "
+                    "groups.")
+            else:
+                st.markdown(
+                    "$v_{max,2}$ is the largest rise velocity after $t = 1.5$, and $c(2)$ and "
+                    "$y_c(2)$ are the circularity and the height at $t = 2$. Up to about then "
+                    "the groups agree; later, as the filaments thin, they part, and their least "
+                    "circularities range from 0.46 to 0.59, so there is no one answer to come "
+                    "near. The volume fraction and the level set find the second peak on every "
+                    "grid, the level set's nearing the groups' as its profile thins. The phase "
+                    "field's bubble only slows down after $t = 1.5$ on the two coarser grids, "
+                    "where its $v_{max,2}$ is no peak, and speeds up a little on 256 × 512 "
+                    "cells.")
+    provenance("rising_bubble.csv")
+
+
 st.title("Two-phase flows")
 st.markdown(
     "Two immiscible fluids, told apart by a phase field, a volume fraction or a conservative "
     "level set, whose equations the **Model equations** page sets out. First, what surface "
-    "tension does on its own: hold a drop at rest, and make a wave oscillate.")
+    "tension does on its own: hold a drop at rest, and make a wave oscillate. Then, with "
+    "gravity and fluids of different densities, a bubble that rises.")
 static_drop()
 st.divider()
 capillary_wave()
+st.divider()
+rising_bubbles()

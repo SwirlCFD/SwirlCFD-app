@@ -13,8 +13,8 @@ APP_REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD-app"
 
 #: The colours of the charts, which read on the light and the dark theme alike: the
 #: package's in a teal near the theme's, a reference's or a second curve's in orange, and
-#: a guide in grey.
-TEAL, ORANGE, GREY = "#1a9aa1", "#e07b39", "#8a9a9c"
+#: a guide in grey; and a reference's beside three curves in violet.
+TEAL, ORANGE, GREY, VIOLET = "#1a9aa1", "#e07b39", "#8a9a9c", "#a45bd0"
 #: A map's lightest colour, at a field's least value, or at zero between two of the colours
 #: above; and the ink of what a map draws over its colours.
 PAPER, INK = "#f4f1ea", "#1b2a2e"

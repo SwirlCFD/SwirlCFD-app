@@ -355,10 +355,12 @@ def test_the_two_phase_page_shows_the_drop_and_the_wave_from_the_data():
     at = two_phase_page()
     assert not at.exception
     assert at.title[0].value == "Two-phase flows"
-    assert [header.value for header in at.main.header] == ["Static drop", "Capillary wave"]
-    assert len(at.main.get("vega_lite_chart")) == 2
+    assert [header.value for header in at.main.header] == [
+        "Static drop", "Capillary wave", "Rising bubbles"]
+    # The drop's and the wave's, and three quantities of each bubble
+    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3
     captions = [caption.value for caption in at.main.caption]
-    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 2
+    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 3
     frames = [frame.value for frame in at.main.dataframe]
     drop, = [frame for frame in frames if "max |u|, end" in frame]
     runs = va.read("static_drop.csv")
@@ -377,6 +379,20 @@ def test_the_wave_s_chart_follows_its_grid():
     error = va.value(va.read("capillary_wave.csv"), "error", N=32)
     assert any("32 × 96 cells" in caption.value and f"{error:.4f} a₀" in caption.value
                for caption in at.main.caption)
+
+
+def test_the_bubbles_tables_set_each_run_beside_the_benchmark():
+    at = two_phase_page()
+    first, second = [frame.value for frame in at.main.dataframe if "y_c(3)" in frame.value]
+    runs = va.read("rising_bubble.csv")
+    for table, case in ((first, 1), (second, 2)):
+        assert list(table[""])[:4] == ["TP2D", "FreeLIFE", "MooNMD", "Aland & Voigt (2012)"]
+        assert list(table["v_max"])[4:] == [f"{row['v_1']:.4f}" for row in va.rows(runs, case=case)]
+    assert "v_max,2" in second and "v_max,2" not in first
+    # Aland & Voigt stop at t = 2 in case 2
+    assert list(second["y_c(3)"])[3] == "–"
+    text = " ".join(markdown.value for markdown in at.main.markdown)
+    assert "state no licence" in text and "does not reproduce them" in text
 
 
 def test_the_navigation_puts_two_phase_flows_after_turbulent_flows():

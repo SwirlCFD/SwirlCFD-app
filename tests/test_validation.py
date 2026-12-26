@@ -566,3 +566,32 @@ def test_the_capillary_wave_converges_to_prosperetti_s():
         largest = max(abs(row["amplitude"] - va.interpolate(taus, amplitudes, row["tau"]))
                       for row in found)
         assert 0.9 * error < largest < error + 1e-3
+
+
+def test_the_rising_bubbles_near_the_benchmark_as_the_grid_is_refined():
+    runs, references = va.read("rising_bubble.csv"), va.read("rising_bubble_references.csv")
+    methods = ("phase field", "volume of fluid", "level set")
+    assert len(runs.rows) == 2 * len(methods) * 3
+    assert references.column("source") == [*va.BUBBLE_GROUPS, "Aland & Voigt (2012)"] * 2
+    for method in ("phase field", "level set"):
+        off = [va.bubble_deviation(1, method, n) for n in (64, 128, 256)]
+        assert off == sorted(off, reverse=True)
+    assert all(va.bubble_deviation(1, "volume of fluid", n) < 0.0035 for n in (64, 128, 256))
+    assert va.bubble_deviation(1, "level set", 256) < 0.0025
+    assert va.bubble_deviation(1, "phase field", 256) < 0.016
+    for method in methods:                  # case 2 up to its first peak, where the groups agree
+        found = va.rows(runs, case=2, method=method, N=256)[0]
+        assert abs(va.relative(found["v_1"], 0.2524)) < 0.015
+        assert abs(va.relative(found["y_2"], 0.9165)) < 0.01
+
+
+def test_the_bubbles_histories_hold_the_quantities_of_their_tables():
+    runs, history = va.read("rising_bubble.csv"), va.read("rising_bubble_history.csv")
+    for row in va.rows(runs):
+        found = va.rows(history, case=row["case"], method=row["method"], N=row["N"])
+        assert found[0]["t"] < 0.05 and found[-1]["t"] == pytest.approx(3, abs=0.02)
+        assert found[-1]["y"] == pytest.approx(row["y_3"], abs=1e-9)
+        # The history keeps every third record: its extremes are the run's, or just within them
+        assert row["c_min"] <= min(r["circularity"] for r in found) < row["c_min"] + 0.01
+        early = max(r["v"] for r in found if r["t"] < 1.5)
+        assert row["v_1"] - 0.002 < early <= row["v_1"]
