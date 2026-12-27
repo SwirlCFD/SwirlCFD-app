@@ -163,6 +163,16 @@ package_version = "0.9.0"
 script = "slow/heated_cavity.jl"
 sources_sha256 = "93e4147b8dbe7f6275109487cb9556eefd01dd1782b42d0eab1af6e17331564a"
 
+["interface_advection.csv"]
+package_version = "0.9.0"
+script = "slow/interface_advection.jl"
+sources_sha256 = "0f23455a38f338080a93ad4b2cc3b66110ddf0ca21187e92fc018ff5c838253d"
+
+["interface_advection_segments.csv"]
+package_version = "0.9.0"
+script = "slow/interface_advection.jl"
+sources_sha256 = "0f23455a38f338080a93ad4b2cc3b66110ddf0ca21187e92fc018ff5c838253d"
+
 ["lee_moser_retau1000.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"

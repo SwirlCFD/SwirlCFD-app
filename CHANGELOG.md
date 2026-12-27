@@ -13,6 +13,10 @@ release notes.
 
 ### Added
 
+- Interface advection on the **Two-phase flows** page: Rider & Kothe's (1998) single vortex and
+  Zalesak's (1979) slotted disk, carried by flows that bring them back, as a volume fraction
+  and as a conservative level set: their shapes, their distance from where they started and
+  their volume.
 - The Rayleigh–Taylor instability on the **Two-phase flows** page, a heavier fluid over a
   lighter one at Atwood number 0.5: a small wave's growth rate against linear theory, for the
   interface's own profile and a sharp one, and the bubble and spike at Re = 3000 on three grids.

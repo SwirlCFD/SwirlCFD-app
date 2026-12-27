@@ -330,6 +330,23 @@ def bubble_deviation(case: int, method: str, n: int) -> float:
     return max(abs(relative(found[name], reference[name])) for name in ("c_min", "v_1", "y_3"))
 
 
+def circle(points: int = 181) -> list[tuple[float, float]]:
+    """The disk that the single vortex winds up and brings back, of radius 0.15 about (0.5, 0.75):
+    points once round it."""
+    angles = (2 * math.pi * k / (points - 1) for k in range(points))
+    return [(0.5 + 0.15 * math.cos(a), 0.75 + 0.15 * math.sin(a)) for a in angles]
+
+
+def slotted_disk(points: int = 181) -> list[tuple[float, float]]:
+    """The boundary of Zalesak's disk, the same disk less a slot 0.05 wide from its bottom up to
+    y = 0.85: round the circle from the slot's right side to its left, and through the slot."""
+    mouth = math.asin(0.025 / 0.15)
+    angles = (-math.pi / 2 + mouth + 2 * (math.pi - mouth) * k / (points - 1)
+              for k in range(points))
+    arc = [(0.5 + 0.15 * math.cos(a), 0.75 + 0.15 * math.sin(a)) for a in angles]
+    return [*arc, (0.475, 0.85), (0.525, 0.85), arc[0]]
+
+
 def nominal(re_tau: float) -> int:
     """The Re_τ a DNS is known by, as its file names it: 1000 for Lee & Moser's 1000.512."""
     return int(CHANNEL_DNS[re_tau].split("retau")[1].removesuffix(".csv"))
