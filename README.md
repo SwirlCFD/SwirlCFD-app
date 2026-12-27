@@ -28,7 +28,8 @@ searches them. The
 **Verification** page shows the observed orders of MAC2, MAC4 and the DGSEM in space, and
 of each time scheme on each of them, against the package's manufactured solutions, and of
 MAC2 and the DGSEM on seven flows with exact solutions, with the errors in L∞, and of
-MAC2 with each turbulence model, and a buoyant scalar, against its manufactured fields. The
+MAC2 with each turbulence model, and a buoyant scalar, against its manufactured fields, and with a
+phase field, its fluids alike or of densities 10 and 1, against its own. The
 **Lid-driven cavity** page of the validation gallery sets the package's centreline
 profiles against Ghia, Ghia & Shin (1982) at Re = 100 and Botella & Peyret (1998) at Re =
 1000, with their errors in L∞ and the order at which they fall. The **Backward-facing

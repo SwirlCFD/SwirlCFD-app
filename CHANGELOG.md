@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- The **Verification** page's orders with a phase field: MAC2's errors and orders in the
+  velocity, the pressure and φ against the package's manufactured phase field, with fluids of
+  equal densities and of densities 10 and 1, between walls and across periodic sides.
 - Martin & Moyce's (1952) dam break on the **Two-phase flows** page, a water column collapsing
   in air, as a volume fraction and as a conservative level set on three grids: the surge front
   and the residual column's height against their measurements.

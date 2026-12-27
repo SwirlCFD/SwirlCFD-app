@@ -376,9 +376,12 @@ def channel_deviation(y_plus: list[float], u: list[float], reference_y_plus: lis
                for y, found in zip(reference_y_plus, reference_u))
 
 
-#: The turbulence models of manufactured_turbulence's study, as its table names them, and their
-#: fields.
+#: The turbulence models of manufactured_turbulence's study, as its table names them, and its
+#: fields, with the phase field's.
 TURBULENCE_MODELS = {"k-epsilon": "k-ε", "Launder-Sharma": "Launder–Sharma", "Chien": "Chien",
                      "k-omega": "k-ω", "SST": "SST", "Spalart-Allmaras": "Spalart–Allmaras"}
-TURBULENCE_FIELDS = {"velocity": "velocity", "pressure": "pressure", "k": "k", "epsilon": "ε",
-                     "omega": "ω", "nu_tilde": "ν̃", "c": "c"}
+FIELDS = {"velocity": "velocity", "pressure": "pressure", "k": "k", "epsilon": "ε",
+                     "omega": "ω", "nu_tilde": "ν̃", "c": "c", "phi": "φ"}
+
+#: The sides of manufactured_phase_field's flows, as its study's table names them.
+PHASE_FLOWS = {"walls": "between walls", "periodic": "across periodic sides"}
