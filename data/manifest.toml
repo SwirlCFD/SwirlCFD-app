@@ -83,6 +83,21 @@ package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
 sources_sha256 = "c4fed2d948adf29c8a47b61d0ed16bf93228ffb2eaf1288d24d57ede41aca0d6"
 
+["dam_break_column.csv"]
+package_version = "0.9.0"
+script = "slow/dam_break.jl"
+sources_sha256 = "22ff7a27915f8934b48263332f1d6768691d77e1e8f66c0c1339b6b507fcbf31"
+
+["dam_break_front.csv"]
+package_version = "0.9.0"
+script = "slow/dam_break.jl"
+sources_sha256 = "22ff7a27915f8934b48263332f1d6768691d77e1e8f66c0c1339b6b507fcbf31"
+
+["dam_break_history.csv"]
+package_version = "0.9.0"
+script = "slow/dam_break.jl"
+sources_sha256 = "22ff7a27915f8934b48263332f1d6768691d77e1e8f66c0c1339b6b507fcbf31"
+
 ["driver_seegmiller_cf.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
@@ -197,6 +212,16 @@ sources_sha256 = "5e4ab0ebb696685450e1f1269ae3d2899a1f65e4eaa9043cea2282c561b9d3
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
 sources_sha256 = "dd8fe6c7ce78d5032c614aaf5a32854cd85dd1a94de27aec85814ca6b6ec2a75"
+
+["martin_moyce_column.csv"]
+package_version = "0.9.0"
+script = "slow/dam_break.jl"
+sources_sha256 = "22ff7a27915f8934b48263332f1d6768691d77e1e8f66c0c1339b6b507fcbf31"
+
+["martin_moyce_front.csv"]
+package_version = "0.9.0"
+script = "slow/dam_break.jl"
+sources_sha256 = "22ff7a27915f8934b48263332f1d6768691d77e1e8f66c0c1339b6b507fcbf31"
 
 ["mixed_convection.csv"]
 package_version = "0.9.0"

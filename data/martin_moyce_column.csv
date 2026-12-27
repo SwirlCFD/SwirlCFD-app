@@ -1,0 +1,14 @@
+# Martin & Moyce (1952), Phil. Trans. R. Soc. A 244, 312-324, the plane collapse of the 2.25 inch column, n^2 = 2:
+# Table 6, the residual column's height H against t, from when the column's release was switched on
+t,H
+0.56,0.94
+0.77,0.89
+0.93,0.83
+1.08,0.78
+1.28,0.72
+1.46,0.67
+1.66,0.61
+1.84,0.56
+2.0,0.5
+2.21,0.44
+2.45,0.39

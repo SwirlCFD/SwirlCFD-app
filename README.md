@@ -56,9 +56,10 @@ measurements, which are licensed CC BY-NC-SA 4.0 and not reproduced, make of the
 conservative level set against Laplace's law, with its spurious currents, a capillary
 wave against Prosperetti's (1981) solution, Hysing et al.'s (2009) two rising bubbles
 against the values the benchmark's groups publish, the Rayleigh–Taylor instability, a small
-wave's growth rate against linear theory and the bubble and spike it ends in, and two
-shapes, Rider & Kothe's (1998) single vortex and Zalesak's (1979) slotted disk, carried by
-flows that bring them back. The solver is Julia, which does not run in the browser: the gallery shows results worked out beforehand (see
+wave's growth rate against linear theory and the bubble and spike it ends in, Martin & Moyce's
+(1952) collapsing water column against their measurements, and two shapes, Rider &
+Kothe's (1998) single vortex and Zalesak's (1979) slotted disk, carried by flows that
+bring them back. The solver is Julia, which does not run in the browser: the gallery shows results worked out beforehand (see
 Precomputed results). Where the app runs locally, the **Run a simulation** page runs the
 setup of the model equations page with the package, on a coarse grid, through juliacall,
 charts its residual after each step, sets the cavity's centreline profiles against their

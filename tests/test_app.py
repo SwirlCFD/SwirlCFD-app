@@ -357,12 +357,12 @@ def test_the_two_phase_page_shows_the_drop_and_the_wave_from_the_data():
     assert at.title[0].value == "Two-phase flows"
     assert [header.value for header in at.main.header] == [
         "Static drop", "Capillary wave", "Rising bubbles", "Rayleigh–Taylor instability",
-        "Interface advection"]
-    # The drop's and the wave's, three quantities of each bubble, the instability's three, and
-    # three maps of each method's interfaces
-    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3 + 3 + 2 * 3
+        "Dam break", "Interface advection"]
+    # The drop's and the wave's, three quantities of each bubble, the instability's three, the
+    # dam's two and three maps of the interfaces for each method
+    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3 + 3 + 2 * 2 + 2 * 3
     captions = [caption.value for caption in at.main.caption]
-    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 6
+    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 7
     frames = [frame.value for frame in at.main.dataframe]
     drop, = [frame for frame in frames if "max |u|, end" in frame]
     runs = va.read("static_drop.csv")
@@ -415,6 +415,16 @@ def test_the_advected_shapes_tables_hold_each_method_s_errors():
     for table, method in zip(tables, ("volume of fluid", "level set"), strict=True):
         assert list(table["Error, end"]) == [
             f"{row['error_end']:.2e}" for row in va.rows(runs, method=method)]
+
+
+def test_the_dam_break_s_tables_set_each_grid_beside_martin_and_moyce():
+    tables = [frame.value for frame in two_phase_page().main.dataframe
+              if "Martin & Moyce" in frame.value]
+    assert len(tables) == 4                 # the front's and the column's, by each method
+    runs = va.read("dam_break_front.csv")
+    assert list(tables[0]["320 × 160"]) == [
+        f"{row['T']:.3f}" for row in va.rows(runs, method="volume of fluid", N=160)]
+    assert list(tables[0]["Martin & Moyce"])[2] == "1.19"
 
 
 def test_the_navigation_puts_two_phase_flows_after_turbulent_flows():

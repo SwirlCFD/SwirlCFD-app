@@ -3,10 +3,13 @@ its pressure jump against Laplace's law and its spurious currents, with a phase 
 fraction and a conservative level set, and a capillary wave's amplitude against Prosperetti's
 (1981) solution; then Hysing et al.'s (2009) two rising bubbles against the benchmark's groups,
 the Rayleigh–Taylor instability, a small wave's growth rate against linear theory and the
-fingers it ends in, and two shapes carried by flows that bring them back.
+fingers it ends in, Martin & Moyce's (1952) collapsing water column against their measurements,
+and two shapes carried by flows that bring them back.
 
 The results come from data/, through validation, which the tests check without Streamlit.
 """
+
+import math
 
 import altair as alt
 import numpy as np
@@ -22,6 +25,7 @@ WAVE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/capillary_wave"
 BUBBLE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rising_bubble"
 TAYLOR_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rayleigh_taylor"
 ADVECTION_EXAMPLE = f"{REPOSITORY}/tree/master/examples/interface_advection"
+DAM_EXAMPLE = f"{REPOSITORY}/tree/master/examples/dam_break"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
             "bubble.html")
 #: The bubbles' charts: each quantity's column in the history, its title, and the benchmark's
@@ -495,13 +499,96 @@ def interface_advection() -> None:
     provenance("interface_advection.csv")
 
 
+def dam_chart(method: str, y: str, title: str, axis: str, scale: float, measured: str,
+              times: str) -> None:
+    """The surge front or the residual column on each grid by a method against time, t times
+    scale, and Martin & Moyce's points."""
+    history, found = va.read("dam_break_history.csv"), va.read(measured)
+    grids = sorted(set(history.column("N")))
+    across = "T = √2 t" if scale != 1 else "t"
+    curves = [f"{2 * n} × {n} cells" for n in grids]
+    names = [*curves, "Martin & Moyce (1952)"]
+    frame = pd.concat([pd.DataFrame(
+        {across: [scale * row["t"] for row in rows], axis: [row[y] for row in rows], "Curve": name})
+        for n, name in zip(grids, curves) for rows in [va.rows(history, method=method, N=n)]])
+    marks = pd.DataFrame({across: found.column(times), axis: found.column(y),
+                          "Curve": names[-1]})
+    legend = alt.Legend(orient="bottom", columns=2, symbolType="stroke", symbolSize=300)
+    colour = alt.Color("Curve:N", title=None, sort=names, legend=legend, scale=alt.Scale(
+        domain=names, range=[GREY, ORANGE, TEAL, VIOLET]))
+    # Dashes, as the curves run over one another; the points' own is a dot in the legend
+    dash = alt.StrokeDash("Curve:N", title=None, sort=names, legend=legend, scale=alt.Scale(
+        domain=names, range=[[2, 2], [6, 3], [1, 0], [3, 30]]))
+    x, y = alt.X(f"{across}:Q", title=across), alt.Y(f"{axis}:Q", title=axis)
+    shown = [alt.Tooltip(f"{across}:Q", format=".3g"), alt.Tooltip(f"{axis}:Q", format=".3f")]
+    chart = alt.Chart(frame).mark_line().encode(
+        x=x, y=y, color=colour, strokeDash=dash, order=f"{across}:Q", tooltip=["Curve", *shown])
+    chart += alt.Chart(marks).mark_point(filled=True, size=45, opacity=1).encode(
+        x=x, y=y, color=colour, tooltip=["Curve", *shown])
+    described(chart.properties(title=title),
+              f"{title}, {axis}, against {across} on {len(grids)} grids, with the {len(marks)} "
+              "points of Martin & Moyce (1952).", pd.concat([frame, marks]))
+
+
+def dam_table(method: str, name: str, at: str, found: str, measured: str) -> None:
+    """The runs' values at each of Martin & Moyce's points."""
+    runs, reference = va.read(name), va.read(measured)
+    st.dataframe(pd.DataFrame([
+        {at: f"{row[at]:.2f}", "Martin & Moyce": f"{row[found]:.2f}"}
+        | {f"{2 * n} × {n}": f"{va.value(runs, found, method=method, N=n, **{at: row[at]}):.3f}"
+           for n in sorted(set(runs.column("N")))}
+        for row in va.rows(reference)]), hide_index=True, height="content")
+
+
+def dam_break() -> None:
+    """Martin & Moyce's collapsing column: its surge front and its height at the wall."""
+    st.header("Dam break")
+    st.markdown(
+        "Martin & Moyce (1952) filmed a column of water, $a$ = 2¼ inches wide and twice as high, "
+        "as it collapsed in air. Here it stands against the left wall of a tank 5 wide and 2.5 "
+        "high in units of $a$, no-slip all round, with the densities, viscosities and surface "
+        "tension of water and air at 20 °C: a density ratio of 829, and a Reynolds number "
+        "$\\sqrt{ga}\\,a/\\nu$ of about 42 600. MAC2 with RK3CN and van Leer's limiter, as the "
+        f"package's [dam_break]({DAM_EXAMPLE}) example runs it, to $t = 2.5$ in units of "
+        "$\\sqrt{a/g}$, just before the water reaches the far wall.")
+    st.markdown(
+        "$Z$ is how far the water has spread along the floor, from its left wall, in units of "
+        "$a$, and $H$ the height of what is left of the column at that wall, over its first.")
+    for tab, method in zip(st.tabs(["Volume of fluid", "Conservative level set"]),
+                           ("volume of fluid", "level set")):
+        with tab:
+            front, column = st.columns(2)
+            with front:
+                dam_chart(method, "Z", "Surge front", "Z", math.sqrt(2),
+                          "martin_moyce_front.csv", "T")
+                st.markdown("When the front reaches each $Z$, as $T = \\sqrt2\\,t$:")
+                dam_table(method, "dam_break_front.csv", "Z", "T", "martin_moyce_front.csv")
+            with column:
+                dam_chart(method, "H", "Residual column", "H", 1, "martin_moyce_column.csv", "t")
+                st.markdown("The column's height $H$ at each $t$:")
+                dam_table(method, "dam_break_column.csv", "t", "H", "martin_moyce_column.csv")
+    height = max(abs(off) for method in ("volume of fluid", "level set")
+                 for n in (40, 80, 160) for off in va.dam_differences("column", method, n))
+    early = [-off for method in ("volume of fluid", "level set")
+             for off in va.dam_differences("front", method, 160)[1:]]
+    st.markdown(
+        f"The residual column follows Martin & Moyce's to within {height:.3f} at every time they "
+        "give, by both methods on every grid. The front runs ahead of theirs: on the finest grid "
+        f"it reaches each position from $Z = 1.22$ on earlier by {min(early):.2f} to "
+        f"{max(early):.2f} in $T$. Part of that may lie in the clock. They could not record when "
+        "the motion began, and set every record of the front to the same time, $T = 1.19$, at "
+        "$Z = 1.44$.")
+    provenance("dam_break_history.csv")
+
+
 st.title("Two-phase flows")
 st.markdown(
     "Two immiscible fluids, told apart by a phase field, a volume fraction or a conservative "
     "level set, whose equations the **Model equations** page sets out. First, what surface "
     "tension does on its own: hold a drop at rest, and make a wave oscillate. Then, with "
     "gravity and fluids of different densities, a bubble that rises, and a heavier fluid that "
-    "falls through a lighter one. Last, the interface alone, carried by a flow.")
+    "falls through a lighter one and a column of water that collapses in air. "
+    "Last, the interface alone, carried by a flow.")
 static_drop()
 st.divider()
 capillary_wave()
@@ -509,5 +596,7 @@ st.divider()
 rising_bubbles()
 st.divider()
 rayleigh_taylor()
+st.divider()
+dam_break()
 st.divider()
 interface_advection()
