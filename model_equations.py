@@ -512,17 +512,20 @@ def normalise(options: Options) -> Options:
 
     A choice the options before it rule out falls back to the first one they allow.
     """
-    defaults = Options()
-    values: dict = {}
+    defaults, found = Options(), Options()
     for name in OPTION_NAMES:
-        allowed = choices(name, replace(defaults, **values))
-        value = getattr(options, name)
+        # found holds the options before this one, and the defaults of those after
+        allowed = choices(name, found)
+        value, default = getattr(options, name), getattr(defaults, name)
         if allowed is None:
-            value = getattr(defaults, name)
-        elif value not in allowed:
+            continue
+        if value not in allowed:
             value = next(iter(allowed))
-        values[name] = value
-    return Options(**values)
+        if value != default:
+            # Set in place though Options is frozen, as nothing else holds found yet: a copy
+            # for each option took most of the time of a page's run and of its tests
+            object.__setattr__(found, name, value)
+    return found
 
 
 # ── the setup in an address ──────────────────────────────────────────────────
@@ -619,20 +622,21 @@ def all_options(**fixed) -> Iterator[Options]:
     values given where they apply."""
     defaults = Options()
 
-    def extend(values: dict, index: int) -> Iterator[Options]:
+    def extend(found: Options, index: int) -> Iterator[Options]:
         if index == len(OPTION_NAMES):
-            yield Options(**values)
+            yield found
             return
         name = OPTION_NAMES[index]
-        allowed = choices(name, replace(defaults, **values))
+        allowed, default = choices(name, found), getattr(defaults, name)
         if allowed is None:
-            allowed = [getattr(defaults, name)]
+            allowed = [default]
         elif name in fixed:
             allowed = [fixed[name]] if fixed[name] in allowed else []
         for value in allowed:
-            yield from extend({**values, name: value}, index + 1)
+            yield from extend(found if value == default else replace(found, **{name: value}),
+                              index + 1)
 
-    yield from extend({}, 0)
+    yield from extend(defaults, 0)
 
 
 # ── equations ────────────────────────────────────────────────────────────────
