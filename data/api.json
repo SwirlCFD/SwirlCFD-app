@@ -1578,7 +1578,7 @@
     {
       "name": "KOmegaSST",
       "kind": "type",
-      "doc": "Menter's (1994) shear-stress transport (SST) model as TMR gives it (SST): Wilcox's (1988) k-ω model near walls, blended into the k-ε model written for ω away from them, ∂k/∂t + ∇·(u k) = P_k - β* k ω + ∇·[(ν + σk ν_t) ∇k], ∂ω/∂t + ∇·(u ω) = (γ/ν_t) P - β ω² + ∇·[(ν + σω ν_t) ∇ω] + 2 (1 - F1) (σω2/ω) ∇k·∇ω, with ν_t = a1 k/max(a1 ω, Ω F2), Ω the vorticity's magnitude, P = ν_t γ̇², and with production_limiter (the default, as TMR recommends) P_k = min(P, 20β* ω k), else P. Each of σk, σω, β and γ blends its value near walls (set 1) with its value away from them (set 2), φ = F1 φ1 + (1 - F1) φ2, through F1 = tanh(arg1⁴),  arg1 = min(max(√k/(β* ω d), 500ν/(d² ω)), 4σω2 k/(CD d²)), CD = max(2σω2 ∇k·∇ω/ω, 10⁻²⁰),  F2 = tanh(arg2²),  arg2 = max(2√k/(β* ω d), 500ν/(d² ω)), d being the distance to the nearest wall; away from every wall (d = ∞) both vanish. The constants are σk1 = 0.85, σω1 = 0.5, β1 = 0.075, σk2 = 1, σω2 = 0.856, β2 = 0.0828, β* = 0.09, κ = 0.41 and a1 = 0.31, and γi = βi/β* - σωi κ²/√β*.",
+      "doc": "Menter's (1994) shear-stress transport (SST) model as TMR gives it (SST): Wilcox's (1988) k-ω model near walls, blended into the k-ε model written for ω away from them, ∂k/∂t + ∇·(u k) = P_k - β* k ω + ∇·[(ν + σk ν_t) ∇k], ∂ω/∂t + ∇·(u ω) = (γ/ν_t) P - β ω² + ∇·[(ν + σω ν_t) ∇ω] + 2 (1 - F1) (σω2/ω) ∇k·∇ω, with ν_t = a1 k/max(a1 ω, Ω F2), Ω the vorticity's magnitude, P = ν_t γ̇², and with production_limiter (the default, as TMR recommends) P_k = min(P, 20β* ω k), else P. Each of σk, σω, β and γ blends its value near walls (set 1) with its value away from them (set 2), φ = F1 φ1 + (1 - F1) φ2, through F1 = tanh(arg1⁴),  arg1 = min(max(√k/(β* ω d), 500ν/(d² ω)), 4σω2 k/(CD d²)), CD = max(2σω2 ∇k·∇ω/ω, 10⁻²⁰),  F2 = tanh(arg2²),  arg2 = max(2√k/(β* ω d), 500ν/(d² ω)), d being the distance to the nearest wall; away from every wall (d = ∞) both vanish. The constants are σk1 = 0.85, σω1 = 0.5, β1 = 0.075, σk2 = 1, σω2 = 0.856, β2 = 0.0828, β* = 0.09, κ = 0.41 and a1 = 0.31, and γi = βi/β* - σωi κ²/√β*.\n\nlimiter = :strain limits ν_t by the strain rate γ̇ in place of Ω, a1 k/max(a1 ω, γ̇ F2), as Menter, Kuntz & Langtry's (2003) SST does, whose other changes the model leaves out. The two agree in a parallel shear flow. Where the vorticity passes through zero in a fluid still strained, as in the core behind an inflow, the ν_t limited by Ω rises to a sharp peak about that line, and a flow whose turbulence is weak for its shear may then never settle; γ̇ does not vanish there.",
       "supertype": "IncompressibleCFD.AbstractKOmega",
       "fields": [
         {
@@ -1642,6 +1642,11 @@
           "note": ""
         },
         {
+          "name": "limiter",
+          "type": "Symbol",
+          "note": "what limits ν_t: :vorticity (Ω) or :strain (γ̇)"
+        },
+        {
           "name": "wall_treatment",
           "type": "Bool",
           "note": ""
@@ -1674,12 +1679,13 @@
       ],
       "methods": [
         {
-          "signature": "KOmegaSST(; σk1, σω1, β1, σk2, σω2, β2, βstar, κ, a1, production_limiter, wall_treatment, scheme, bcs, initial, sources, exact)",
+          "signature": "KOmegaSST(; σk1, σω1, β1, σk2, σω2, β2, βstar, κ, a1, production_limiter, limiter, wall_treatment, scheme, bcs, initial, sources, exact)",
           "keywords": [
             "a1",
             "bcs",
             "exact",
             "initial",
+            "limiter",
             "production_limiter",
             "scheme",
             "sources",
@@ -1696,7 +1702,7 @@
           "doc": ""
         },
         {
-          "signature": "KOmegaSST(βstar::Float64, κ::Float64, a1::Float64, σk1::Float64, σω1::Float64, β1::Float64, γ1::Float64, σk2::Float64, σω2::Float64, β2::Float64, γ2::Float64, production_limiter::Bool, wall_treatment::Bool, scheme::S, bcs::B, initial::I, sources::Q, exact::X)",
+          "signature": "KOmegaSST(βstar::Float64, κ::Float64, a1::Float64, σk1::Float64, σω1::Float64, β1::Float64, γ1::Float64, σk2::Float64, σω2::Float64, β2::Float64, γ2::Float64, production_limiter::Bool, limiter::Symbol, wall_treatment::Bool, scheme::S, bcs::B, initial::I, sources::Q, exact::X)",
           "keywords": [],
           "doc": ""
         }
