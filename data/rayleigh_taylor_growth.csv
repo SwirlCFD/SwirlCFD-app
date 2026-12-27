@@ -1,0 +1,9 @@
+# A small wave's growth rate n on N x 4N cells, the interface epsilon wide, and the linear theory's
+# for the interface's own profile and for a sharp interface, sqrt(A g k)
+width,N,epsilon,steps,n,profile,sharp
+fixed,64,0.02,198,1.665511576,1.653291456,1.772453851
+fixed,128,0.02,395,1.664171911,1.653291456,1.772453851
+fixed,256,0.02,789,1.664324122,1.653291456,1.772453851
+2h,64,0.03125,198,1.611100854,1.594667804,1.772453851
+2h,128,0.015625,395,1.685446745,1.677638459,1.772453851
+2h,256,0.0078125,789,1.716248222,1.723462823,1.772453851

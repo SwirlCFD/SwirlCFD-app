@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- The Rayleigh–Taylor instability on the **Two-phase flows** page, a heavier fluid over a
+  lighter one at Atwood number 0.5: a small wave's growth rate against linear theory, for the
+  interface's own profile and a sharp one, and the bubble and spike at Re = 3000 on three grids.
 - Hysing et al.'s (2009) two rising bubbles on the **Two-phase flows** page, density ratios 10
   and 1000, with a phase field, a volume fraction and a conservative level set on three
   grids: circularity, centre of mass and rise velocity against the values the benchmark's

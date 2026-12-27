@@ -356,11 +356,11 @@ def test_the_two_phase_page_shows_the_drop_and_the_wave_from_the_data():
     assert not at.exception
     assert at.title[0].value == "Two-phase flows"
     assert [header.value for header in at.main.header] == [
-        "Static drop", "Capillary wave", "Rising bubbles"]
-    # The drop's and the wave's, and three quantities of each bubble
-    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3
+        "Static drop", "Capillary wave", "Rising bubbles", "Rayleigh–Taylor instability"]
+    # The drop's and the wave's, three quantities of each bubble, and the instability's three
+    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3 + 3
     captions = [caption.value for caption in at.main.caption]
-    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 3
+    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 5
     frames = [frame.value for frame in at.main.dataframe]
     drop, = [frame for frame in frames if "max |u|, end" in frame]
     runs = va.read("static_drop.csv")
@@ -393,6 +393,17 @@ def test_the_bubbles_tables_set_each_run_beside_the_benchmark():
     assert list(second["y_c(3)"])[3] == "–"
     text = " ".join(markdown.value for markdown in at.main.markdown)
     assert "state no licence" in text and "does not reproduce them" in text
+
+
+def test_the_instability_s_tables_hold_its_growth_rates_and_fronts():
+    frames = [frame.value for frame in two_phase_page().main.dataframe]
+    growth, = [frame for frame in frames if "Its profile's n" in frame]
+    runs = va.read("rayleigh_taylor_growth.csv")
+    assert list(growth["n"]) == [f"{n:.4f}" for n in runs.column("n")]
+    fronts, = [frame for frame in frames if "Spike, t* = 3" in frame]
+    assert list(fronts["Cells"]) == ["64 × 256", "128 × 512", "256 × 1024"]
+    table = va.read("rayleigh_taylor_fronts.csv")
+    assert list(fronts["Spike, t* = 3"]) == [f"{row['spike']:.4f}" for row in va.rows(table, t=3)]
 
 
 def test_the_navigation_puts_two_phase_flows_after_turbulent_flows():
