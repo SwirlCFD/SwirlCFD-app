@@ -83,6 +83,26 @@ package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
 sources_sha256 = "c4fed2d948adf29c8a47b61d0ed16bf93228ffb2eaf1288d24d57ede41aca0d6"
 
+["cylinder_channel.csv"]
+package_version = "0.9.0"
+script = "slow/cylinder_channel.jl"
+sources_sha256 = "75b30819e1da3174a0fe33d49c40dfe7373444c63b65ba0a188eabe3b3e13288"
+
+["cylinder_channel_references.csv"]
+package_version = "0.9.0"
+script = "slow/cylinder_channel.jl"
+sources_sha256 = "75b30819e1da3174a0fe33d49c40dfe7373444c63b65ba0a188eabe3b3e13288"
+
+["cylinder_channel_series.csv"]
+package_version = "0.9.0"
+script = "slow/cylinder_channel.jl"
+sources_sha256 = "75b30819e1da3174a0fe33d49c40dfe7373444c63b65ba0a188eabe3b3e13288"
+
+["cylinder_channel_vorticity.csv"]
+package_version = "0.9.0"
+script = "slow/cylinder_channel.jl"
+sources_sha256 = "75b30819e1da3174a0fe33d49c40dfe7373444c63b65ba0a188eabe3b3e13288"
+
 ["dam_break_column.csv"]
 package_version = "0.9.0"
 script = "slow/dam_break.jl"

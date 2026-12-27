@@ -545,6 +545,31 @@ def test_mac2_is_second_order_around_a_cylinder_at_rest_or_turning():
         assert all(0.45 < order < 1.1 for order in va.observed(ns, e)[1:])
 
 
+# ── cylinder in a channel ────────────────────────────────────────────────────
+
+def test_the_cylinder_s_quantities_near_featflow_s_as_the_grid_is_refined():
+    runs, references = va.read("cylinder_channel.csv"), va.read("cylinder_channel_references.csv")
+    assert {row["quantity"] for row in va.rows(runs)} == set(va.CYLINDER_QUANTITIES)
+    for row in va.rows(references):
+        of = {"case": row["case"], "quantity": row["quantity"]}
+        errors = [abs(va.relative(va.value(runs, n=n, **of), row["value"])) for n in (20, 40, 80)]
+        assert errors[2] < errors[0] and errors[2] < 0.035
+        # But the lift, whose swing needs the cells, within 1% on the finest grid
+        assert errors[2] < 0.01 or row["quantity"].startswith("cl")
+
+
+def test_the_cylinder_s_series_end_with_their_runs_and_hold_their_maxima():
+    runs, series = va.read("cylinder_channel.csv"), va.read("cylinder_channel_series.csv")
+    for case, start, end in ((2, 10, 12), (3, 0, 8)):
+        for n in (20, 40, 80):
+            found = va.rows(series, case=case, n=n)
+            assert found[0]["t"] == pytest.approx(start, abs=0.02)
+            assert found[-1]["t"] == pytest.approx(end)
+            for name in ("cd", "cl"):
+                assert max(row[name] for row in found) == pytest.approx(
+                    va.value(runs, case=case, n=n, quantity=f"{name}_max"), abs=0.01)
+
+
 # ── two-phase flows ──────────────────────────────────────────────────────────
 
 def test_the_drop_s_pressure_jump_converges_to_laplace_s():

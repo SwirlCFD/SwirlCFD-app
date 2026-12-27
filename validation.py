@@ -390,3 +390,10 @@ PHASE_FLOWS = {"walls": "between walls", "periodic": "across periodic sides"}
 #: errors its study's table gives.
 CYLINDERS = {0: "at rest", 2: "turning"}
 BODY_QUANTITIES = ("velocity", "pressure", "torque")
+
+#: The cylinder in a channel's quantities, as its study's table names them, and their decimals.
+CYLINDER_QUANTITIES = {
+    "cd": ("C_D", 4), "cl": ("C_L", 5), "dp": ("Δp", 5), "cd_min": ("least C_D", 4),
+    "cd_max": ("largest C_D", 4), "t_cd": ("  at t", 4), "cl_min": ("least C_L", 4),
+    "cl_max": ("largest C_L", 4), "t_cl": ("  at t", 4), "St": ("St", 5),
+    "dp8": ("Δp at t = 8", 4)}

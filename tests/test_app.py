@@ -345,6 +345,33 @@ def test_the_tall_cavity_shows_each_model_s_nusselt_number_and_profiles():
     assert "CC BY-NC-SA 4.0" in text and "does not reproduce them" in text
 
 
+# ── cylinder in a channel ────────────────────────────────────────────────────
+
+def test_the_cylinder_page_sets_each_case_beside_featflow_s():
+    at = start().switch_page("cylinder_page.py").run()
+    assert not at.exception
+    assert at.title[0].value == "Cylinder in a channel"
+    assert [header.value for header in at.main.header] == [
+        "Case 1: steady, Re = 20", "Case 2: vortices shed, Re = 100",
+        "Case 3: the inflow rising and falling"]
+    # The vorticity, two quantities of case 2 against time and three of case 3
+    assert len(at.main.get("vega_lite_chart")) == 1 + 2 + 3
+    tables = [frame.value for frame in at.main.dataframe if "FEATFLOW" in frame.value]
+    assert [list(table["Quantity"]) for table in tables] == [
+        ["C_D", "C_L", "Δp"], ["least C_D", "largest C_D", "least C_L", "largest C_L", "St"],
+        ["largest C_D", "  at t", "largest C_L", "  at t", "Δp at t = 8"]]
+    assert list(tables[0]["80 cells across"]) == [
+        "5.5860 (+0.12%)", "0.01073 (+1.06%)", "0.11779 (+0.23%)"]
+    assert list(tables[2]["80 cells across"])[:2] == ["2.9569 (+0.45%)", "3.9356 (-0.0010)"]
+
+
+def test_the_navigation_puts_the_cylinder_after_the_step():
+    source = (APP / "streamlit_app.py").read_text()
+    assert source.index('"step_page.py"') < source.index('"cylinder_page.py"') < source.index(
+        '"convection_page.py"')
+    assert 'url_path="cylinder-in-a-channel"' in source
+
+
 # ── two-phase flows ──────────────────────────────────────────────────────────
 
 def two_phase_page():
