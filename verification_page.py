@@ -27,7 +27,8 @@ def loglog(frame: pd.DataFrame, x: str, y: str, curve: str, title: str, x_title:
     chart = alt.Chart(frame).mark_line(point=True).encode(
         x=alt.X(f"{x}:Q", title=x_title, scale=alt.Scale(
             type="log", domain=[frame[x].min() / 1.2, frame[x].max() * 1.2], nice=False)),
-        y=alt.Y(f"{y}:Q", title=f"largest {y} error", scale=alt.Scale(type="log"),
+        y=alt.Y(f"{y}:Q", title="largest error" if y == "error" else f"largest {y} error",
+                scale=alt.Scale(type="log"),
                 axis=alt.Axis(format=".0e")),
         color=alt.Color(f"{curve}:N", title=None, sort=list(dict.fromkeys(frame[curve])),
                         scale=alt.Scale(range=PALETTE), legend=alt.Legend(orient="bottom", columns=2)),
