@@ -18,8 +18,8 @@ backward-facing step, the cylinder in a channel, the differentially heated cavit
 or turbulent, Rayleigh–Bénard convection, the turbulent channel and backward-facing step,
 and two immiscible fluids, told apart by a phase field, a volume fraction or a conservative
 level set: the static drop, of one fluid or two, the capillary wave, the rising bubble, the
-Rayleigh–Taylor instability and the dam break, on uniform or stretched cells, discretized
-by MAC2, with central,
+Rayleigh–Taylor instability and the dam break, on uniform or stretched cells or elements,
+discretized by MAC2, with central,
 blended or TVD-limited convection, by MAC4 or by the DGSEM, and stepped in time by Euler,
 AB2, RK3 or RK3CN, with each symbol's Julia keyword, field or method, and downloads them
 as LaTeX, as a PDF that the browser makes, or as the Julia script that runs the setup, and

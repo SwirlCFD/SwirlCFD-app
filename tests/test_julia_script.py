@@ -675,3 +675,19 @@ def test_a_cylinder_in_the_cavity_wraps_the_problem():
     assert 'println("force: ", body_force(s.state, pb))' in code
     assert "body_force" not in js.script(me.Options(body="turning", discretization="dgsem"))
     assert "WithBodies" not in js.script(me.Options())
+
+
+def test_the_dgsem_s_elements_are_spaced_as_mac2_s_cells():
+    options = me.Options(discretization="dgsem", x_spacing="west", y_spacing="both")
+    assert ("\ndisc = DGSEM(8, 8, 4; x = ClusteredSpacing(2.0; toward = :west),\n"
+            "             y = ClusteredSpacing(1.5))\n") in js.script(options)
+    assert "disc = DGSEM(8, 8, 4; y = MappedSpacing(" in js.script(
+        me.Options(discretization="dgsem", y_spacing="mapped"))
+
+
+def test_the_dgsem_takes_each_model_of_the_fluid():
+    for changes in ({"viscosity": "bingham"}, {"density": "prescribed"},
+                    {"scalar": True, "density": "scalar"}):
+        code = js.script(me.Options(discretization="dgsem", **changes))
+        assert "disc = DGSEM(8, 8, 4)" in code and "simulate(pb, disc" in code
+        assert "beyond the discretization" not in code

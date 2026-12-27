@@ -2019,21 +2019,30 @@ def _grid_direction(o: Options, d: str) -> tuple[list[str], list[Symbol], str]:
     spacing = getattr(o, f"{d}_spacing")
     low, high = _ENDS[d]
     length, lengths = _length(o, d)
-    faces = [Symbol(f"{d}_i", f"positions of the cell faces along ${d}$",
-                    "IncompressibleCFD.cell_faces"),
-             Symbol(f"N_{d}", f"number of cells along ${d}$, even", f"MAC2.N{d}"), *lengths]
-    count = rf"\quad i = 1, \ldots, N_{d} + 1"
+    dgsem = o.discretization == "dgsem"
+    if dgsem:
+        face, index, number = f"{d}_e", "e", f"K_{d}"
+        faces = [Symbol(face, f"positions of the elements' faces along ${d}$"),
+                 SYMBOL_ELEMENTS[d], *lengths]
+    else:
+        face, index, number = f"{d}_i", "i", f"N_{d}"
+        faces = [Symbol(face, f"positions of the cell faces along ${d}$",
+                        "IncompressibleCFD.cell_faces"),
+                 Symbol(number, f"number of cells along ${d}$, even", f"MAC2.N{d}"), *lengths]
+    count = rf"\quad {index} = 1, \ldots, {number} + 1"
     if spacing == "uniform":
-        return ([rf"{d}_i = {length}\frac{{i - 1}}{{N_{d}}}, {count}"], faces, "UniformSpacing()")
-    equations = [rf"{d}_i = {length}s_{d}\left(\frac{{i - 1}}{{N_{d}}}\right), {count}"]
+        return ([rf"{face} = {length}\frac{{{index} - 1}}{{{number}}}, {count}"], faces,
+                "UniformSpacing()")
+    equations = [rf"{face} = {length}s_{d}\left(\frac{{{index} - 1}}{{{number}}}\right), {count}"]
     symbols = faces + [Symbol(rf"s_{d}(\xi)", f"map that lays out the faces along ${d}$, "
-                              "increasing from $s(0) = 0$ to $s(1) = 1$", f"MAC2:{d}")]
+                              "increasing from $s(0) = 0$ to $s(1) = 1$",
+                              f"{'DGSEM' if dgsem else 'MAC2'}:{d}")]
     if spacing == "mapped":
         return equations, symbols, "MappedSpacing(s)"
     side = "both" if spacing == "both" else "low" if spacing == low else "high"
     equations.append(_CLUSTERED[side].replace("{d}", d))
     symbols.append(Symbol(rf"\beta_{d}", f"strength of the clustering along ${d}$; each unit "
-                          "shrinks the cells next to a side about $e^2$-fold",
+                          "shrinks the cells, or elements, next to a side about $e^2$-fold",
                           "ClusteredSpacing.β"))
     toward = "" if spacing == "both" else f"; toward = :{spacing}"
     return equations, symbols, f"ClusteredSpacing(β{toward})"
@@ -2041,24 +2050,39 @@ def _grid_direction(o: Options, d: str) -> tuple[list[str], list[Symbol], str]:
 
 def _grid(o: Options) -> Section:
     equations, symbols, spacings = [], [Symbol(r"\xi", "position along a direction as a "
-                                               "fraction of its cells")], {}
+                                               "fraction of its cells, or elements")], {}
     for d in ("x", "y"):
         found, found_symbols, spacings[d] = _grid_direction(o, d)
         equations += found
         symbols += [symbol for symbol in found_symbols if symbol not in symbols]
     after = ("Second order needs a smooth map. The default time step follows the narrowest "
              "cells, and the solves along a stretched direction are dense. With "
-             "`psolver = :cg` the cells must be uniform, and `MAC4` and the DGSEM have "
-             "uniform cells only.")
+             "`psolver = :cg` the cells must be uniform, and `MAC4` has uniform cells only.")
+    if o.discretization == "dgsem":
+        after = ("Order $q + 1$ needs a smooth map. The default time step follows the smallest "
+                 "elements. Fast diagonalization takes unequal elements as it takes equal ones, "
+                 "and the penalty on a face follows the sizes of the elements either side.")
     one_sided = [d for d in ("x", "y") if getattr(o, f"{d}_spacing") in _ENDS[d]
                  and o.condition(_ENDS[d][1]) == "periodic"]
-    if one_sided:
+    if one_sided and o.discretization == "dgsem":
+        after += (" Across periodic sides the elements at the two ends should match, as they do "
+                  "toward both sides: where the sizes jump along "
+                  + " and ".join(f"${d}$" for d in one_sided) + ", the order is a little lower.")
+    elif one_sided:
         after += (" Across periodic sides the cells at the two ends should match, as they do "
                   "toward both sides: where the widths jump along "
                   + " and ".join(f"${d}$" for d in one_sided) + ", the TVD limiters clip.")
     # xi appears only in the map of a clustering
     if not any(r"\xi" in equation for equation in equations):
         symbols = symbols[1:]
+    if o.discretization == "dgsem":
+        return Section(
+            "Grid",
+            "The equations hold at every point; `DGSEM(Kx, Ky, p; x = …, y = …)` solves them on "
+            f"$K_x \\times K_y$ elements, laid out along $x$ by `{spacings['x']}` and along $y$ by "
+            f"`{spacings['y']}`, to resolve thin layers with fewer of them. The faces of the "
+            "elements lie at",
+            tuple(equations), tuple(symbols), after)
     return Section(
         "Grid",
         "The equations hold at every point; `MAC2(Nx, Ny; x = …, y = …)` solves them on "
@@ -2070,7 +2094,7 @@ def _grid(o: Options) -> Section:
 
 def unsupported(options: Options) -> list[str]:
     """Why the discretization of a setup cannot take it, or nothing where it can: what
-    simulate refuses, and the stretched cells that MAC2 alone has."""
+    simulate refuses, and the stretched cells that MAC4 lacks."""
     o = normalise(options)
     name = {"mac2": "MAC2", "mac4": "MAC4", "dgsem": "The DGSEM"}[o.discretization]
     reasons = []
@@ -2086,7 +2110,7 @@ def unsupported(options: Options) -> list[str]:
             reasons.append(f"{name} takes no immersed bodies, which MAC2 alone takes.")
         if o.turbulent:
             reasons.append(f"{name} takes no turbulence model, which MAC2 alone takes.")
-        elif o.viscosity != "constant":
+        elif o.viscosity != "constant" and o.discretization == "mac4":
             reasons.append(f"{name} refuses a variable viscosity.")
         if o.phase:
             reasons.append(f"{name} carries no phase field, which MAC2 alone carries.")
@@ -2094,15 +2118,14 @@ def unsupported(options: Options) -> list[str]:
             reasons.append(f"{name} tracks no volume fraction, which MAC2 alone tracks.")
         if o.level_set:
             reasons.append(f"{name} carries no level set, which MAC2 alone carries.")
-        if o.density != "constant":
+        if o.density != "constant" and o.discretization == "mac4":
             reasons.append(f"{name} refuses a variable density.")
         if o.convection != "central":
             reasons.append("MAC4 convects by central differences only."
                            if o.discretization == "mac4"
                            else f"{name} convects with an upwind flux, not a scheme of MAC2's.")
-        if (o.x_spacing, o.y_spacing) != ("uniform", "uniform"):
-            reasons.append(f"{name} has uniform cells only." if o.discretization == "mac4"
-                           else f"{name} has uniform elements only.")
+        if o.discretization == "mac4" and (o.x_spacing, o.y_spacing) != ("uniform", "uniform"):
+            reasons.append(f"{name} has uniform cells only.")
     return reasons
 
 
@@ -2117,7 +2140,10 @@ SYMBOL_FACES = (Symbol("x_i", "positions of the cell faces along $x$",
                        "IncompressibleCFD.cell_faces"))
 SYMBOL_CELLS = (Symbol("N_x", "number of cells along $x$, even", "MAC2.Nx"),
                 Symbol("N_y", "number of cells along $y$, even", "MAC2.Ny"))
+SYMBOL_ELEMENTS = {"x": Symbol("K_x", "number of elements along $x$", "DGSEM.Kx"),
+                   "y": Symbol("K_y", "number of elements along $y$", "DGSEM.Ky")}
 SYMBOL_CONTROL_VOLUME = Symbol(r"\Delta x, \Delta y", "widths of the control volume")
+SYMBOL_INCREMENT = Symbol(r"\phi", "pressure increment of the projection")
 SYMBOL_DT = Symbol(r"\Delta t", "time step: the time scheme's default, unless `dt` gives it",
                    "simulate:dt")
 
@@ -2141,14 +2167,13 @@ def _discretization(o: Options) -> Section:
              r"\Vert p_h - p \Vert \approx O(h^q)"),
             (Symbol(r"\mathbf{u}_h, p_h", "discrete velocity and pressure"),
              Symbol(r"\Omega_e", "an element"),
-             Symbol("K_x", "number of elements along $x$", "DGSEM.Kx"),
-             Symbol("K_y", "number of elements along $y$", "DGSEM.Ky"),
+             *SYMBOL_ELEMENTS.values(),
              Symbol("q", "degree of the velocity's polynomials", "DGSEM.p"),
              Symbol(r"Q_q(\Omega_e)", "polynomials of degree $q$ in each direction on "
                     "$\\Omega_e$"),
              SYMBOL_H),
-            "The DGSEM takes every side and scalars with their buoyancy, on any rectangle; "
-            "it refuses a variable viscosity or density, and its elements are uniform.",
+            "The DGSEM takes every side, scalars with their buoyancy, a variable viscosity and "
+            "density, and elements of unequal sizes, on any rectangle.",
         )
     order = 4 if o.discretization == "mac4" else 2
     if o.discretization == "mac4":
@@ -2183,6 +2208,74 @@ def _discretization(o: Options) -> Section:
          Symbol(r"\mathbf{u}_h, p_h", "discrete velocity and pressure"), SYMBOL_H),
         after,
     )
+
+
+def _dgsem_stress(o: Options) -> Section:
+    """How the DGSEM builds the stress of a viscosity that varies."""
+    by_flow = o.viscosity != "prescribed"
+    return Section(
+        "Viscous stress",
+        "The DGSEM builds the stress in two passes over the elements. The first takes the "
+        "velocity's gradient $\\mathbf{G}$, with the mean of the values either side at each face. "
+        "The viscosity, at the velocity's nodes, "
+        + ("follows the strain rate of $\\mathbf{G}$ and " if by_flow else "")
+        + "makes it the stress $\\mathbf{T}$. The second takes the stress's divergence "
+        "$\\mathbf{D}$, with the mean stress at each face and a penalty on the velocity's jump, "
+        "which weighs the component normal to the face twice. They hold for every $\\mathbf{W}$ "
+        "and $\\mathbf{w}$ of the velocity's polynomials:",
+        (r"\int_{\Omega_e} \mathbf{G} : \mathbf{W}\, \mathrm{d}V = \int_{\Omega_e} \nabla "
+         r"\mathbf{u}_h : \mathbf{W}\, \mathrm{d}V + \oint_{\partial \Omega_e} \left(\langle "
+         r"\mathbf{u}_h \rangle - \mathbf{u}_h\right) \cdot \mathbf{W} \cdot \mathbf{n}_e\, "
+         r"\mathrm{d}s",
+         r"\mathbf{T} = \nu \left(\mathbf{G} + \mathbf{G}^{\mathsf{T}}\right)",
+         r"\int_{\Omega_e} \mathbf{D} \cdot \mathbf{w}\, \mathrm{d}V = \int_{\Omega_e} "
+         r"(\nabla \cdot \mathbf{T}) \cdot \mathbf{w}\, \mathrm{d}V + \oint_{\partial "
+         r"\Omega_e} \left[\left(\langle \mathbf{T} \rangle - \mathbf{T}\right) \cdot "
+         r"\mathbf{n}_e - \mathbf{q}\right] \cdot \mathbf{w}\, \mathrm{d}s",
+         r"\mathbf{q} = \eta\, \langle \nu \rangle \left(\mathbf{I} + \mathbf{n}_e "
+         r"\mathbf{n}_e^{\mathsf{T}}\right) \left(\mathbf{u}_h - \mathbf{u}_h^+\right), \quad "
+         r"\eta = \frac{(q + 1)(q + 2)}{4} \left(\frac{1}{h} + \frac{1}{h^+}\right)"),
+        (Symbol(r"\mathbf{G}", "discrete gradient of the velocity"),
+         Symbol(r"\mathbf{T}", "viscous stress"),
+         Symbol(r"\mathbf{D}", "discrete viscous term, the divergence of the stress"),
+         Symbol(r"\mathbf{W}, \mathbf{w}", "test functions, a tensor and a vector"),
+         Symbol(r"\langle \cdot \rangle", "mean of the values either side of a face"),
+         Symbol(r"\mathbf{n}_e", "unit normal out of the element"),
+         Symbol(r"\mathbf{q}", "flux of the penalty"),
+         Symbol(r"\eta", "strength of the penalty"),
+         Symbol(r"\mathbf{u}_h^+, h^+", "velocity and width of the element across the face")),
+        "The integrals are sums over the velocity's nodes. On a side that sets the velocity its "
+        "value takes the mean's place and $\\eta$ is $(q + 1) / h$; on one that leaves a component "
+        "free the stress takes what the condition leaves. Where $\\nu$ is constant this is the "
+        "interior-penalty viscous term, plus $\\nu \\nabla (\\nabla \\cdot \\mathbf{u})$.")
+
+
+def _dgsem_pressure(o: Options) -> Section:
+    """How the DGSEM splits the pressure term of a density that varies, as Dodd & Ferrante do."""
+    substep = "substep" if o.time_scheme in ("rk3", "rk3cn") else "step"
+    return Section(
+        "Pressure term",
+        "The DGSEM holds the density at the velocity's nodes, where the scalars are. The pressure "
+        "equation would take the coefficient $1 / \\rho$, which fast diagonalization cannot "
+        "invert, so the pressure term is split as Dodd & Ferrante (2014) split it: the predictor "
+        "takes the gradient of an extrapolated pressure $\\hat{p}$ over the density, in place of "
+        "the old pressure's, and the projection the rest over the constant $\\rho_0$:",
+        (r"\frac{1}{\rho} \nabla p \approx \frac{1}{\bar{\rho}} \nabla \hat{p} + "
+         r"\frac{1}{\rho_0} \nabla (p - \hat{p}), \quad p = \hat{p} + \rho_0\, \phi",
+         r"\bar{\rho} = \frac{\rho^- + \rho^+}{2}, \quad \rho_0 = \min \bar{\rho}"),
+        (Symbol(r"\hat{p}", "extrapolated pressure"),
+         Symbol(r"\bar{\rho}", "density halfway through the (sub)step"),
+         Symbol(r"\rho^-, \rho^+", "densities at the start and the end of the (sub)step"),
+         Symbol(r"\rho_0", "least density halfway through the (sub)step"),
+         SYMBOL_INCREMENT),
+        f"$\\hat{{p}}$ is the old pressure plus its increment over the same {substep} of the "
+        "step before, so what the split leaves out is of second order in time. "
+        + ("With RK3CN the pressure takes the correction $-\\frac{\\nu}{2} \\nabla \\cdot "
+           "\\mathbf{u}^*$ below as well, times $\\rho_0$ and with $\\nu / \\rho$ in place of "
+           "$\\nu$" + (", doubled as the stress's is" if o.viscosity != "constant" else "") + ". "
+           if o.time_scheme == "rk3cn" else "") + "The run's first "
+        "projection, which has no step before it, is repeated until it is the one with the "
+        "coefficient $1 / \\bar{\\rho}$.")
 
 
 #: Each TVD limiter of the upwind ratio r: no new extrema for r ≤ 0, central for r = 1.
@@ -2325,7 +2418,7 @@ def _time_stepping(o: Options) -> Section:
         SYMBOL_DT,
         Symbol(r"\mathbf{u}^n, p^n", "velocity and pressure after $n$ steps"),
         Symbol(r"\mathbf{u}^*", "predicted velocity, not yet divergence-free"),
-        Symbol(r"\phi", "pressure increment of the projection"),
+        SYMBOL_INCREMENT,
     ]
     if scheme == "rk3cn":
         symbols.append(Symbol(r"\mathbf{N}", "explicit terms of RK3CN: convection, and the "
@@ -3507,6 +3600,11 @@ def sections(options: Options) -> list[Section]:
     found.append(_discretization(o))
     if o.discretization == "mac2":
         found.append(_convection(o))
+    if o.discretization == "dgsem" and not unsupported(o):
+        if o.viscosity != "constant":
+            found.append(_dgsem_stress(o))
+        if o.density != "constant":
+            found.append(_dgsem_pressure(o))
     found.append(_time_stepping(o))
     if o.immersed and o.discretization == "mac2":
         found.append(_immersed_boundary(o))
@@ -3772,7 +3870,7 @@ def _grid_summary(o: Options) -> str:
         return ""
     how = {"uniform": "uniform", "both": "clustered toward both sides",
            "mapped": "laid out by a map of one's own"}
-    return " Its cells are " + _and([
+    return f" Its {'elements' if o.discretization == 'dgsem' else 'cells'} are " + _and([
         how.get(spacing, f"clustered toward the {spacing} side") + f" along ${d}$"
         for d, spacing in spacings.items()]) + "."
 

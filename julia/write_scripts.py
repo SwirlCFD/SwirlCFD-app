@@ -68,6 +68,12 @@ def candidates() -> tuple[me.Options, ...]:
     found += [me.Options(scalar=True, density=model) for model in me.DENSITIES]
     found += [me.Options(x_spacing=x, y_spacing=y) for x in me.SPACINGS["x"]
               for y in me.SPACINGS["y"]]
+    # The DGSEM with each model of the fluid and on unequal elements
+    found += [me.Options(discretization="dgsem", viscosity=model) for model in me.VISCOSITIES]
+    found += [me.Options(discretization="dgsem", scalar=True, density=model)
+              for model in me.DENSITIES]
+    found += [me.Options(discretization="dgsem", x_spacing=x, y_spacing=y)
+              for x in me.SPACINGS["x"] for y in me.SPACINGS["y"]]
     found += [me.Options(convection=scheme, **changes) for scheme in me.CONVECTIONS
               for changes in ({}, {"scalar": True}, {"x_spacing": "both"})]
     found += [me.Options(time_scheme=scheme, **changes) for scheme in me.TIME_SCHEMES
