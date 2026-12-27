@@ -104,20 +104,26 @@ function app_recorder(history::Ref{Any})
     end
 end
 
-function app_fields(st::IncompressibleCFD.Fields)
+function app_fields(st::IncompressibleCFD.Fields, pb)
     g = st.grid
+    held = pb isa IncompressibleCFD.Problem ?
+           Base.invokelatest(IncompressibleCFD.bodies, pb) : ()
     I, J = 1:g.Nx, 1:g.Ny
     edges = cell_faces(g)
     return (; x = edges.x, y = edges.y,
             u = [(st.U[i, j+1] + st.U[i+1, j+1]) / 2 for i in I, j in J],
             v = [(st.V[i+1, j] + st.V[i+1, j+1]) / 2 for i in I, j in J],
             p = copy(st.P),
-            solid = [IncompressibleCFD.is_solid(g.solids, i + 1, j + 1) for i in I, j in J],
+            # A cell whose centre an immersed body holds is not the fluid's either
+            solid = [IncompressibleCFD.is_solid(g.solids, i + 1, j + 1) ||
+                     IncompressibleCFD.inside_body(held, (edges.x[i] + edges.x[i+1]) / 2,
+                                                   (edges.y[j] + edges.y[j+1]) / 2)
+                     for i in I, j in J],
             sampled = false, names = [String(name) for name in keys(st.C)],
             scalars = [C[I .+ 1, J .+ 1] for C in st.C])
 end
 
-function app_fields(st::IncompressibleCFD.DGState)
+function app_fields(st::IncompressibleCFD.DGState, pb)
     m = st.mesh
     x, y = (collect(range(0, l.L, 2 * l.Np + 1)) for l in (m.x, m.y))
     centres(edges) = (edges[1:end-1] .+ edges[2:end]) ./ 2
@@ -127,7 +133,7 @@ function app_fields(st::IncompressibleCFD.DGState)
             names = [String(name) for name in keys(st.C)], scalars = [at(C) for C in st.C])
 end
 
-app_fields(st) = nothing
+app_fields(st, pb) = nothing
 
 const APP_SIDES = (:south, :east, :north, :west)
 
@@ -225,7 +231,7 @@ function app_run(code::String)
         return (; failure, steps = s.iters, t = s.t, residual = s.residual,
                 divergence = s.divmax, seconds, printed, cavity, yu = collect(Float64, s.yu),
                 u_cl = collect(Float64, s.u_cl), xv = collect(Float64, s.xv),
-                v_cl = collect(Float64, s.v_cl), fields = app_fields(s.state),
+                v_cl = collect(Float64, s.v_cl), fields = app_fields(s.state, pb),
                 history = history[],
                 walls = pb isa IncompressibleCFD.Problem ?
                         Base.invokelatest(app_walls, s.state, pb) : nothing)

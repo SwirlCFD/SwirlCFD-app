@@ -53,12 +53,13 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
                               or options.turbulent_convection)
         dt = f"dt = {step}, " if step else ""
         # A model's turbulence decaying away, or a phase field's flow that does not settle,
-        # up to a time; otherwise the steps a run to the steady state needs where simulate's
+        # or the wake that sheds vortices, up to a time; otherwise the steps a run to the steady state needs where simulate's
         # 400 000 fall short
         maxit = js._maxit(options, step) if step else None
         steps = f"maxit = {maxit:_}, " if maxit else ""
         end = (f"tend = {js._DECAYED_TEND}" if options.decaying else
                f"tend = {js._PHASE_TEND[options.problem]}" if options.problem in js._PHASE_TEND
+               else f"tend = {js._CASE_TEND[options.case][0]}" if options.case in js._CASE_TEND
                else f"{steps}tol = 1e-6")
         scheme = js._SCHEMES[options.time_scheme]
         assert f"s = simulate(pb, disc, {scheme}; {dt}{end})" in code
@@ -632,3 +633,24 @@ def test_a_conservative_level_set_s_script_builds_its_problem():
     dam = js.script(me.Options(problem="dam_break", interface="level_set"))
     assert "σ = 0.0728, level_set = true)" in dam
     assert "and a conservative level set\n" in dam
+
+
+def test_the_cylinder_s_channel_takes_square_cells_and_runs_as_far_as_each_case_goes():
+    for case, end in (("1", "tol = 1e-6"), ("2", "tend = 12.0"), ("3", "tend = 8.0")):
+        code = js.script(me.Options(problem="cylinder_channel", case=case))
+        assert f"\npb = CylinderInChannel(case = {case})\n" in code
+        # 20 cells across the cylinder, as the package's README has them
+        assert "\ndisc = MAC2(440, 82)\n" in code
+        assert f"s = simulate(pb, disc, RK3CN(); {end})\n" in code
+        assert code.endswith('println("force: ", body_force(s.state, pb))\n')
+    assert "disc = MAC2(220, 40)" in js.script(me.Options(problem="cylinder_channel"), cells=16)
+
+
+def test_a_cylinder_in_the_cavity_wraps_the_problem():
+    assert "\npb = WithBodies(pb, Cylinder((0.5, 0.5), 0.2))\n" in js.script(
+        me.Options(body="at_rest"))
+    code = js.script(me.Options(body="turning"))
+    assert "\npb = WithBodies(pb, Cylinder((0.5, 0.5), 0.2; rotation = 2.0))\n" in code
+    assert 'println("force: ", body_force(s.state, pb))' in code
+    assert "body_force" not in js.script(me.Options(body="turning", discretization="dgsem"))
+    assert "WithBodies" not in js.script(me.Options())

@@ -34,9 +34,10 @@ def setups():
     balance (test_a_model_of_the_fluid_changes_only_the_momentum_balance), and stretched
     cells only add the grid (test_stretched_cells_only_add_the_grid), so the tests check
     them on model_setups(), a second scalar on second_scalar_setups(), a turbulence model on
-    turbulence_setups(), and the package's problems on problem_setups()."""
+    turbulence_setups(), an immersed body on body_setups(), and the package's problems on
+    problem_setups()."""
     return tuple(me.all_options(problem="cavity", viscosity="constant", density="constant",
-                                second_scalar=False,
+                                second_scalar=False, body="none",
                                 discretization="mac2", convection="central", time_scheme="rk3cn",
                                 x_spacing="uniform", y_spacing="uniform"))
 
@@ -139,9 +140,23 @@ def turbulence_setups():
     return tuple(dict.fromkeys(me.normalise(options) for options in found))
 
 
+@lru_cache(maxsize=None)
+def body_setups():
+    """A cylinder in the cavity, at rest and turning, with each time scheme and beyond MAC4 and
+    the DGSEM, in a flow from an inflow to an outflow, and in one periodic along x and y.
+    julia/write_scripts.py takes them as candidates."""
+    found = [me.Options(body=body, **changes) for body in ("at_rest", "turning") for changes in (
+        *({"time_scheme": scheme} for scheme in me.TIME_SCHEMES),
+        {"discretization": "mac4"}, {"discretization": "dgsem"},
+        {"east": "outflow", "north": "no_slip", "west": "inflow"},
+        dict.fromkeys(me.SIDES, "periodic"))]
+    return tuple(me.normalise(options) for options in found)
+
+
 #: Each of the package's problems, in each of its variants, and the turbulent channel with
 #: each turbulence model.
 PROBLEM_VARIANTS = ({"problem": "step"}, {"problem": "step", "inlet": True},
+                    *({"problem": "cylinder_channel", "case": case} for case in me.CASES),
                     {"problem": "heated_cavity"}, {"problem": "rayleigh_benard"},
                     {"problem": "rayleigh_benard", "periodic": True},
                     {"problem": "turbulent_channel"}, {"problem": "turbulent_step"},
@@ -182,7 +197,7 @@ def covering():
     """Every flow setup without a scalar and, with one, its sides all Dirichlet with a
     source and an initial value, all Neumann with buoyancy, mixed, and all Dirichlet with a
     source and buoyancy, and those of model_setups(), second_scalar_setups(),
-    turbulence_setups() and problem_setups(): every equation, text and symbol of the setups,
+    turbulence_setups(), body_setups() and problem_setups(): every equation, text and symbol of the setups,
     in a twentieth of them (test_the_covering_setups_have_every_part)."""
     found = {}
     for options in setups():
@@ -194,7 +209,7 @@ def covering():
                            mixed, {"source": True, "buoyancy": True}):
                 found[me.normalise(replace(options, scalar=True, **scalar))] = None
     return (tuple(found) + model_setups() + second_scalar_setups() + turbulence_setups()
-            + problem_setups())
+            + body_setups() + problem_setups())
 
 
 def cavities():
@@ -207,7 +222,7 @@ def sections_by_problem():
     """The distinct sections of the setups of each problem."""
     found: dict = {}
     for options in (setups() + model_setups() + second_scalar_setups() + turbulence_setups()
-                    + problem_setups()):
+                    + body_setups() + problem_setups()):
         found.setdefault(options.problem, {}).update(dict.fromkeys(me.sections(options)))
     return {problem: tuple(sections) for problem, sections in found.items()}
 
@@ -277,7 +292,7 @@ def test_the_setups_are_every_pairing_of_the_sides_with_or_without_a_scalar():
     densities = 2 * flows + 3 * (with_scalar - buoyant) + buoyant
     on_uniform_cells = me.all_options(problem="cavity", x_spacing="uniform", y_spacing="uniform",
                                       discretization="mac2", convection="central",
-                                      time_scheme="rk3cn", second_scalar=False)
+                                      time_scheme="rk3cn", second_scalar=False, body="none")
     laminar = len(me.VISCOSITIES) - len(me.TURBULENCE_MODELS)
     turbulent = 2 * (20 + 1) * (16 + 1) + (len(me.RESOLVING_MODELS) - 1) * flows
     assert sum(1 for _ in on_uniform_cells) == laminar * densities + turbulent
@@ -293,14 +308,14 @@ def test_the_setups_are_every_pairing_of_the_sides_with_or_without_a_scalar():
 
 def test_all_options_fixes_the_options_it_is_given_where_they_apply():
     fixed = list(me.all_options(problem="cavity", south="periodic", east="periodic", scalar=False,
-                                viscosity="constant", density="constant",
+                                viscosity="constant", density="constant", body="none",
                                 discretization="mac2", convection="central", time_scheme="rk3cn",
                                 x_spacing="uniform", y_spacing="uniform"))
     assert fixed == [me.Options(south="periodic", east="periodic", north="periodic",
                                 west="periodic")]
     # An option fixed where it does not apply keeps its default; a value ruled out, none
     assert list(me.all_options(problem="cavity", north="free_slip", ramp=True, scalar=False,
-                               viscosity="constant", density="constant",
+                               viscosity="constant", density="constant", body="none",
                                discretization="mac2", convection="central", time_scheme="rk3cn",
                                x_spacing="uniform", y_spacing="uniform", south="no_slip",
                                east="no_slip", west="no_slip")) == [
@@ -581,6 +596,8 @@ def test_a_model_of_the_fluid_changes_only_the_momentum_balance():
                         after=re.sub(r"\(\d+\)", "(N)", section.after)) for section in found]
     # A problem of the package takes the fluid of its type
     for options in cavities():
+        if options.immersed:
+            continue                        # a cylinder takes a constant ν and ρ only
         # MAC2 takes every model; another discretization says what is beyond it
         if (options.viscosity, options.density, options.discretization, options.convection,
                 options.time_scheme) != ("constant", "constant", "mac2", "central", "rk3cn"):
@@ -1001,9 +1018,9 @@ def test_stretched_cells_only_add_the_grid():
         if (options.x_spacing, options.y_spacing, options.discretization) != (
                 "uniform", "uniform", "mac2"):
             continue
-        if options.blocks or options.tracked:
-            continue                        # a block, a volume fraction or a level set takes
-                                            # uniform cells only
+        if options.blocks or options.tracked or options.immersed:
+            continue                        # a block, a volume fraction, a level set or an
+                                            # immersed body takes uniform cells only
         uniform = me.sections(options)
         for x, y in (("west", "uniform"), ("uniform", "mapped"), ("both", "north")):
             stretched = me.sections(replace(options, x_spacing=x, y_spacing=y))
@@ -1604,6 +1621,7 @@ def test_a_problem_of_the_package_sets_all_but_its_discretization():
         shown = {name for name in me.OPTION_NAMES if me.choices(name, options) is not None}
         own = ({"inlet"} if options.problem == "step" else
                {"periodic"} if options.problem == "rayleigh_benard" else
+               {"case"} if options.problem == "cylinder_channel" else
                {"ends", "viscosity"} if options.problem == "heated_cavity" else
                {"viscosity"} if options.problem in me.TURBULENT_PROBLEMS else
                {"periodic", "two_fluids", "interface"} if options.problem == "static_drop" else
@@ -1654,6 +1672,8 @@ def test_no_problem_is_within_mac4_and_blocks_and_turbulence_are_within_mac2_alo
         dgsem = me.unsupported(me.Options(discretization="dgsem", **variant))
         assert dgsem == (["The DGSEM takes no solid blocks, which MAC2 alone takes."]
                          * me.Options(**variant).blocks
+                         + ["The DGSEM takes no immersed bodies, which MAC2 alone takes."]
+                         * me.Options(**variant).immersed
                          + ["The DGSEM takes no turbulence model, which MAC2 alone takes."]
                          * me.Options(**variant).turbulent
                          + ["The DGSEM carries no phase field, which MAC2 alone carries."]
@@ -1825,6 +1845,59 @@ def test_a_conservative_level_set_carries_a_profile_that_a_reinitialization_keep
         "MAC4 carries no level set, which MAC2 alone carries."]
     assert me.choices("interface", me.Options(problem="capillary_wave")) == {
         "phase_field": me.INTERFACES["phase_field"]}
+
+
+def test_the_channel_s_cylinder_is_at_rest_between_an_inflow_and_an_outflow():
+    for case, reynolds in (("1", "20"), ("2", "100"), ("3", "100")):
+        options = me.Options(problem="cylinder_channel", case=case)
+        assert [options.condition(side) for side in me.SIDES] == ["no_slip", "outflow", "no_slip",
+                                                                  "inflow"]
+        assert rf"\frac{{\bar{{U}} D}}{{\nu}} = {reynolds}," in section(
+            options, "Mass and momentum").equations[-1]
+        inflow = section(options, "Boundary conditions").equations[-1]
+        assert (r"\sin\left(\frac{\pi t}{8}\right)" in inflow) == (case == "3")
+        body = section(options, "Immersed body")
+        assert body.equations[1] == r"\mathbf{u} = \mathbf{0} \qquad \mathrm{on}\ \partial \mathcal{B}"
+        assert body.equations[-1].startswith("C_D = ")
+        assert f"case {case}" in me.summary(options)
+    assert me.to_query(me.Options(problem="cylinder_channel", case="2")) == {
+        "problem": "cylinder_channel", "case": "2"}
+    assert me.choices("case", me.Options()) is None
+
+
+def test_the_cavity_holds_a_cylinder_at_rest_or_turning():
+    at_rest, turning = me.Options(body="at_rest"), me.Options(body="turning")
+    assert not any(found.title.startswith("Immersed") for found in me.sections(me.Options()))
+    assert r"\omega_{\mathrm{b}}" not in "".join(section(at_rest, "Immersed body").equations)
+    body = section(turning, "Immersed body")
+    assert r"\mathbf{u}_{\mathrm{b}} = \omega_{\mathrm{b}} \left(-(y - y_{\mathrm{c}})" in body.equations[1]
+    assert {"Cylinder.center", "Cylinder.radius", "Cylinder:rotation",
+            "IncompressibleCFD.body_force"} <= {symbol.julia for symbol in body.symbols}
+    assert "`WithBodies(problem, Cylinder((xc, yc), R; rotation = ω))`" in body.text
+    # Only the turning surface carries a velocity to the points next to it
+    ties = [section(options, "Immersed boundary").equations[0] for options in (at_rest, turning)]
+    assert [r"\mathbf{u}_{\mathrm{b}}" in tie for tie in ties] == [False, True]
+    for options in (at_rest, turning):
+        assert "The cylinder is rigid and held in place, and the fluid sticks to its surface." in (
+            me.assumptions(options))
+    assert me.summary(turning).endswith(" A cylinder in the flow turns about its axis.")
+
+
+def test_a_cylinder_goes_only_where_mac2_immerses_one():
+    assert me.choices("body", me.Options()) == me.BODIES
+    for changes in ({"scalar": True}, {"viscosity": "bingham"}, {"viscosity": "k_omega"},
+                    {"density": "prescribed"}):
+        assert me.choices("body", me.Options(**changes)) is None
+        assert me.normalise(me.Options(body="turning", **changes)).body == "none"
+    for options in (me.Options(body="at_rest"), me.Options(problem="cylinder_channel")):
+        for name in ("x_spacing", "y_spacing"):
+            assert list(me.choices(name, options)) == ["uniform"]
+        assert me.choices("time_scheme", options) == me.TIME_SCHEMES
+    assert me.unsupported(me.Options(body="at_rest", discretization="mac4")) == [
+        "MAC4 takes no immersed bodies, which MAC2 alone takes."]
+    for options in body_setups():
+        assert me.normalise(me.Options(**me.from_query(me.to_query(options)))) == options
+        assert me.from_config(me.to_config(options)) == options
 
 
 def test_the_step_enters_as_a_parabola_and_leaves_through_an_outflow():
@@ -2309,10 +2382,10 @@ def test_the_assumptions_follow_the_sides():
 
 # ── the LaTeX download ───────────────────────────────────────────────────────
 
-def test_the_latex_is_printable_ascii_but_for_a_dash_an_ellipsis_and_the_e_of_benard():
+def test_the_latex_is_printable_ascii_but_for_a_dash_an_ellipsis_and_the_accents_of_names():
     for options in covering():
         document = me.latex_document(options)
-        assert set(document) - set(map(chr, range(128))) <= set("–…é")
+        assert set(document) - set(map(chr, range(128))) <= set("–…éä")
         # No control character but the newlines that end lines: a backslash that Python
         # reads as an escape leaves one, as "$\theta$" would rather than "$\\theta$"
         assert not re.search(r"[\x00-\x09\x0b-\x1f\x7f]", document)

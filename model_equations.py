@@ -28,6 +28,7 @@ OPPOSITE = {"south": "north", "north": "south", "east": "west", "west": "east"}
 PROBLEMS = {
     "cavity": "Lid-driven cavity, with sides you set",
     "step": "Backward-facing step",
+    "cylinder_channel": "Cylinder in a channel",
     "heated_cavity": "Differentially heated cavity",
     "rayleigh_benard": "Rayleigh–Bénard convection",
     "turbulent_channel": "Turbulent channel",
@@ -55,8 +56,13 @@ _PROBLEM_INTERFACES = {"static_drop": ("phase_field", "vof", "level_set"),
                        "capillary_wave": ("phase_field",),
                        "rising_bubble": ("phase_field", "vof", "level_set"),
                        "rayleigh_taylor": ("phase_field",), "dam_break": ("vof", "level_set")}
+#: Schäfer & Turek's cases of the cylinder in a channel, as CylinderInChannel numbers them.
+CASES = {"1": "1: steady, Re = 20", "2": "2: periodic, Re = 100",
+         "3": "3: the inflow rising and falling, Re up to 100"}
+#: The immersed body the cavity may hold: a cylinder, which WithBodies gives it.
+BODIES = {"none": "None", "at_rest": "A cylinder at rest", "turning": "A turning cylinder"}
 #: The sides of the backward-facing step, as BackwardFacingStep and TurbulentBackwardStep set
-#: them.
+#: them, and of the cylinder's channel, as CylinderInChannel does.
 _STEP_SIDES = {"south": "no_slip", "east": "outflow", "north": "no_slip", "west": "inflow"}
 CONDITIONS = {
     "no_slip": "No-slip wall at rest",
@@ -157,7 +163,7 @@ class Options:
 
     The problem is the cavity, whose sides the visitor sets, or one of the package's own
     problems, whose type sets the rest but the discretization: the backward-facing step,
-    with an inlet channel ahead of it or without, the differentially heated cavity,
+    with an inlet channel ahead of it or without, the cylinder in a channel, the differentially heated cavity,
     Rayleigh–Bénard convection, in a box or periodic along x, and the turbulent channel and
     backward-facing step, which a k-ε model closes: the channel any of the page's, and the
     step the one with wall functions; and the two immiscible fluids of a phase field: the
@@ -170,7 +176,8 @@ class Options:
     a condition of its own on each side, which may push the flow by its buoyancy; and a
     second scalar T beside it, with conditions and a buoyancy of its own. The fluid's
     viscosity and density come after the scalars, on which their choices depend: a flow
-    without a scalar may be turbulent, closed by a k-ε model."""
+    without a scalar may be turbulent, closed by a k-ε model. One of a constant viscosity
+    and density without a scalar may hold a cylinder, at rest or turning."""
 
     problem: str = "cavity"
     inlet: bool = False
@@ -178,6 +185,7 @@ class Options:
     ends: str = "insulated"
     two_fluids: bool = False
     interface: str = "phase_field"
+    case: str = "1"
     south: str = "no_slip"
     east: str = "no_slip"
     north: str = "moving"
@@ -199,6 +207,7 @@ class Options:
     second_scalar_buoyancy: bool = False
     viscosity: str = "constant"
     density: str = "constant"
+    body: str = "none"
     discretization: str = "mac2"
     convection: str = "central"
     time_scheme: str = "rk3cn"
@@ -247,6 +256,12 @@ class Options:
         return (self.problem == "step" and self.inlet) or self.problem == "turbulent_step"
 
     @property
+    def immersed(self) -> bool:
+        """Whether the flow holds an immersed body, a cylinder whose surface the grid's lines
+        need not follow: the channel's, or the one the visitor puts in the cavity."""
+        return self.problem == "cylinder_channel" or self.body != "none"
+
+    @property
     def immiscible(self) -> bool:
         """Whether the setup is one of the package's flows of two immiscible fluids."""
         return self.problem in PHASE_PROBLEMS
@@ -291,7 +306,7 @@ class Options:
         problem of the package."""
         if self.problem == "cavity":
             return getattr(self, side)
-        if self.problem in ("step", "turbulent_step"):
+        if self.problem in ("step", "turbulent_step", "cylinder_channel"):
             return _STEP_SIDES[side]
         if self.problem == "turbulent_channel" and side in ("east", "west"):
             return "periodic"
@@ -333,6 +348,8 @@ EXAMPLES = {
     "Lid-driven cavity, lid ramped up from rest": Options(ramp=True),
     "Channel from an inflow to an outflow": Options(east="outflow", north="no_slip",
                                                     west="inflow"),
+    "Cylinder in a channel": Options(problem="cylinder_channel"),
+    "Turning cylinder in a cavity of walls at rest": Options(north="no_slip", body="turning"),
     "Couette flow, periodic along x": Options(east="periodic", west="periodic"),
     "Layer over a moving wall, periodic along x": Options(south="moving", east="periodic",
                                                           north="free_slip", west="periodic"),
@@ -387,6 +404,8 @@ def choices(name: str, options: Options) -> Optional[dict]:
     on them only. In the cavity, a periodic side pairs with the side across from it: north is
     periodic exactly when south is, and west exactly when east is. A scalar is periodic on
     the sides where the flow is, and only there. A second scalar goes beside the first. A
+    cylinder goes in a flow of a constant viscosity and density without a scalar, on uniform
+    cells, as MAC2 immerses bodies, and the channel's takes them too. A
     turbulence model closes a flow without a scalar: the page leaves out the eddy
     viscosity's part in a scalar's diffusion. The density may follow the first scalar where
     there is one, and stays constant where a scalar's buoyancy pushes the flow and in a
@@ -403,6 +422,8 @@ def choices(name: str, options: Options) -> Optional[dict]:
     if name == "interface":
         return ({key: INTERFACES[key] for key in _PROBLEM_INTERFACES[options.problem]}
                 if options.immiscible else None)
+    if name == "case":
+        return CASES if options.problem == "cylinder_channel" else None
     if name == "ends":
         return ENDS if options.problem == "heated_cavity" else None
     if name == "viscosity" and options.problem == "heated_cavity":
@@ -455,6 +476,10 @@ def choices(name: str, options: Options) -> Optional[dict]:
         if options.buoyancy or options.second_scalar_buoyancy or options.turbulent:
             return {"constant": DENSITIES["constant"]}
         return DENSITIES if options.scalar else _without(DENSITIES, "scalar")
+    if name == "body":
+        # MAC2 immerses bodies in a fluid of constant viscosity and density, without scalars
+        return (BODIES if options.viscosity == options.density == "constant"
+                and not options.scalar else None)
     if name == "discretization":
         return DISCRETIZATIONS
     if name == "time_scheme":
@@ -468,7 +493,7 @@ def choices(name: str, options: Options) -> Optional[dict]:
     if name == "convection":
         return CONVECTIONS
     if name in ("x_spacing", "y_spacing"):
-        if options.blocks or options.tracked:
+        if options.blocks or options.tracked or options.immersed:
             return {"uniform": SPACINGS[name[0]]["uniform"]}
         if options.turbulent_convection:
             # The sublayers on all four walls need fine cells there
@@ -505,7 +530,8 @@ def normalise(options: Options) -> Options:
 _TRUE, _FALSE = "yes", "no"
 #: Every value each option that is not yes or no can take, in any setup.
 _ALL_VALUES = {"problem": PROBLEMS} | {side: CONDITIONS for side in SIDES} | {
-    "ends": ENDS, "interface": INTERFACES, "viscosity": VISCOSITIES, "density": DENSITIES, "discretization": DISCRETIZATIONS,
+    "ends": ENDS, "interface": INTERFACES, "case": CASES, "viscosity": VISCOSITIES,
+    "density": DENSITIES, "body": BODIES, "discretization": DISCRETIZATIONS,
     "convection": CONVECTIONS,
     "time_scheme": TIME_SCHEMES,
     "x_spacing": SPACINGS["x"], "y_spacing": SPACINGS["y"]} | {
@@ -2052,6 +2078,8 @@ def unsupported(options: Options) -> list[str]:
     if o.discretization != "mac2":
         if o.blocks:
             reasons.append(f"{name} takes no solid blocks, which MAC2 alone takes.")
+        if o.immersed:
+            reasons.append(f"{name} takes no immersed bodies, which MAC2 alone takes.")
         if o.turbulent:
             reasons.append(f"{name} takes no turbulence model, which MAC2 alone takes.")
         elif o.viscosity != "constant":
@@ -2137,7 +2165,8 @@ def _discretization(o: Options) -> Section:
         after = ("The pressure converges at second order too, but at first order within a few "
                  "cells of a corner where an inflow meets another side. "
                  "MAC2 takes every side, scalars with their buoyancy, a variable viscosity "
-                 "and density, turbulence models and stretched cells. With `psolver = :cg` "
+                 "and density, turbulence models, stretched cells and, on uniform ones, bodies "
+                 "immersed in a fluid of constant viscosity and density. With `psolver = :cg` "
                  "conjugate gradients solve for the pressure instead, between walls and "
                  "inflows only.")
         cells = SYMBOL_CELLS
@@ -2408,7 +2437,8 @@ PROBLEM_TYPES = {"step": "BackwardFacingStep", "heated_cavity": "DifferentiallyH
                  "rayleigh_benard": "RayleighBenard", "turbulent_channel": "TurbulentChannel",
                  "turbulent_step": "TurbulentBackwardStep", "static_drop": "StaticDrop",
                  "capillary_wave": "CapillaryWave", "rising_bubble": "RisingBubble",
-                 "rayleigh_taylor": "RayleighTaylor", "dam_break": "DamBreak"}
+                 "rayleigh_taylor": "RayleighTaylor", "dam_break": "DamBreak",
+                 "cylinder_channel": "CylinderInChannel"}
 _NO_SLIP = r"u = 0, \quad v = 0 \qquad \mathrm{at}\ "
 _FLOWS = ("Its mass and momentum balance as the Navier–Stokes equations, with the convective "
           "term in divergence form, as the package discretizes it. `simulate` solves them, to a "
@@ -2457,6 +2487,150 @@ def _step_sections(o: Options) -> list[Section]:
         "An outflow holds $p = 0$, which fixes the constant the pressure is otherwise free to "
         "take.")
     return [momentum, initial, conditions]
+
+
+# ── immersed bodies ──────────────────────────────────────────────────────────
+
+SYMBOL_CHANNEL_CASE = Symbol(r"U_{\mathrm{m}}", "largest velocity of the inflow, at its peak in "
+                             "time: 0.3 in case 1 and 1.5 in cases 2 and 3",
+                             "CylinderInChannel.U")
+SYMBOL_MEAN_INFLOW = Symbol(r"\bar{U}", "mean velocity of the inflow, at its peak in time")
+SYMBOL_DIAMETER = Symbol("D", "diameter of the cylinder")
+SYMBOL_BODY = Symbol(r"\mathcal{B}", "the cylinder", "IncompressibleCFD.bodies")
+SYMBOL_BODY_FORCE = Symbol(r"\mathbf{F} = (F_x, F_y)", "force of the fluid on the cylinder, per "
+                           "unit of its length and of the fluid's density",
+                           "IncompressibleCFD.body_force")
+SYMBOL_BODY_NORMAL = Symbol(r"\mathbf{n}", "unit normal of the cylinder's surface, into the fluid")
+SYMBOL_BODY_VELOCITY = Symbol(r"\mathbf{u}_{\mathrm{b}}", "velocity of the cylinder's surface")
+
+
+def _cylinder_sections(o: Options) -> list[Section]:
+    """Schäfer & Turek's cylinder in a channel, in its case 1, 2 or 3."""
+    unsteady = o.case == "3"
+    reynolds = "20" if o.case == "1" else "100"
+    momentum = Section(
+        "Mass and momentum",
+        "An incompressible fluid flows through a channel past a cylinder, a little below its "
+        "centreline, in the rectangle $(0, 2.2) \\times (0, 0.41)$. " + _FLOWS,
+        (r"\nabla \cdot \mathbf{u} = 0", _MOMENTUM + r"\nu \nabla^2 \mathbf{u}",
+         r"\nu = 10^{-3}, \quad \mathrm{Re} = \frac{\bar{U} D}{\nu} = " + reynolds
+         + r", \quad \bar{U} = \frac{2}{3} U_{\mathrm{m}}, \quad D = 0.1"),
+        (SYMBOL_U, SYMBOL_P, SYMBOL_T, SYMBOL_NU,
+         Symbol(r"\mathrm{Re}", "Reynolds number, of the mean inflow velocity and the cylinder's "
+                "diameter",
+                "CylinderInChannel:case"),
+         SYMBOL_MEAN_INFLOW, SYMBOL_DIAMETER, SYMBOL_CHANNEL_CASE),
+        "The benchmark's lengths and times are taken as they are, its metres and seconds, and "
+        "its fluid has the density 1. "
+        + {"1": "Case 1's flow is steady.",
+           "2": "Case 2's flow sheds vortices from either side of the cylinder in turn, and "
+                "becomes periodic.",
+           "3": "Case 3's flow runs over $0 \\leq t \\leq 8$, as the inflow rises and falls, and its "
+                "Reynolds number is that of the inflow's peak."}[o.case])
+    initial = Section("Initial condition", "The flow starts at rest, as `CylinderInChannel` has "
+                      "it.", (r"\mathbf{u}(x, y, 0) = \mathbf{0}",), ())
+    conditions = Section(
+        "Boundary conditions",
+        "The flow enters through the west side with a parabola, "
+        + ("which rises and falls as half a period of a sine, " if unsteady else "")
+        + "as `CylinderInChannel` sets it with an `Inflow`, and leaves through an outflow on the "
+        "east side; the channel's walls are at rest.",
+        (_NO_SLIP + "y = 0",
+         r"\frac{\partial u}{\partial x} = 0, \quad \frac{\partial v}{\partial x} = 0, "
+         r"\quad p = 0 \qquad \mathrm{at}\ x = 2.2",
+         _NO_SLIP + "y = 0.41",
+         r"u = \frac{4 U_{\mathrm{m}}\, y (0.41 - y)}{0.41^2}"
+         + (r" \sin\left(\frac{\pi t}{8}\right)" if unsteady else "")
+         + r", \quad v = 0 \qquad \mathrm{at}\ x = 0"),
+        (SYMBOL_CHANNEL_CASE,),
+        "An outflow holds $p = 0$, which fixes the constant the pressure is otherwise free to "
+        "take.")
+    return [momentum, initial, conditions, _immersed_body(o)]
+
+
+def _immersed_body(o: Options) -> Section:
+    """The cylinder in the flow: where it is, the velocity of its surface, and the force on it."""
+    channel = o.problem == "cylinder_channel"
+    turning = o.body == "turning"
+    where = ((r"(x - 0.2)^2 + (y - 0.2)^2 < 0.05^2" if channel else
+              r"(x - x_{\mathrm{c}})^2 + (y - y_{\mathrm{c}})^2 < R_{\mathrm{b}}^2"))
+    held = (r"\mathbf{u} = \mathbf{u}_{\mathrm{b}} = \omega_{\mathrm{b}} \left(-(y - "
+            r"y_{\mathrm{c}}),\ x - x_{\mathrm{c}}\right)" if turning else
+            r"\mathbf{u} = \mathbf{0}") + r" \qquad \mathrm{on}\ \partial \mathcal{B}"
+    force = (r"\mathbf{F} = \oint_{\partial \mathcal{B}} \left(-p\, \mathbf{n} + \nu "
+             r"\left(\nabla \mathbf{u} + \nabla \mathbf{u}^{\mathsf{T}}\right) \cdot "
+             r"\mathbf{n}\right) \mathrm{d}s")
+    equations = [r"\mathcal{B} = \left\{(x, y) : " + where + r"\right\}", held, force]
+    symbols = [SYMBOL_BODY]
+    if channel:
+        text = ("The cylinder, which `CylinderInChannel` lists as its body, is at rest, and the "
+                "fluid sticks to its surface. ")
+        equations.append(r"C_D = \frac{2 F_x}{\bar{U}^2 D}, \quad C_L = \frac{2 F_y}{\bar{U}^2 D}")
+    else:
+        text = ("A cylinder turns about its axis in the flow, and the fluid sticks to its "
+                "surface: `WithBodies(problem, Cylinder((xc, yc), R; rotation = ω))`. " if turning
+                else "A cylinder at rest, `WithBodies(problem, Cylinder((xc, yc), R))`, stands in "
+                "the flow, and the fluid sticks to its surface. ")
+        symbols += [Symbol(r"x_{\mathrm{c}}, y_{\mathrm{c}}", "centre of the cylinder",
+                           "Cylinder.center"),
+                    Symbol(r"R_{\mathrm{b}}", "radius of the cylinder", "Cylinder.radius")]
+    if turning:
+        symbols += [SYMBOL_BODY_VELOCITY,
+                    Symbol(r"\omega_{\mathrm{b}}", "angular velocity of the cylinder, positive "
+                           "counterclockwise", "Cylinder:rotation")]
+    symbols += [SYMBOL_BODY_FORCE, SYMBOL_BODY_NORMAL]
+    if channel:
+        symbols.append(Symbol("C_D, C_L", "drag and lift coefficients"))
+        symbols += [SYMBOL_MEAN_INFLOW, SYMBOL_DIAMETER]
+    return Section(
+        "Immersed body", text + "The surface need not follow the grid's lines. "
+        "`body_force(state, problem)` gives the force of the fluid on it, $\\mathbf{F}$.",
+        tuple(equations), tuple(symbols),
+        "The mass and momentum balances hold in the fluid, outside the cylinder.")
+
+
+def _immersed_boundary(o: Options) -> Section:
+    """How MAC2 holds the flow at the surface of an immersed body."""
+    runge_kutta = o.time_scheme in ("rk3", "rk3cn")
+    step = r"2 \alpha_k \Delta t" if runge_kutta else r"\Delta t"
+    new = "k" if runge_kutta else "n+1"
+    turning = o.body == "turning"
+    tie = (r"\mathbf{u}(\mathbf{x}_{\mathrm{f}}) = a_{\mathrm{f}}\, "
+           r"\mathbf{u}(\mathbf{x}_{\mathrm{i}})"
+           + (r" + (1 - a_{\mathrm{f}})\, \mathbf{u}_{\mathrm{b}}(\mathbf{x}_{\mathrm{s}})"
+              if turning else "")
+           + r", \quad a_{\mathrm{f}} = \frac{d_{\mathrm{f}}}{d_{\mathrm{f}} + "
+           r"\delta_{\mathrm{f}}}, \quad \delta_{\mathrm{f}} = \sqrt{\Delta x^2 + \Delta y^2}")
+    return Section(
+        "Immersed boundary",
+        "On MAC2 the fluid fills the whole rectangle, the cylinder's inside too. A velocity point "
+        "outside the cylinder with a neighbour of its component inside is a forcing point, "
+        "$\\mathbf{x}_{\\mathrm{f}}$. Its velocity is tied by linear interpolation along the "
+        "surface's normal to the surface's velocity at the nearest point, "
+        "$\\mathbf{x}_{\\mathrm{s}}$, and to the flow's a diagonal of a cell further out, "
+        "$\\mathbf{x}_{\\mathrm{i}}$. Forces at the forcing points hold the ties, and one "
+        "projection finds their increments $\\delta \\mathbf{f}$ with the pressure's.",
+        (tie,
+         r"\mathbf{x}_{\mathrm{i}} = \mathbf{x}_{\mathrm{s}} + (d_{\mathrm{f}} + "
+         r"\delta_{\mathrm{f}})\, \mathbf{n}",
+         rf"\mathbf{{u}}^{{{new}}} = \mathbf{{u}}^* - {step} \left(\nabla \phi - "
+         rf"\delta \mathbf{{f}}\right), \quad \nabla \cdot \mathbf{{u}}^{{{new}}} = 0",
+         r"\mathbf{F} = -\sum_{\mathbf{x}_{\mathrm{f}}} \mathbf{f}(\mathbf{x}_{\mathrm{f}})\, "
+         r"\Delta x\, \Delta y"),
+        (Symbol(r"\mathbf{x}_{\mathrm{f}}, \mathbf{x}_{\mathrm{s}}, \mathbf{x}_{\mathrm{i}}",
+                "a forcing point, the surface's nearest point to it, and the point of the fluid "
+                "whose velocity it takes, by bilinear interpolation"),
+         Symbol(r"a_{\mathrm{f}}", "weight of the flow's velocity in a forcing point's"),
+         Symbol(r"d_{\mathrm{f}}, \delta_{\mathrm{f}}", "distance of a forcing point from the "
+                "surface, and the diagonal of a cell"),
+         *((SYMBOL_BODY_VELOCITY,) if turning else ()),
+         Symbol(r"\mathbf{f}, \delta \mathbf{f}", "force per unit mass at the forcing points, "
+                "which the predictor takes as it takes the pressure's, and its increment"),
+         SYMBOL_CONTROL_VOLUME, SYMBOL_BODY_NORMAL, SYMBOL_BODY_FORCE),
+        "The velocity stays divergence-free to rounding and converges at second order; the "
+        "pressure next to the surface converges more slowly. Inside the cylinder the velocity and "
+        "the pressure are not the fluid's. The cylinder keeps at least three cells away from the "
+        "sides.")
 
 
 def _buoyant_sections(o: Options) -> list[Section]:
@@ -3312,6 +3486,8 @@ def _cavity_sections(o: Options) -> list[Section]:
         found.append(_scalar_boundary_conditions(o))
     if o.lid:
         found.append(_lid_speed(o))
+    if o.immersed:
+        found.append(_immersed_body(o))
     return found
 
 
@@ -3320,6 +3496,7 @@ def sections(options: Options) -> list[Section]:
     o = normalise(options)
     found = (_cavity_sections(o) if o.problem == "cavity" else
              _step_sections(o) if o.problem == "step" else
+             _cylinder_sections(o) if o.problem == "cylinder_channel" else
              _turbulent_sections(o) if o.problem in TURBULENT_PROBLEMS else
              _phase_sections(o) if o.immiscible else
              _buoyant_sections(o))
@@ -3327,6 +3504,8 @@ def sections(options: Options) -> list[Section]:
     if o.discretization == "mac2":
         found.append(_convection(o))
     found.append(_time_stepping(o))
+    if o.immersed and o.discretization == "mac2":
+        found.append(_immersed_boundary(o))
     if o.phase and o.discretization == "mac2":
         found.append(_phase_stepping(o))
     if o.vof and o.discretization == "mac2":
@@ -3465,6 +3644,13 @@ def _problem_summary(o: Options) -> str:
                 "through an outflow on the east side."
                 + (" An inlet channel ahead of the step, its floor a solid block, carries the "
                    "inflow to the step, as Erturk (2008) has it." if o.inlet else ""))
+    if o.problem == "cylinder_channel":
+        return ("Schäfer & Turek's (1996) cylinder in a channel, "
+                + {"1": "case 1, steady at Re = 20",
+                   "2": "case 2, periodic at Re = 100",
+                   "3": "case 3, its inflow rising to Re = 100 and falling again"}[o.case]
+                + ": a parabolic inflow through the west side passes a cylinder at rest, an "
+                "immersed body, and leaves through an outflow on the east side.")
     if o.problem == "turbulent_channel":
         return ("A turbulent channel, as Lee & Moser's (2015) DNS has it: the fully developed "
                 "flow between two walls at rest, periodic along $x$ and driven by a pressure "
@@ -3553,9 +3739,13 @@ def summary(options: Options) -> str:
             phrases.append((one if len(sides) == 1 else several).format(_and(sides)))
     head = "A lid-driven cavity" if o.cavity_walls else "A flow in a rectangle"
     return (f"{head}, with {_and(phrases)}." + _VISCOSITY_SUMMARY.get(o.viscosity, "")
+            + _BODY_SUMMARY[o.body]
             + (" " + _scalar_summary(o) if o.scalar else "") + _density_summary(o) + numerical)
 
 
+#: How the summary names the immersed body.
+_BODY_SUMMARY = {"none": "", "at_rest": " A cylinder at rest stands in the flow.",
+                 "turning": " A cylinder in the flow turns about its axis."}
 #: How the summary names the convection scheme, but the default.
 _CONVECTION_SUMMARY = {"central": "", "blend": " A blend of central and upwind differences "
                        "convects it.", "van_leer": " The VanLeer limiter convects it.",
@@ -3694,6 +3884,11 @@ def _near_wall_assumption(o: Options) -> str:
     return _RESOLVED_ASSUMPTION if o.resolving else _WALL_ASSUMPTION
 
 
+#: What an immersed body takes for granted.
+_BODY_ASSUMPTION = ("The cylinder is rigid and held in place, and the fluid sticks to its "
+                    "surface.")
+
+
 def _problem_assumptions(o: Options) -> list[str]:
     """What the equations of one of the package's problems take for granted."""
     if o.problem in TURBULENT_PROBLEMS:
@@ -3745,6 +3940,13 @@ def _problem_assumptions(o: Options) -> list[str]:
                 "The equations are nondimensional, and $p$ is the pressure divided by the density.",
                 "The inflow is fully developed: the parabola of a channel's flow.",
                 "The outflow lies far enough downstream to leave the flow ahead of it undisturbed."]
+    if o.problem == "cylinder_channel":
+        return ["The fluid is incompressible and Newtonian, with a constant density and "
+                "viscosity.",
+                "The flow is two-dimensional, and no body force acts on it.",
+                "The density is 1, and $p$ is the pressure divided by it.",
+                _BODY_ASSUMPTION,
+                "The outflow lies far enough downstream to leave the flow ahead of it undisturbed."]
     turbulent = o.turbulent_convection
     found = ["The fluid is incompressible and Newtonian, with a constant viscosity.",
              "The " + ("mean " if turbulent else "") + "flow is two-dimensional, and no body "
@@ -3786,6 +3988,8 @@ def assumptions(options: Options) -> list[str]:
         for assumption in _DENSITY_ASSUMPTIONS.get(o.density, [])]
     if o.turbulent and _walls(o):
         found.append(_near_wall_assumption(o))
+    if o.immersed:
+        found.append(_BODY_ASSUMPTION)
     if "outflow" not in conditions:
         found.append("No side fixes the pressure, which is determined only up to a constant.")
         if "inflow" in conditions:

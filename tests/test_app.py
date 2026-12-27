@@ -669,11 +669,11 @@ def test_periodic_sides_come_in_opposite_pairs_in_the_sidebar():
 def test_the_ramp_shows_only_with_the_lid():
     at = equations_page()
     assert options_shown(at) == {"problem", "south", "east", "north", "west", "ramp", "viscosity",
-                                 "density", "scalar", "discretization", "convection",
+                                 "density", "scalar", "body", "discretization", "convection",
                                  "time_scheme", "x_spacing", "y_spacing"}
     choose(at, "north", "free_slip")
     assert options_shown(at) == {"problem", "south", "east", "north", "west", "viscosity",
-                                 "density", "scalar", "discretization", "convection",
+                                 "density", "scalar", "body", "discretization", "convection",
                                  "time_scheme", "x_spacing", "y_spacing"}
 
 

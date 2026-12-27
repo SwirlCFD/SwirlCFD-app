@@ -29,6 +29,11 @@ ChienKEpsilon:σk
 ChienKEpsilon:σε
 ClusteredSpacing.β
 ConservativeLevelSet:width
+Cylinder.center
+Cylinder.radius
+Cylinder:rotation
+CylinderInChannel.U
+CylinderInChannel:case
 DGSEM.Kx
 DGSEM.Ky
 DGSEM.p
@@ -45,6 +50,8 @@ DifferentiallyHeatedCavity:H
 DifferentiallyHeatedCavity:Pr
 DifferentiallyHeatedCavity:Ra
 Dirichlet.value
+IncompressibleCFD.bodies
+IncompressibleCFD.body_force
 IncompressibleCFD.cell_faces
 IncompressibleCFD.eddy_viscosity
 IncompressibleCFD.forcing
