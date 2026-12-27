@@ -234,3 +234,41 @@ st.markdown(
     f"{max(last):.2f}. The runs stop at t = 0.5 rather than at a steady state, as there is none: "
     "MAC2 keeps φ's mean, which the source, taken at the cells, changes at a rate O(h²).")
 provenance("mms_phase_field.csv")
+
+st.header("Around an immersed body")
+st.markdown(
+    "A cylinder of radius R = 0.2 at the centre of the unit square, at rest or turning at ω = 2, "
+    "in a fluid that turns rigidly at A = 1 far from it. The flow "
+    "$u_\\theta = A r + B / r$, $B = (\\omega - A) R^2$, is an exact steady solution of the "
+    "Navier–Stokes equations at any viscosity, here ν = 0.05, and the torque of the fluid on the "
+    "cylinder is $-4 \\pi \\nu B$. The square's sides take the exact velocity, and MAC2, whose "
+    "cells the cylinder's surface cuts across, runs with RK3CN to its steady state on 32 to 512 "
+    "cells across. The velocity's error is the largest outside the cylinder, the pressure's the "
+    "largest in the cells beyond the forcing points next to its surface, and the torque's is "
+    "relative:")
+bodies = va.read("turning_cylinder.csv")
+found_orders = {}
+for tab, (omega, name) in zip(st.tabs(["At rest", "Turning"]), va.CYLINDERS.items()):
+    with tab:
+        found = va.rows(bodies, omega=omega)
+        frame = pd.DataFrame([{"n": row["n"], "error": row[quantity], "quantity": quantity}
+                              for quantity in va.BODY_QUANTITIES for row in found])
+        loglog(frame, "n", "error", "quantity", f"A cylinder {name}", "n, cells across",
+               f"The largest errors of the velocity and the pressure around a cylinder {name}, and "
+               "the torque's relative error, against n, the cells across, on logarithmic axes: "
+               "the velocity's and the torque's lines steepen to a slope of −2, second order, and "
+               "the pressure's is shallower.", height=420)
+        rows = []
+        for quantity in va.BODY_QUANTITIES:
+            ns, e = va.series(bodies, "n", quantity, omega=omega)
+            found_orders.setdefault(quantity, []).extend(va.observed(ns, e))
+            rows.append({"Quantity": quantity, "Error, finest": error(e[-1]),
+                         "Orders": listed(va.observed(ns, e))})
+        st.dataframe(pd.DataFrame(rows), hide_index=True)
+st.markdown(
+    "The velocity and the torque reach second order from 128 cells on, whether the cylinder "
+    "turns or not; on the coarser grids, where the radius is 6 to 13 cells, they are still short "
+    "of it. The pressure converges more slowly, at orders from "
+    f"{min(found_orders['pressure']):.1f} to {max(found_orders['pressure']):.1f}, its largest "
+    "error in the first cells outside the forcing points.")
+provenance("turning_cylinder.csv")

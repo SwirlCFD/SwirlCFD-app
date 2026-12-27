@@ -532,6 +532,19 @@ def test_mac2_is_second_order_with_a_phase_field_of_one_density_or_two():
                 assert va.observed(ns, e)[-1] == pytest.approx(2, abs=0.05)
 
 
+def test_mac2_is_second_order_around_a_cylinder_at_rest_or_turning():
+    bodies = va.read("turning_cylinder.csv")
+    assert len(bodies.rows) == 2 * 5
+    for omega in va.CYLINDERS:
+        for quantity in ("velocity", "torque"):
+            ns, e = va.series(bodies, "n", quantity, omega=omega)
+            assert ns == [32, 64, 128, 256, 512]
+            assert all(order > 1.95 for order in va.observed(ns, e)[-2:])
+        # The pressure next to the surface converges more slowly
+        ns, e = va.series(bodies, "n", "pressure", omega=omega)
+        assert all(0.45 < order < 1.1 for order in va.observed(ns, e)[1:])
+
+
 # ── two-phase flows ──────────────────────────────────────────────────────────
 
 def test_the_drop_s_pressure_jump_converges_to_laplace_s():
