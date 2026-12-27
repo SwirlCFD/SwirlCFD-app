@@ -631,3 +631,37 @@ def test_the_bubble_and_the_spike_end_where_the_field_shows_them():
     spike = min(row["y"] for row in rows if abs(row["x"] - 0.5) < 1 / 64 and row["phi"] > 0) - 2
     assert bubble == pytest.approx(va.value(fronts, "bubble", N=256, t=3), abs=1 / 32)
     assert spike == pytest.approx(va.value(fronts, "spike", N=256, t=3), abs=1 / 32)
+
+
+def test_the_advected_shapes_come_back_with_their_volume():
+    runs = va.read("interface_advection.csv")
+    assert len(runs.rows) == 2 * 2 * 4
+    for row in va.rows(runs):
+        assert abs(row["volume_change"]) < 2e-14 and 0 <= row["c_min"] <= row["c_max"] <= 1
+        assert row["error_start"] < row["error_end"]
+    for shape in ("vortex", "slotted disk"):
+        fraction, level = ([row["error_end"] for row in va.rows(runs, method=method, shape=shape)]
+                           for method in ("volume of fluid", "level set"))
+        for errors in (fraction, level):
+            assert errors == sorted(errors, reverse=True) and errors[-1] < 0.02
+        assert all(a < b for a, b in zip(fraction, level))
+
+
+@pytest.mark.parametrize("shape, exact", [("vortex", va.circle), ("slotted disk", va.slotted_disk)])
+def test_the_drawn_interfaces_lie_as_near_the_exact_ones_as_their_errors(shape, exact):
+    def distance(x, y, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        s = min(max(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0), 1)
+        return math.hypot(x - a[0] - s * dx, y - a[1] - s * dy)
+    runs, segments = va.read("interface_advection.csv"), va.read("interface_advection_segments.csv")
+    outline = exact()
+    assert math.dist(outline[0], outline[-1]) < 1e-9
+    n = {"vortex": 128, "slotted disk": 200}[shape]
+    for method in ("volume of fluid", "level set"):
+        found = va.rows(segments, method=method, shape=shape, N=n, time=1)
+        largest = max(min(distance(x, y, a, b) for a, b in zip(outline, outline[1:]))
+                      for row in found for x, y in (
+                          (row["x1"], row["y1"]), (row["x2"], row["y2"]),
+                          ((row["x1"] + row["x2"]) / 2, (row["y1"] + row["y2"]) / 2)))
+        error = va.value(runs, "error_end", method=method, shape=shape, N=n)
+        assert largest == pytest.approx(error, abs=1e-4)

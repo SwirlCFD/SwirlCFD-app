@@ -2,8 +2,8 @@
 its pressure jump against Laplace's law and its spurious currents, with a phase field, a volume
 fraction and a conservative level set, and a capillary wave's amplitude against Prosperetti's
 (1981) solution; then Hysing et al.'s (2009) two rising bubbles against the benchmark's groups,
-and the Rayleigh–Taylor instability, a small wave's growth rate against linear theory and the
-fingers it ends in.
+the Rayleigh–Taylor instability, a small wave's growth rate against linear theory and the
+fingers it ends in, and two shapes carried by flows that bring them back.
 
 The results come from data/, through validation, which the tests check without Streamlit.
 """
@@ -21,6 +21,7 @@ DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
 WAVE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/capillary_wave"
 BUBBLE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rising_bubble"
 TAYLOR_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rayleigh_taylor"
+ADVECTION_EXAMPLE = f"{REPOSITORY}/tree/master/examples/interface_advection"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
             "bubble.html")
 #: The bubbles' charts: each quantity's column in the history, its title, and the benchmark's
@@ -403,13 +404,104 @@ def rayleigh_taylor() -> None:
     fingers()
 
 
+def interface_map(method: str, shape: str, time: float, title: str, summary: str,
+                  exact: list[tuple[float, float]], left: float, bottom: float,
+                  side: float) -> None:
+    """The interfaces of a shape at a time, by a method on each grid drawn, over the exact one,
+    in the square of this side from (left, bottom)."""
+    table = va.rows(va.read("interface_advection_segments.csv"), method=method, shape=shape,
+                    time=time)
+    grids = sorted({row["N"] for row in table})
+    colours = dict(zip(grids, (GREY, ORANGE, TEAL) if len(grids) == 3 else (TEAL,)))
+    names = [*(["Exact"] if exact else []), *(f"{n} × {n} cells" for n in grids)]
+    frame = pd.DataFrame([{"x": row["x1"], "y": row["y1"], "x2": row["x2"], "y2": row["y2"],
+                           "Curve": f"{row['N']} × {row['N']} cells"} for row in table]
+                         + [{"x": a[0], "y": a[1], "x2": b[0], "y2": b[1], "Curve": "Exact"}
+                            for a, b in zip(exact, exact[1:])])
+    def axis(first):
+        step = 0.2 if side > 0.5 else 0.1
+        return alt.Axis(format=".1f", values=[round(k * step, 1) for k in range(11)
+                                              if first <= k * step + 1e-9 <= first + side + 1e-6])
+    chart = alt.Chart(frame).mark_rule(clip=True, strokeWidth=1.5).encode(
+        x=alt.X("x:Q", title="x", scale=alt.Scale(domain=[left, left + side], nice=False),
+                axis=axis(left)), x2="x2:Q",
+        y=alt.Y("y:Q", title="y", scale=alt.Scale(domain=[bottom, bottom + side], nice=False),
+                axis=axis(bottom)), y2="y2:Q",
+        color=alt.Color("Curve:N", title=None, sort=names, scale=alt.Scale(
+            domain=names, range=[*([VIOLET] if exact else []), *colours.values()]),
+            legend=alt.Legend(orient="bottom", columns=1, symbolType="stroke", symbolSize=300)),
+        tooltip=["Curve", alt.Tooltip("x:Q", format=".4f"), alt.Tooltip("y:Q", format=".4f")])
+    described(chart.properties(title=title, width=200, height=200,
+                               autosize=alt.AutoSizeParams(type="pad")), summary,
+              frame.rename(columns={"x": "x₁", "y": "y₁", "x2": "x₂", "y2": "y₂"}),
+              width="content")
+
+
+def interface_advection() -> None:
+    """Two shapes carried by flows that bring them back, against where they started."""
+    runs = va.read("interface_advection.csv")
+    st.header("Interface advection")
+    st.markdown(
+        "The interface on its own, carried by a prescribed flow that brings it back, so that its "
+        "end can be set against its start. Rider & Kothe's (1998) **single vortex** winds a disk "
+        "of radius 0.15 into a thin spiral until $t = T/2$ and unwinds it again by $T = 8$. "
+        "Zalesak's (1979) **slotted disk** turns once about the box's centre. No momentum "
+        "equation is solved: this tests the methods that move the interface, as the package's "
+        f"[interface_advection]({ADVECTION_EXAMPLE}) example does.")
+    for tab, method in zip(st.tabs(["Volume of fluid", "Conservative level set"]),
+                           ("volume of fluid", "level set")):
+        with tab:
+            name = {"volume of fluid": "volume fraction"}.get(method, METHODS[method].lower())
+            spiral, back, slotted = st.columns(3)
+            with spiral:
+                interface_map(method, "vortex", 0.5, "Single vortex at T/2",
+                              "The disk wound into a spiral at T/2, on 128 × 128 cells, as a "
+                              f"{name}.", [], 0, 0, 1)
+            with back:
+                interface_map(method, "vortex", 1, "Single vortex at T",
+                              "The disk come back at T, on three grids, over the circle it "
+                              f"started from, as a {name}.", va.circle(), 0.3, 0.35, 0.6)
+            with slotted:
+                interface_map(method, "slotted disk", 1, "Slotted disk after one turn",
+                              "The slotted disk after one turn, on three grids, over its exact "
+                              f"boundary, as a {name}.", va.slotted_disk(), 0.3, 0.55, 0.4)
+            table = []
+            for shape, title in (("vortex", "Single vortex"), ("slotted disk", "Slotted disk")):
+                found = va.rows(runs, method=method, shape=shape)
+                orders = va.observed([row["N"] for row in found],
+                                     [row["error_end"] for row in found])
+                table += [{"Shape": title, "Cells": f"{row['N']} × {row['N']}",
+                           "Error, start": va.shown_error(row["error_start"]),
+                           "Error, end": va.shown_error(row["error_end"]),
+                           "Order": "–" if order is None else f"{order:.2f}",
+                           "Change in volume": f"{row['volume_change']:.0e}"}
+                          for row, order in zip(found, [None, *orders])]
+            st.dataframe(pd.DataFrame(table), hide_index=True, height="content")
+    volume = max(abs(change) for change in runs.column("volume_change"))
+    ratios = {shape: [b["error_end"] / a["error_end"] for a, b in zip(
+        va.rows(runs, method="volume of fluid", shape=shape),
+        va.rows(runs, method="level set", shape=shape))] for shape in ("vortex", "slotted disk")}
+    lost = va.rows(runs, method="level set", shape="vortex", N=32)[0]["c_max"]
+    st.markdown(
+        "The error is the interface's largest distance from the exact one. Both methods keep the "
+        f"disk's volume to rounding, within {volume:.0e} of it, and the fraction between 0 and "
+        "1. On the vortex's coarsest grid the spiral's arm is thinner than the cells, and the "
+        f"disk does not come back whole: the level set's fraction peaks at {lost:.2f} there. On "
+        "the slotted disk the error is that of the slot's corners, which round off as they go, "
+        "so it falls more slowly. The level set's error is "
+        f"{min(ratios['vortex']):.1f} to {max(ratios['vortex']):.1f} times the volume fraction's "
+        f"on the vortex, and {min(ratios['slotted disk']):.1f} to "
+        f"{max(ratios['slotted disk']):.1f} times on the slotted disk.")
+    provenance("interface_advection.csv")
+
+
 st.title("Two-phase flows")
 st.markdown(
     "Two immiscible fluids, told apart by a phase field, a volume fraction or a conservative "
     "level set, whose equations the **Model equations** page sets out. First, what surface "
     "tension does on its own: hold a drop at rest, and make a wave oscillate. Then, with "
     "gravity and fluids of different densities, a bubble that rises, and a heavier fluid that "
-    "falls through a lighter one.")
+    "falls through a lighter one. Last, the interface alone, carried by a flow.")
 static_drop()
 st.divider()
 capillary_wave()
@@ -417,3 +509,5 @@ st.divider()
 rising_bubbles()
 st.divider()
 rayleigh_taylor()
+st.divider()
+interface_advection()
