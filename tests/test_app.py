@@ -451,16 +451,17 @@ def test_the_verification_page_shows_the_orders_in_space_and_time():
     assert at.title[0].value == "Verification"
     assert [header.value for header in at.main.header] == [
         "In space", "In time", "Flows with exact solutions", "With a turbulence model",
-        "With a phase field"]
+        "With a phase field", "Around an immersed body"]
     # Velocity and pressure in space, the time schemes on three discretizations, each
-    # turbulence model's fields, and the phase field's with its two pairs of fluids
-    assert len(at.main.get("vega_lite_chart")) == 2 + 3 + 6 + 2
+    # turbulence model's fields, the phase field's with its two pairs of fluids, and
+    # the cylinder at rest and turning
+    assert len(at.main.get("vega_lite_chart")) == 2 + 3 + 6 + 2 + 2
     assert [tab.label for tab in at.main.tabs] == list(
         dict.fromkeys(va.read("exact_solutions.csv").column("solution"))) + [
         "k-ε", "Launder–Sharma", "Chien", "k-ω", "SST", "Spalart–Allmaras",
-        "Equal densities", "Two fluids, density ratio 10"]
+        "Equal densities", "Two fluids, density ratio 10", "At rest", "Turning"]
     captions = [caption.value for caption in at.main.caption]
-    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 5
+    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 6
 
 
 def test_the_verification_tables_hold_the_committed_errors():
@@ -483,11 +484,16 @@ def test_the_verification_tables_hold_the_committed_errors():
     _, errors = va.series(va.read("mms_turbulence.csv"), "n", "error", model="k-epsilon",
                           scalar="none", field="k")
     assert list(turbulence[0]["Error, finest"])[2] == f"{errors[-1]:.2e}"
-    phases = [frame for frame in frames if "Quantity" in frame]
-    for frame, ratio in zip(phases, (1, 10), strict=True):
+    quantities = [frame for frame in frames if "Quantity" in frame]
+    for frame, ratio in zip(quantities[:2], (1, 10), strict=True):
         assert list(frame["Quantity"]) == ["velocity", "pressure", "φ"] * 2
         assert list(frame["Error, finest"]) == [f"{row['error']:.2e}" for row in va.rows(
             va.read("mms_phase_field.csv"), density_ratio=ratio, n=128)]
+    for frame, omega in zip(quantities[2:], va.CYLINDERS, strict=True):
+        (finest,) = va.rows(va.read("turning_cylinder.csv"), omega=omega, n=512)
+        assert list(frame["Quantity"]) == ["velocity", "pressure", "torque"]
+        assert list(frame["Error, finest"]) == [
+            f"{finest[name]:.2e}" for name in va.BODY_QUANTITIES]
 
 
 def test_the_navigation_puts_verification_with_the_package():

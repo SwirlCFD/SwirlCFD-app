@@ -385,3 +385,8 @@ FIELDS = {"velocity": "velocity", "pressure": "pressure", "k": "k", "epsilon": "
 
 #: The sides of manufactured_phase_field's flows, as its study's table names them.
 PHASE_FLOWS = {"walls": "between walls", "periodic": "across periodic sides"}
+
+#: The cylinder of turning_cylinder's flows, by its angular velocity, and the quantities whose
+#: errors its study's table gives.
+CYLINDERS = {0: "at rest", 2: "turning"}
+BODY_QUANTITIES = ("velocity", "pressure", "torque")

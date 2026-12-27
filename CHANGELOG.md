@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- The **Verification** page's orders around an immersed body: MAC2's errors and orders in the
+  velocity, the pressure and the torque around a cylinder at rest and turning in a fluid that
+  turns rigidly far from it, against the exact solution.
 - The **Verification** page's orders with a phase field: MAC2's errors and orders in the
   velocity, the pressure and φ against the package's manufactured phase field, with fluids of
   equal densities and of densities 10 and 1, between walls and across periodic sides.
