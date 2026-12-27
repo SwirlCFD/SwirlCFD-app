@@ -474,15 +474,16 @@ def _problem(o: me.Options, cells: int) -> list[str]:
 def _discretization(o: me.Options, cells: int) -> str:
     """MAC2 on cells × cells cells, or the step's, stretched as the setup has them; MAC4 on
     cells × cells; or the DGSEM on elements of degree 4, an eighth as many along y and as
-    many more along x as MAC2 has cells."""
+    many more along x as MAC2 has cells, stretched alike."""
     if o.discretization == "mac4":
         return f"MAC4({cells})"
     nx, ny = _cells(o, cells)
-    if o.discretization == "dgsem":
-        elements = max(ny // 8, 1)
-        return f"DGSEM({max(elements * nx // ny, 1)}, {elements}, 4)"
     spacings = [f"{d} = {_spacing(o, d)}" for d in ("x", "y")
                 if getattr(o, f"{d}_spacing") != "uniform"]
+    if o.discretization == "dgsem":
+        elements = max(ny // 8, 1)
+        dgsem = f"DGSEM({max(elements * nx // ny, 1)}, {elements}, 4"
+        return dgsem + ("; " + ",\n             ".join(spacings) if spacings else "") + ")"
     if o.convection != "central":
         spacings.insert(0, f"scheme = {_CONVECTIONS[o.convection]}")
     mac = f"MAC2({nx}, {ny}"

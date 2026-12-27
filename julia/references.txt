@@ -37,6 +37,8 @@ CylinderInChannel:case
 DGSEM.Kx
 DGSEM.Ky
 DGSEM.p
+DGSEM:x
+DGSEM:y
 DamBreak.scalars
 DamBreak:a
 DamBreak:g

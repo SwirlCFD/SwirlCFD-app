@@ -471,7 +471,10 @@ def test_a_symbol_means_the_same_in_every_setup_of_a_problem():
             first = by_tex.setdefault(symbol.tex, symbol)
             assert first.meaning == symbol.meaning, (problem, symbol.tex)
             keyword = model_keyword(symbol.julia)
+            # and for the maps of the cells' faces, or the elements', each discretization's
             assert (first.julia == symbol.julia or symbol.tex == r"\nu"
+                    or symbol.tex in (r"s_x(\xi)", r"s_y(\xi)")
+                    and {first.julia[:-2], symbol.julia[:-2]} == {"MAC2", "DGSEM"}
                     or keyword is not None and model_keyword(first.julia) == keyword), (
                 problem, symbol.tex)
     assert set(sections_by_problem()) == set(me.PROBLEMS)
@@ -1083,7 +1086,53 @@ def test_the_summary_names_stretched_cells(options, text):
     assert "cells" not in me.summary(me.Options())
 
 
+def test_the_dgsem_s_unequal_elements_lie_as_mac2_s_cells():
+    options = me.Options(discretization="dgsem", x_spacing="west", y_spacing="mapped")
+    grid = section(options, "Grid")
+    cells = section(replace(options, discretization="mac2"), "Grid")
+    assert grid.equations[0] == (r"x_e = L_x\, s_x\left(\frac{e - 1}{K_x}\right), "
+                                 r"\quad e = 1, \ldots, K_x + 1")
+    assert grid.equations[1] == cells.equations[1]          # the same map
+    assert "`DGSEM(Kx, Ky, p; x = …, y = …)`" in grid.text
+    references = {symbol.tex: symbol.julia for symbol in grid.symbols}
+    assert references["K_x"] == "DGSEM.Kx" and references[r"s_x(\xi)"] == "DGSEM:x"
+    assert " Its elements are clustered toward the west side" in me.summary(options)
+    flagged = me.normalise(me.Options(discretization="dgsem", east="periodic", x_spacing="east"))
+    assert "where the sizes jump along $x$" in section(flagged, "Grid").after
+
+
 # ── the discretization ───────────────────────────────────────────────────────
+
+def test_the_dgsem_sets_out_the_stress_of_a_viscosity_that_varies():
+    for model in ("prescribed", "power_law", "bingham", "carreau"):
+        options = me.Options(discretization="dgsem", viscosity=model)
+        titles = [found.title for found in me.sections(options)]
+        assert titles[-3:] == ["Discretization", "Viscous stress", "Time stepping"]
+        stress = section(options, "Viscous stress")
+        assert stress.equations[1] == (
+            r"\mathbf{T} = \nu \left(\mathbf{G} + \mathbf{G}^{\mathsf{T}}\right)")
+        assert r"\eta = \frac{(q + 1)(q + 2)}{4}" in stress.equations[-1]
+        assert ("strain rate" in stress.text) == (model != "prescribed")
+
+
+def test_the_dgsem_splits_the_pressure_term_of_a_density_that_varies():
+    for changes in ({"density": "prescribed"}, {"scalar": True, "density": "scalar"}):
+        for scheme in me.TIME_SCHEMES:
+            options = me.Options(discretization="dgsem", time_scheme=scheme, **changes)
+            split = section(options, "Pressure term")
+            assert r"p = \hat{p} + \rho_0\, \phi" in split.equations[0]
+            assert ("the same substep of" in split.after) == (scheme in ("rk3", "rk3cn"))
+
+
+def test_only_the_dgsem_s_models_of_the_fluid_add_its_sections():
+    added = {"Viscous stress", "Pressure term"}
+    for options in (me.Options(discretization="dgsem"),
+                    me.Options(viscosity="carreau", density="prescribed"),
+                    me.Options(discretization="mac4", viscosity="carreau", density="prescribed"),
+                    me.Options(discretization="dgsem", viscosity="k_epsilon")):
+        assert not added & {found.title for found in me.sections(options)}
+    both = me.Options(discretization="dgsem", viscosity="carreau", density="prescribed")
+    assert added <= {found.title for found in me.sections(both)}
 
 def test_the_discretization_comes_before_the_grid():
     titles = [found.title for found in me.sections(me.Options(x_spacing="both"))]
@@ -1122,8 +1171,10 @@ def test_each_discretization_sets_out_its_unknowns_and_order(name, unknowns, ord
      ["MAC4 refuses a variable viscosity.", "MAC4 has uniform cells only."]),
     (me.Options(discretization="dgsem", east="outflow", west="inflow", scalar=True,
                 buoyancy=True), []),
-    (me.Options(discretization="dgsem", density="prescribed", x_spacing="west"),
-     ["The DGSEM refuses a variable density.", "The DGSEM has uniform elements only."]),
+    (me.Options(discretization="dgsem", viscosity="carreau", scalar=True, density="scalar",
+                x_spacing="west"), []),
+    (me.Options(discretization="mac4", density="prescribed"),
+     ["MAC4 refuses a variable density."]),
 ])
 def test_a_setup_beyond_its_discretization_says_why(options, reasons):
     assert me.unsupported(options) == reasons
@@ -1681,10 +1732,7 @@ def test_no_problem_is_within_mac4_and_blocks_and_turbulence_are_within_mac2_alo
                          + ["The DGSEM tracks no volume fraction, which MAC2 alone tracks."]
                          * me.normalise(me.Options(**variant)).vof
                          + ["The DGSEM carries no level set, which MAC2 alone carries."]
-                         * me.normalise(me.Options(**variant)).level_set
-                         # A model that resolves the channel's sublayer clusters its cells
-                         + ["The DGSEM has uniform elements only."]
-                         * (variant.get("viscosity") in me.RESOLVING_MODELS))
+                         * me.normalise(me.Options(**variant)).level_set)
     assert me.unsupported(me.Options(problem="heated_cavity", discretization="mac4")) == [
         "MAC4 carries no scalar."]
     assert me.unsupported(me.Options(problem="step", discretization="mac4")) == [

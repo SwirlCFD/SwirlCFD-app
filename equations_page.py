@@ -121,11 +121,11 @@ HELP = {
     "time_scheme": "How the package steps the equations in time. `simulate` takes AB2 "
                    "unless told otherwise; the page and its script take RK3CN, as the "
                    "package's README does.",
-    "x_spacing": "How MAC2 lays out its cells along x: uniform, or stretched to resolve a thin "
-                 "layer with fewer cells. The equations do not change; the page adds the map "
+    "x_spacing": "How MAC2 lays out its cells, or the DGSEM its elements, along x: uniform, or "
+                 "stretched to resolve a thin layer with fewer of them. The equations do not change; the page adds the map "
                  "of the faces.",
-    "y_spacing": "How MAC2 lays out its cells along y: uniform, or stretched to resolve a thin "
-                 "layer with fewer cells.",
+    "y_spacing": "How MAC2 lays out its cells, or the DGSEM its elements, along y: uniform, or "
+                 "stretched to resolve a thin layer with fewer of them.",
     "scalar": "A passive scalar, such as a temperature or a concentration, that the flow "
               "carries and that diffuses.",
     "scalar_south": "The scalar is periodic on a side where the flow is, and only there.",

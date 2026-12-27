@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- The DGSEM with a variable viscosity, a variable density and elements of unequal sizes on the
+  **Model equations** page: how it builds the stress, splits the pressure term and lays out
+  its elements, and their scripts.
 - The **Verification** page's orders around an immersed body: MAC2's errors and orders in the
   velocity, the pressure and the torque around a cylinder at rest and turning in a fluid that
   turns rigidly far from it, against the exact solution.
