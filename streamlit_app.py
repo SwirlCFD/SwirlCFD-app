@@ -63,6 +63,8 @@ page = st.navigation({
                 url_path="lid-driven-cavity"),
         st.Page("step_page.py", title="Backward-facing step", icon=":material/stairs:",
                 url_path="backward-facing-step"),
+        st.Page("cylinder_page.py", title="Cylinder in a channel", icon=":material/circle:",
+                url_path="cylinder-in-a-channel"),
         st.Page("convection_page.py", title="Natural and mixed convection",
                 icon=":material/heat:", url_path="natural-and-mixed-convection"),
         st.Page("non_newtonian_page.py", title="Non-Newtonian fluids",

@@ -36,6 +36,9 @@ profiles against Ghia, Ghia & Shin (1982) at Re = 100 and Botella & Peyret (1998
 1000, with their errors in L∞ and the order at which they fall. The **Backward-facing
 step** page sets the eddies of Gartling's (1990) step at Re = 800, on MAC2 and the DGSEM,
 against his and three independent studies, and its profiles against Erturk (2008). The
+**Cylinder in a channel** page sets the drag, the lift, the pressure difference and the
+Strouhal number of Schäfer & Turek's (1996) three cases, the cylinder an immersed body,
+against FEATFLOW's reference values. The
 **Natural and mixed convection** page sets the differentially heated cavity against de
 Vahl Davis (1983), Hortmann et al. (1990) and Le Quéré (1991), the onset of
 Rayleigh–Bénard convection against the linear theory and the box heated from below against

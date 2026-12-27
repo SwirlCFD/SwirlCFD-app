@@ -1,0 +1,16 @@
+# FEATFLOW's reference values of Schaefer & Turek's (1996) benchmarks, from its pages 2D-1, 2D-2 and 2D-3
+# (wwwold.mathematik.tu-dortmund.de/~featflow): case 1 Nabh's, cases 2 and 3 its finest level's
+case,quantity,value
+1,cd,5.579535234
+1,cl,0.01061894815
+1,dp,0.117520167
+2,cd_max,3.22
+2,cd_min,3.1569
+2,cl_max,0.9859
+2,cl_min,-1.0206
+2,St,0.30188
+3,t_cd,3.9365625
+3,cd_max,2.943763721
+3,t_cl,5.6928125
+3,cl_max,0.477487816
+3,dp8,-0.1115413887
