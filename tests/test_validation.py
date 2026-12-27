@@ -1,5 +1,7 @@
 """The validation gallery's results, read by validation.py without Streamlit."""
 
+import math
+
 import pytest
 
 import validation as va
@@ -595,3 +597,37 @@ def test_the_bubbles_histories_hold_the_quantities_of_their_tables():
         assert row["c_min"] <= min(r["circularity"] for r in found) < row["c_min"] + 0.01
         early = max(r["v"] for r in found if r["t"] < 1.5)
         assert row["v_1"] - 0.002 < early <= row["v_1"]
+
+
+def test_the_small_wave_grows_at_linear_theory_s_rate():
+    runs, wave = va.read("rayleigh_taylor_growth.csv"), va.read("rayleigh_taylor_wave.csv")
+    assert [(row["width"], row["N"]) for row in va.rows(runs)] == [
+        (width, n) for width in ("fixed", "2h") for n in (64, 128, 256)]
+    assert runs.column("sharp") == pytest.approx([math.sqrt(0.5 * 2 * math.pi)] * 6, rel=1e-9)
+    for row in va.rows(runs):
+        assert row["profile"] < row["sharp"]
+        assert abs(va.relative(row["n"], row["profile"])) < 0.012
+    off = [abs(va.relative(row["n"], row["sharp"])) for row in va.rows(runs, width="2h")]
+    assert off == sorted(off, reverse=True) and off[-1] < 0.035
+    for n in (64, 128, 256):                # the fitted n is the amplitude's own
+        rate, found = va.value(runs, "n", width="2h", N=n), va.rows(wave, N=n)
+        assert found[0]["amplitude"] == pytest.approx(1, abs=0.025)
+        assert found[-1]["amplitude"] == pytest.approx(math.cosh(rate * found[-1]["t"]), rel=0.03)
+
+
+def test_the_bubble_and_the_spike_end_where_the_field_shows_them():
+    fronts, field = va.read("rayleigh_taylor_fronts.csv"), va.read("rayleigh_taylor_field.csv")
+    for n in (64, 128, 256):
+        found = va.rows(fronts, N=n)
+        assert [row["t"] for row in found] == [0.5, 1, 1.5, 2, 2.5, 3]
+        assert all(a["bubble"] < b["bubble"] and a["spike"] > b["spike"]
+                   for a, b in zip(found, found[1:]))
+    spikes = [va.value(fronts, "spike", N=n, t=3) for n in (64, 128, 256)]
+    assert abs(spikes[2] - spikes[1]) < 0.6 * abs(spikes[1] - spikes[0])
+    rows = va.rows(field)
+    assert len(rows) == 64 * 192 and all(-1.1 < row["phi"] < 1.1 for row in rows)
+    # Next to x = 0 and x = 1/2 the sign changes at the fronts, to within two blocks
+    bubble = max(row["y"] for row in rows if row["x"] < 1 / 64 and row["phi"] < 0) - 2
+    spike = min(row["y"] for row in rows if abs(row["x"] - 0.5) < 1 / 64 and row["phi"] > 0) - 2
+    assert bubble == pytest.approx(va.value(fronts, "bubble", N=256, t=3), abs=1 / 32)
+    assert spike == pytest.approx(va.value(fronts, "spike", N=256, t=3), abs=1 / 32)

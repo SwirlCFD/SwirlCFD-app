@@ -1,22 +1,26 @@
 """The two-phase flows of the validation gallery, opening with surface tension: a drop at rest,
 its pressure jump against Laplace's law and its spurious currents, with a phase field, a volume
 fraction and a conservative level set, and a capillary wave's amplitude against Prosperetti's
-(1981) solution; then Hysing et al.'s (2009) two rising bubbles against the benchmark's groups.
+(1981) solution; then Hysing et al.'s (2009) two rising bubbles against the benchmark's groups,
+and the Rayleigh–Taylor instability, a small wave's growth rate against linear theory and the
+fingers it ends in.
 
 The results come from data/, through validation, which the tests check without Streamlit.
 """
 
 import altair as alt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
 import validation as va
-from charts import GREY, ORANGE, TEAL, VIOLET, described, provenance
+from charts import GREY, ORANGE, PAPER, TEAL, VIOLET, described, provenance
 
 REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
 DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
 WAVE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/capillary_wave"
 BUBBLE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rising_bubble"
+TAYLOR_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rayleigh_taylor"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
             "bubble.html")
 #: The bubbles' charts: each quantity's column in the history, its title, and the benchmark's
@@ -269,14 +273,147 @@ def rising_bubbles() -> None:
     provenance("rising_bubble.csv")
 
 
+def growth_rates() -> None:
+    """A small wave's amplitude on each grid, and its growth rates against linear theory."""
+    runs, wave = va.read("rayleigh_taylor_growth.csv"), va.read("rayleigh_taylor_wave.csv")
+    sharp = runs.column("sharp")[0]
+    grids = [row["N"] for row in va.rows(runs, width="2h")]
+    st.subheader("A small wave")
+    st.markdown(
+        "A wave of amplitude $a_0 = 10^{-3}$, nearly without viscosity (Re = 10⁶) and surface "
+        "tension ($\\sigma = 10^{-5}$), grows from rest as $a_0\\cosh(nt)$ while it is small. "
+        f"For a sharp interface $n = \\sqrt{{Agk}} = {sharp:.4f}$; for one as smooth as the phase "
+        "field's, Rayleigh's equation gives a lower $n$, which nears the sharp one's as "
+        "$\\varepsilon$ falls. The runs' $n$ is fitted over $0.5 \\le t \\le 2$.")
+    times = sorted({row["t"] for row in va.rows(wave, N=grids[-1])})
+    curves = {f"{n} × {4 * n} cells": (colour, dash) for n, colour, dash in zip(
+        grids, (GREY, ORANGE, TEAL), ([2, 2], [6, 3], [1, 0]))}
+    frame = pd.concat([pd.DataFrame(
+        {"t": [row["t"] for row in found], "a/a₀": [row["amplitude"] for row in found],
+         "Curve": name}) for n, name in zip(grids, curves) for found in [va.rows(wave, N=n)]]
+        + [pd.DataFrame({"t": times, "a/a₀": np.cosh(sharp * np.array(times)),
+                         "Curve": "Sharp interface"})])
+    lines(frame, "t", "a/a₀", "Amplitude of the small wave, ε = 2h",
+          f"The small wave's amplitude against t, from 0 to 2: on {len(grids)} grids with the "
+          "interface's ε = 2h, and a sharp interface's cosh(nt), which grows faster and which the "
+          "runs near as the grid is refined.",
+          curves | {"Sharp interface": (VIOLET, [8, 2, 2, 2])})
+    st.dataframe(pd.DataFrame([
+        {"ε": f"{'2h = ' if row['width'] == '2h' else ''}{row['epsilon']:.5f}",
+         "Cells": f"{row['N']} × {4 * row['N']}", "Steps": row["steps"], "n": f"{row['n']:.4f}",
+         "Its profile's n": f"{row['profile']:.4f}",
+         "Off it": f"{100 * va.relative(row['n'], row['profile']):+.2f}%",
+         "Off the sharp one's": f"{100 * va.relative(row['n'], row['sharp']):+.2f}%"}
+        for row in va.rows(runs)]), hide_index=True, height="content")
+    fixed = va.rows(runs, width="fixed", N=grids[-1])[0]
+    finest = va.rows(runs, width="2h", N=grids[-1])[0]
+    st.markdown(
+        f"With $\\varepsilon = {fixed['epsilon']}$ on every grid, the growth rate settles "
+        f"{100 * va.relative(fixed['n'], fixed['profile']):.1f}% above its own profile's. With "
+        "$\\varepsilon = 2h$ it nears the sharp interface's, and is "
+        f"{-100 * va.relative(finest['n'], sharp):.1f}% below it on the finest grid, where the "
+        f"profile's own is {-100 * va.relative(finest['profile'], sharp):.1f}% below: the "
+        "interface's width makes most of the gap.")
+    provenance("rayleigh_taylor_growth.csv")
+
+
+def fingers() -> None:
+    """The instability at Re = 3000: the finest grid's phase field, and each grid's fronts."""
+    found = pd.DataFrame(va.rows(va.read("rayleigh_taylor_field.csv")))
+    fronts = va.read("rayleigh_taylor_fronts.csv")
+    grids = sorted(set(fronts.column("N")))
+    end = max(fronts.column("t"))
+    st.subheader("The bubble and the spike")
+    st.markdown(
+        "The same fluids at Re = 3000 with $\\sigma = 10^{-3}$, from a wave of amplitude 0.1: the "
+        "light fluid rises at $x = 0$ as a bubble, and the heavy one falls at $x = 1/2$ as a "
+        "spike, which rolls up at its sides. No published table of the fronts in this setup "
+        "was found, so the grids are compared with one another only.")
+    left, right = st.columns([2, 3])
+    with left:
+        bottom, top = found["y"].min() - 1 / 128, found["y"].max() + 1 / 128
+        # Each block is 3 pixels wide, on the pixels' edges, to leave no seams
+        size = 3 * 64
+        drawn = found.assign(x1=found["x"] - 1 / 128, x2=found["x"] + 1 / 128,
+                             y1=found["y"] - 1 / 128, y2=found["y"] + 1 / 128)
+        chart = alt.Chart(drawn).mark_rect().encode(
+            x=alt.X("x1:Q", title="x", scale=alt.Scale(domain=[0, 1], nice=False),
+                    axis=alt.Axis(values=[0, 0.5, 1])), x2="x2:Q",
+            y=alt.Y("y1:Q", title="y", scale=alt.Scale(domain=[bottom, top], nice=False)),
+            y2="y2:Q",
+            color=alt.Color("phi:Q", title="φ", legend=alt.Legend(
+                orient="bottom", direction="horizontal", titleOrient="left", gradientLength=120,
+                values=[-1, 0, 1]),
+                scale=alt.Scale(domain=[-1, 0, 1], range=[TEAL, PAPER, ORANGE], clamp=True)),
+            tooltip=[alt.Tooltip("x:Q", format=".3f"), alt.Tooltip("y:Q", format=".3f"),
+                     alt.Tooltip("phi:Q", title="φ", format=".3f")])
+        described(chart.properties(title=f"Phase field at t* = {end:g}", width=size,
+                                   height=size * (top - bottom),
+                                   autosize=alt.AutoSizeParams(type="pad")),
+                  f"The phase field at t* = {end:g} on {grids[-1]} × {4 * grids[-1]} cells, "
+                  f"averaged over blocks of 4 × 4, from y = {bottom:g} to {top:g}: the heavy "
+                  "fluid, φ = 1, falls in the middle as a spike that rolls up at its sides, and "
+                  "the light one, φ = −1, rises on either side of it.",
+                  found.rename(columns={"phi": "φ"}), width="content")
+    with right:
+        frame = pd.concat([pd.DataFrame(
+            {"t*": [row["t"] for row in rows], "Height": [row[name] for row in rows],
+             "Curve": f"{n} × {4 * n} cells", "Front": name})
+            for n in grids for rows in [va.rows(fronts, N=n)] for name in ("bubble", "spike")])
+        names = [f"{n} × {4 * n} cells" for n in grids]
+        legend = alt.Legend(orient="bottom", columns=1, symbolType="stroke", symbolSize=300)
+        chart = alt.Chart(frame).mark_line(point=True).encode(
+            x=alt.X("t*:Q"), y=alt.Y("Height:Q", title="Height above the interface at rest"),
+            detail="Front:N",
+            color=alt.Color("Curve:N", title=None, sort=names, legend=legend,
+                            scale=alt.Scale(domain=names, range=[GREY, ORANGE, TEAL])),
+            strokeDash=alt.StrokeDash("Curve:N", title=None, sort=names, legend=legend,
+                                      scale=alt.Scale(domain=names,
+                                                      range=[[2, 2], [6, 3], [1, 0]])),
+            tooltip=["Curve", "Front", alt.Tooltip("t*:Q"), alt.Tooltip("Height:Q", format=".4f")])
+        described(chart.properties(title="The bubble's front and the spike's tip", height=560),
+                  f"The heights of the bubble's front, which rises, and of the spike's tip, which "
+                  f"falls, above the undisturbed interface from t* = 0.5 to {end:g} on "
+                  f"{len(grids)} grids.", frame)
+    st.dataframe(pd.DataFrame([
+        {"Cells": f"{n} × {4 * n}", "Steps": va.value(fronts, "steps", N=n, t=end)}
+        | {f"{name.capitalize()}, t* = {t:g}": f"{va.value(fronts, name, N=n, t=t):.4f}"
+           for name in ("bubble", "spike") for t in (1, 2, 3)} for n in grids]), hide_index=True)
+    moves = {name: [abs(va.value(fronts, name, N=b, t=end) - va.value(fronts, name, N=a, t=end))
+                    for a, b in zip(grids, grids[1:])] for name in ("bubble", "spike")}
+    st.markdown(
+        f"$t^* = t\\sqrt{{Ag}}$. At $t^* = {end:g}$ the bubble's front moves by "
+        f"{moves['bubble'][0]:.3f} and then {moves['bubble'][1]:.3f} from grid to grid. The spike's "
+        f"tip, which the roll-up thins, moves by {moves['spike'][0]:.3f} and then "
+        f"{moves['spike'][1]:.3f}, about first order.")
+    provenance("rayleigh_taylor_fronts.csv")
+
+
+def rayleigh_taylor() -> None:
+    """A heavier fluid over a lighter one: a small wave's growth, and the fingers it ends in."""
+    st.header("Rayleigh–Taylor instability")
+    st.markdown(
+        "A heavier fluid lies over a lighter one, three times as dense for the Atwood number "
+        "$A = (\\rho_1 - \\rho_2)/(\\rho_1 + \\rho_2) = 0.5$, and gravity pulls it through. The "
+        "box is 1 wide and 4 high, periodic across and no-slip at the bottom and the top, the "
+        "interface at $y = 2 + a_0\\cos(2\\pi x)$ and both fluids at rest at first. A phase "
+        "field with the mobility $10^{-4}$ on N × 4N cells with MAC2 and RK3CN, as the package's "
+        f"[rayleigh_taylor]({TAYLOR_EXAMPLE}) example runs it.")
+    growth_rates()
+    fingers()
+
+
 st.title("Two-phase flows")
 st.markdown(
     "Two immiscible fluids, told apart by a phase field, a volume fraction or a conservative "
     "level set, whose equations the **Model equations** page sets out. First, what surface "
     "tension does on its own: hold a drop at rest, and make a wave oscillate. Then, with "
-    "gravity and fluids of different densities, a bubble that rises.")
+    "gravity and fluids of different densities, a bubble that rises, and a heavier fluid that "
+    "falls through a lighter one.")
 static_drop()
 st.divider()
 capillary_wave()
 st.divider()
 rising_bubbles()
+st.divider()
+rayleigh_taylor()
