@@ -18,7 +18,8 @@ import model_equations as me
 
 # The sidebar under its headings. The choices for an option depend only on those above it.
 SIDEBAR = (
-    ("Problem", ("problem", "inlet", "periodic", "ends", "two_fluids", "interface")),
+    ("Problem", ("problem", "inlet", "periodic", "ends", "two_fluids", "interface",
+                 "case")),
     ("Boundary conditions", ("south", "east", "north", "west")),
     ("Lid", ("ramp",)),
     ("Scalar", ("scalar", "scalar_south", "scalar_east", "scalar_north", "scalar_west",
@@ -26,6 +27,7 @@ SIDEBAR = (
     ("Second scalar", ("second_scalar", "second_scalar_south", "second_scalar_east",
                        "second_scalar_north", "second_scalar_west", "second_scalar_buoyancy")),
     ("Fluid", ("viscosity", "density")),
+    ("Immersed body", ("body",)),
     ("Discretization", ("discretization", "convection", "time_scheme")),
     ("Grid", ("x_spacing", "y_spacing")),
 )
@@ -36,6 +38,7 @@ LABELS = {
     "ends": "Floor and ceiling",
     "two_fluids": "Two fluids of their own density and viscosity",
     "interface": "Interface",
+    "case": "Case",
     "south": "South side, y = 0",
     "east": "East side, x = Lx",
     "north": "North side, y = Ly",
@@ -43,6 +46,7 @@ LABELS = {
     "ramp": "Speed the lid up from rest",
     "viscosity": "Viscosity",
     "density": "Density",
+    "body": "Body in the flow",
     "discretization": "Discretization",
     "convection": "Convection",
     "time_scheme": "Time scheme",
@@ -83,6 +87,8 @@ HELP = {
                  "conservative level set, a volume fraction smoothed across the interface, "
                  "which a reinitialization keeps a cell or so wide. The last two take uniform "
                  "square cells.",
+    "case": "Schäfer & Turek's (1996) three cases: a steady flow; one that sheds vortices "
+            "periodically; and one whose inflow rises and falls over 0 ≤ t ≤ 8.",
     "ends": "Insulated floor and ceiling, as de Vahl Davis (1983) has them, or conducting ones, "
             "at a temperature linear between the hot wall and the cold one, as nearly as "
             "Betts & Bokhari's (2000) partially conducting ones are.",
@@ -103,6 +109,9 @@ HELP = {
                "function of the scalar, which carries it. The density stays constant where "
                "the scalar's buoyancy pushes the flow, as the Boussinesq approximation has it, "
                "and in a turbulent flow.",
+    "body": "A cylinder in the flow, at rest or turning about its axis, whose surface the "
+            "grid's lines need not follow: an immersed body. MAC2 alone takes one, on uniform "
+            "cells, in a fluid of constant viscosity and density without a scalar.",
     "discretization": "How the package discretizes the equations in space. MAC4 and the "
                       "DGSEM take fewer setups than MAC2: the page says when one is beyond "
                       "them.",

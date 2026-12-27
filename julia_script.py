@@ -262,6 +262,9 @@ def _package_problem(o: me.Options, cells: int) -> list[str]:
                 "channel ahead",
                 "# of it, or 0.0 for none",
                 f"pb = BackwardFacingStep(Re = 800.0, L = 30.0, inlet = {_INLET if o.inlet else 0.0})"]
+    if o.problem == "cylinder_channel":
+        return ["# Schäfer & Turek's cylinder in a channel: case 1, 2 or 3",
+                f"pb = CylinderInChannel(case = {o.case})"]
     if o.problem == "turbulent_channel":
         return ["# " + line for line in _wrap(
             "The channel: Re_τ and its length L, between walls at y = 0 and y = 2, and "
@@ -370,6 +373,12 @@ _PHASE_TEND_COMMENTS = {
 }
 
 
+#: How far a run of the cylinder in a channel goes in the cases that do not settle, and why.
+_CASE_TEND = {"2": ("12.0", "The vortices shed for ever: the run goes to t = 12, by when they are "
+                            "periodic, as the package's example has it"),
+              "3": ("8.0", "The inflow rises and falls over 0 ≤ t ≤ 8")}
+
+
 #: The length of the step's inlet channel, as the package's README has it.
 _INLET = 10.0
 
@@ -380,7 +389,11 @@ def _cells(o: me.Options, cells: int) -> tuple[int, int]:
     channel 4, where the flow does not change, and half as many across it, or as many where
     they resolve the viscous sublayer; and along each unit of length of the turbulent step,
     the step's height, an eighth as many, rounded down to an even number and at least 2,
-    across and along, so that the block's edges lie on grid lines."""
+    across and along, so that the block's edges lie on grid lines; and across the channel's
+    cylinder 20 for 64, as the package's README has them, and at least 10."""
+    if o.problem == "cylinder_channel":
+        across = max(2 * round(10 * cells / 64), 10)
+        return 22 * across, 2 * round(2.05 * across)
     if o.problem == "turbulent_channel":
         return 4, cells if _resolves_sublayer(o) else 2 * max(cells // 4, 1)
     if o.turbulent_convection:
@@ -450,6 +463,11 @@ def _problem(o: me.Options, cells: int) -> list[str]:
     if o.density != "constant":
         lines += ["", "# The density, relative to the reference density",
                   f"pb = WithDensity(pb, {_DENSITY_MODELS[o.density]})"]
+    if o.body != "none":
+        lines += ["", "# A cylinder in the flow: its centre and its radius"
+                  + (", and its angular velocity" if o.body == "turning" else ""),
+                  "pb = WithBodies(pb, Cylinder((0.5, 0.5), 0.2"
+                  + ("; rotation = 2.0))" if o.body == "turning" else "))")]
     return lines
 
 
@@ -616,6 +634,9 @@ def script(options: me.Options, cells: int = CELLS, tend: float | None = None) -
           and o.convection in ("central", "blend") else []),
         *_run(o, scheme, step, tend),
         'println("steps: ", s.iters, ", time: ", s.t, ", max |div u|: ", s.divmax)',
+        *(["# The force of the fluid on the cylinder",
+           'println("force: ", body_force(s.state, pb))']
+          if o.immersed and o.discretization == "mac2" else []),
     ]
     return "\n".join(lines) + "\n"
 
@@ -638,6 +659,10 @@ def _run(o: me.Options, scheme: str, step: str, tend: float | None) -> list[str]
     dt = f"dt = {step}, " if step else ""
     if tend is not None:
         return [f"s = simulate(pb, disc, {scheme}; {dt}tend = {tend})"]
+    if o.problem == "cylinder_channel" and o.case in _CASE_TEND:
+        end, why = _CASE_TEND[o.case]
+        return ["# " + line for line in _wrap(why, 90)] + [
+            f"s = simulate(pb, disc, {scheme}; {dt}tend = {end})"]
     if o.problem in _PHASE_TEND:
         return ["# " + line for line in _wrap(_PHASE_TEND_COMMENTS[o.problem], 90)] + [
             f"s = simulate(pb, disc, {scheme}; {dt}tend = {_PHASE_TEND[o.problem]})"]

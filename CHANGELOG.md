@@ -19,6 +19,10 @@ release notes.
 - The **Cylinder in a channel** page of the validation gallery: Schäfer & Turek's (1996) three
   cases, the cylinder an immersed body on 20, 40 and 80 cells across, their drag, lift,
   pressure difference and Strouhal number against FEATFLOW's reference values.
+- Immersed bodies on the **Model equations** page: Schäfer & Turek's (1996) cylinder in a
+  channel, `CylinderInChannel`, in its three cases, and a cylinder at rest or turning in the
+  cavity, given by `WithBodies`; the condition on its surface, the force of the fluid on it,
+  how MAC2 holds the flow there, and their scripts.
 - The **Verification** page's orders with a phase field: MAC2's errors and orders in the
   velocity, the pressure and φ against the package's manufactured phase field, with fluids of
   equal densities and of densities 10 and 1, between walls and across periodic sides.

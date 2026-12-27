@@ -33,7 +33,8 @@ def candidates() -> list[me.Options]:
     they take, the channel with each turbulence model and the step with the VanLeer limiter, as
     the package's example convects it."""
     flows = list(me.all_options(problem="cavity", scalar=False, viscosity="constant",
-                                density="constant", x_spacing="uniform", y_spacing="uniform"))
+                                density="constant", body="none", x_spacing="uniform",
+                                y_spacing="uniform"))
     neumann = {f"scalar_{side}": "neumann" for side in me.SIDES}
     mixed = {"scalar_east": "neumann", "scalar_west": "neumann"}
     scalars = [{"source": True, "initial": True}, neumann | {"buoyancy": True}, mixed,
@@ -55,6 +56,13 @@ def candidates() -> list[me.Options]:
     found += [me.Options(scalar=True, second_scalar=True, density=model)
               for model in me.DENSITIES]
     found += [me.Options(viscosity=model) for model in me.VISCOSITIES]
+    # A cylinder in a flow of each kind of side, as tests/test_model_equations.py's
+    # body_setups() has it
+    found += [me.Options(body=body, time_scheme=scheme) for body in me.BODIES
+              for scheme in me.TIME_SCHEMES]
+    found += [me.Options(body=body, **flow) for body in me.BODIES for flow in (
+        {"east": "outflow", "north": "no_slip", "west": "inflow"},
+        dict.fromkeys(me.SIDES, "periodic"))]
     found += [me.Options(scalar=True, density=model) for model in me.DENSITIES]
     found += [me.Options(x_spacing=x, y_spacing=y) for x in me.SPACINGS["x"]
               for y in me.SPACINGS["y"]]
@@ -81,6 +89,7 @@ def candidates() -> list[me.Options]:
               for scheme in me.TIME_SCHEMES]
     # The package's problems, as tests/test_model_equations.py's problem_setups() has them
     problems = [{"problem": "step"}, {"problem": "step", "inlet": True},
+                *({"problem": "cylinder_channel", "case": case} for case in me.CASES),
                 {"problem": "heated_cavity"}, {"problem": "rayleigh_benard"},
                 {"problem": "rayleigh_benard", "periodic": True},
                 {"problem": "turbulent_channel"}, {"problem": "turbulent_step"},

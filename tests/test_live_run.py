@@ -435,6 +435,14 @@ def test_a_run_s_solid_cells_are_marked():
 
 
 @julia
+def test_the_cells_inside_an_immersed_body_are_marked_solid():
+    run = live_run.run(js.script(me.Options(body="turning"), cells=16, tend=0.01))
+    centres = (np.arange(16) + 0.5) / 16 - 0.5
+    inside = centres[:, None] ** 2 + centres[None, :] ** 2 < 0.2 ** 2
+    assert inside.any() and np.array_equal(run.fields.solid, inside)
+
+
+@julia
 def test_the_step_s_inlet_channel_runs_with_the_block_below_it_solid():
     # The model equations page's script for the step with Erturk's inlet channel, on the run
     # page's 16 cells: 4 across the channel, and as many along each unit of its 40
