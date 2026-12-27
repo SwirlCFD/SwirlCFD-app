@@ -521,6 +521,17 @@ def test_mac2_is_second_order_for_every_field_of_every_turbulence_model():
                 assert va.observed(ns, e)[-1] > 1.8
 
 
+def test_mac2_is_second_order_with_a_phase_field_of_one_density_or_two():
+    phases = va.read("mms_phase_field.csv")
+    assert len(phases.rows) == 2 * 2 * 3 * 4
+    for ratio in (1, 10):
+        for flow in va.PHASE_FLOWS:
+            for field in ("velocity", "pressure", "phi"):
+                ns, e = va.series(phases, "n", "error", density_ratio=ratio, flow=flow, field=field)
+                assert ns == [16, 32, 64, 128]
+                assert va.observed(ns, e)[-1] == pytest.approx(2, abs=0.05)
+
+
 # ── two-phase flows ──────────────────────────────────────────────────────────
 
 def test_the_drop_s_pressure_jump_converges_to_laplace_s():

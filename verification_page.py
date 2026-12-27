@@ -167,7 +167,7 @@ for tab, model in zip(st.tabs([va.TURBULENCE_MODELS[m] for m in models]), models
     with tab:
         found = va.rows(turbulence, model=model)
         frame = pd.DataFrame([{"n": row["n"], "error": row["error"],
-                               "field": va.TURBULENCE_FIELDS[row["field"]]
+                               "field": va.FIELDS[row["field"]]
                                + (", buoyant" if row["scalar"] == "buoyant" else "")}
                               for row in found])
         loglog(frame, "n", "error", "field", va.TURBULENCE_MODELS[model], "n, cells across",
@@ -181,7 +181,7 @@ for tab, model in zip(st.tabs([va.TURBULENCE_MODELS[m] for m in models]), models
                 ns, e = va.series(turbulence, "n", "error", model=model, scalar=scalar,
                                   field=field)
                 rows.append({"Scalar": "buoyant" if scalar == "buoyant" else "none",
-                             "Field": va.TURBULENCE_FIELDS[field], "Error, finest": error(e[-1]),
+                             "Field": va.FIELDS[field], "Error, finest": error(e[-1]),
                              "Orders": listed(va.observed(ns, e))})
         st.dataframe(pd.DataFrame(rows), hide_index=True)
 last = []
@@ -192,8 +192,45 @@ for model, scalar, field in dict.fromkeys((row["model"], row["scalar"], row["fie
 low = min(last)
 st.markdown(
     f"Between 32 and 64 cells every field converges at an order from {low[0]:.2f} to "
-    f"{max(last)[0]:.2f}, the lowest {va.TURBULENCE_FIELDS[low[3]]}'s with "
+    f"{max(last)[0]:.2f}, the lowest {va.FIELDS[low[3]]}'s with "
     f"{va.TURBULENCE_MODELS[low[1]]}" + (" and a buoyant scalar" if low[2] == "buoyant" else "")
     + ". On the coarser grids some orders lie further from 2, Spalart–Allmaras's pressure's "
     "most: there its error is not yet in its asymptotic range.")
 provenance("mms_turbulence.csv")
+
+st.header("With a phase field")
+st.markdown(
+    "The package's `manufactured_phase_field` adds a phase field φ between 0.61 and 0.96, where "
+    "the Cahn–Hilliard equation is stable, with the source that makes it exact along the "
+    "manufactured flow, whose force balances the capillary one. With two fluids, here of "
+    "densities 10 and 1 and viscosities 0.05 and 0.005, the density and the viscosity follow φ, "
+    "and the force balances their terms too, the mass flux of the phases' diffusion among them. "
+    "The flow between walls is the generic manufactured one, and the one across periodic sides "
+    "the Taylor–Green vortex. MAC2 from the exact state to t = 0.5 with RK3CN, on 16 to 128 "
+    "cells across; MAC2 is second order for every field:")
+phases = va.read("mms_phase_field.csv")
+last = []
+for tab, ratio in zip(st.tabs(["Equal densities", "Two fluids, density ratio 10"]), (1, 10)):
+    with tab:
+        found = va.rows(phases, density_ratio=ratio)
+        frame = pd.DataFrame([{"n": row["n"], "error": row["error"], "field":
+                               f"{va.FIELDS[row['field']]}, {row['flow']}"}
+                              for row in found])
+        fluids = "fluids of equal densities" if ratio == 1 else "two fluids of density ratio 10"
+        loglog(frame, "n", "error", "field", fluids[0].upper() + fluids[1:], "n, cells across",
+               f"The largest error of the velocity, the pressure and φ with {fluids} against n, "
+               "the cells across, on logarithmic axes, one line for each field between walls and "
+               "across periodic sides: lines of slope −2 are second order.", height=420)
+        rows = []
+        for flow, field in dict.fromkeys((row["flow"], row["field"]) for row in found):
+            ns, e = va.series(phases, "n", "error", density_ratio=ratio, flow=flow, field=field)
+            orders = va.observed(ns, e)
+            last.append(orders[-1])
+            rows.append({"Flow": va.PHASE_FLOWS[flow], "Quantity": va.FIELDS[field],
+                         "Error, finest": error(e[-1]), "Orders": listed(orders)})
+        st.dataframe(pd.DataFrame(rows), hide_index=True)
+st.markdown(
+    f"Between 64 and 128 cells every field converges at an order from {min(last):.2f} to "
+    f"{max(last):.2f}. The runs stop at t = 0.5 rather than at a steady state, as there is none: "
+    "MAC2 keeps φ's mean, which the source, taken at the cells, changes at a rate O(h²).")
+provenance("mms_phase_field.csv")
