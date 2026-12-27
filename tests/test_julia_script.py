@@ -22,6 +22,11 @@ sys.path.insert(0, str(APP / "julia"))
 import write_scripts  # noqa: E402
 
 
+#: The tests that take the script writer's selection, which it works out once in each process:
+#: pytest-xdist's --dist loadgroup, as CI has it, runs them all in one.
+selection = pytest.mark.xdist_group("selection")
+
+
 def balanced(code):
     """Whether the brackets of code pair up, outside strings."""
     pairs, stack = {")": "(", "]": "[", "}": "{"}, []
@@ -403,9 +408,10 @@ def test_a_script_for_ci_runs_on_a_coarse_grid_up_to_a_time():
     assert "tol =" not in code
 
 
+@selection
 def test_ci_runs_the_examples_and_every_line_of_every_script():
     chosen = write_scripts.selected()
-    assert chosen[:len(me.EXAMPLES)] == list(me.EXAMPLES.values())
+    assert chosen[:len(me.EXAMPLES)] == tuple(me.EXAMPLES.values())
     assert len(set(chosen)) == len(chosen)
     run = set().union(*map(write_scripts.lines, chosen))
     # The candidates hold every line of the scripts of the covering setups, which have every
@@ -416,6 +422,20 @@ def test_ci_runs_the_examples_and_every_line_of_every_script():
     assert every <= run
 
 
+@selection
+def test_the_selection_takes_the_candidate_that_adds_the_most_lines_each_time():
+    # The first of those that add as many. The candidates are too many to go through again
+    # each time, so each is set beside every 50th
+    chosen = write_scripts.selected()[len(me.EXAMPLES):]
+    covered = set().union(*map(write_scripts.lines, me.EXAMPLES.values()))
+    others = [write_scripts.lines(options) for options in write_scripts.candidates()[::50]]
+    for options in chosen:
+        added = write_scripts.lines(options) - covered
+        assert added and len(added) >= max(len(found - covered) for found in others)
+        covered |= added
+
+
+@selection
 def test_the_script_writer_writes_the_chosen_scripts(tmp_path):
     write_scripts.main(str(tmp_path / "scripts"))
     written = sorted((tmp_path / "scripts").iterdir())
@@ -469,6 +489,7 @@ def test_mac2_convects_with_the_scheme(scheme, constructor):
     assert "scheme" not in js.script(me.Options()).split("disc = ")[1].split("\n")[0]
 
 
+@selection
 def test_ci_runs_no_setup_beyond_its_discretization():
     assert not any(me.unsupported(options) for options in write_scripts.selected())
     assert {options.discretization for options in write_scripts.selected()} == set(

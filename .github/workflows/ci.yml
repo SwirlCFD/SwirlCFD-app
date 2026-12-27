@@ -39,7 +39,7 @@ jobs:
       - name: Run the tests
         env:
           COVERAGE_CORE: sysmon
-        run: python -m pytest -n auto -rs tests --cov --cov-report=xml
+        run: python -m pytest -n auto --dist loadgroup -rs tests --cov --cov-report=xml
       - name: Report the coverage to Codecov
         # Without the repository's CODECOV_TOKEN secret the upload fails, and the
         # tests still pass: the coverage is a report, not a gate on the site.

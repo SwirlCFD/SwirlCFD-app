@@ -10,6 +10,7 @@ every line any script of the page has.
 
 import sys
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
@@ -24,7 +25,8 @@ CELLS = 16
 TEND = 0.05
 
 
-def candidates() -> list[me.Options]:
+@lru_cache(maxsize=None)
+def candidates() -> tuple[me.Options, ...]:
     """Setups whose scripts hold every line of the page's scripts: every flow, with and
     without a scalar of each kind, a second scalar, and each model, spacing and
     discretization that takes it; each turbulence model in flows of each kind of side and with each
@@ -120,7 +122,7 @@ def candidates() -> list[me.Options]:
               for problem in ("static_drop", "rising_bubble") for interface in ("vof", "level_set")
               for scheme in me.TIME_SCHEMES]
     # simulate refuses a setup beyond its discretization
-    return [me.normalise(options) for options in found if not me.unsupported(options)]
+    return tuple(me.normalise(options) for options in found if not me.unsupported(options))
 
 
 def lines(options: me.Options) -> set[str]:
@@ -129,19 +131,25 @@ def lines(options: me.Options) -> set[str]:
             if line.strip() and not line.lstrip().startswith("#")}
 
 
-def selected() -> list[me.Options]:
-    """The examples, then, greedily, the candidate that adds the most lines not yet run,
-    until no candidate adds one."""
+@lru_cache(maxsize=None)
+def selected() -> tuple[me.Options, ...]:
+    """The examples, then, greedily, the candidate that adds the most lines not yet run, the
+    first of those that add as many, until no candidate adds one."""
     chosen = list(me.EXAMPLES.values())
     covered = set().union(*map(lines, chosen))
-    left = {options: lines(options) - covered for options in candidates()}
+    # The candidates that add the same lines do so to the end: the first stands for them
+    first: dict[frozenset, me.Options] = {}
+    for options in candidates():
+        first.setdefault(frozenset(lines(options) - covered), options)
+    left = {options: set(found) for found, options in first.items()}
     while True:
         best = max(left, key=lambda options: len(left[options]), default=None)
         if best is None or not left[best]:
-            return chosen
+            return tuple(chosen)
         chosen.append(best)
-        covered |= left.pop(best)
-        left = {options: found - covered for options, found in left.items()}
+        added = left.pop(best)
+        for found in left.values():
+            found -= added
 
 
 def main(folder: str) -> None:

@@ -103,11 +103,12 @@ elsewhere it runs the Julia on the PATH, or one it installs itself.
 
 ```sh
 .venv/bin/pip install pytest pytest-cov pytest-xdist
-.venv/bin/python -m pytest -n auto tests --cov
+.venv/bin/python -m pytest -n auto --dist loadgroup tests --cov
 ```
 
-`-n auto` runs the tests in parallel, a worker for each core, as CI does; leave it out to
-run them one after another.
+`-n auto` runs the tests in parallel, a worker for each core, as CI does, and `--dist
+loadgroup` those that share the script writer's selection in one worker, so that it is worked
+out once; leave both out to run them one after another.
 
 `test_model_equations.py` checks the equations of every setup the model equations page
 offers, and compiles their LaTeX when pdflatex is installed; `test_julia_script.py`
