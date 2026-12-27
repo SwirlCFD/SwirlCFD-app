@@ -665,3 +665,20 @@ def test_the_drawn_interfaces_lie_as_near_the_exact_ones_as_their_errors(shape, 
                           ((row["x1"] + row["x2"]) / 2, (row["y1"] + row["y2"]) / 2)))
         error = va.value(runs, "error_end", method=method, shape=shape, N=n)
         assert largest == pytest.approx(error, abs=1e-4)
+
+
+@pytest.mark.parametrize("method", ["volume of fluid", "level set"])
+def test_the_dam_break_s_column_falls_as_martin_and_moyce_s_and_its_front_runs_ahead(method):
+    history = va.read("dam_break_history.csv")
+    for n in (40, 80, 160):
+        assert max(abs(off) for off in va.dam_differences("column", method, n)) < 0.02
+        # From Z = 1.22 on
+        assert all(-0.3 < off < -0.1 for off in va.dam_differences("front", method, n)[1:])
+        found = va.rows(history, method=method, N=n)
+        assert found[0]["t"] < 0.02 and found[-1]["t"] == pytest.approx(2.5, abs=0.03)
+        assert found[0]["Z"] == pytest.approx(1, abs=0.05) and found[-1]["Z"] < 5
+        assert found[0]["H"] == pytest.approx(1, abs=0.02)
+        # The history and the tables are the same run's
+        for row in va.rows(va.read("dam_break_column.csv"), method=method, N=n):
+            assert row["H"] == pytest.approx(va.interpolate(
+                [r["t"] for r in found], [r["H"] for r in found], row["t"]), abs=2e-3)

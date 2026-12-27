@@ -330,6 +330,15 @@ def bubble_deviation(case: int, method: str, n: int) -> float:
     return max(abs(relative(found[name], reference[name])) for name in ("c_min", "v_1", "y_3"))
 
 
+def dam_differences(quantity: str, method: str, n: int) -> list[float]:
+    """The collapsing column's differences from Martin & Moyce's (1952) means on 2n x n cells:
+    of the "front"'s times at their positions, or of the "column"'s heights at their times."""
+    at, found = {"front": ("Z", "T"), "column": ("t", "H")}[quantity]
+    runs = read(f"dam_break_{quantity}.csv")
+    return [value(runs, found, method=method, N=n, **{at: row[at]}) - row[found]
+            for row in rows(read(f"martin_moyce_{quantity}.csv"))]
+
+
 def circle(points: int = 181) -> list[tuple[float, float]]:
     """The disk that the single vortex winds up and brings back, of radius 0.15 about (0.5, 0.75):
     points once round it."""

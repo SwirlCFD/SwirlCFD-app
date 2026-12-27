@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- Martin & Moyce's (1952) dam break on the **Two-phase flows** page, a water column collapsing
+  in air, as a volume fraction and as a conservative level set on three grids: the surge front
+  and the residual column's height against their measurements.
 - Interface advection on the **Two-phase flows** page: Rider & Kothe's (1998) single vortex and
   Zalesak's (1979) slotted disk, carried by flows that bring them back, as a volume fraction
   and as a conservative level set: their shapes, their distance from where they started and
