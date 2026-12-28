@@ -2583,8 +2583,8 @@ def test_code_too_wide_for_its_width_breaks_after_a_bracket_or_a_dot():
 
     assert shown(layout.lines("`DifferentiallyHeatedCavity(scalars)`", width, size)) == [
         "DifferentiallyHeatedCavity(", "scalars)"]
-    assert shown(layout.lines("`SwirlCFD.viscosity(pb)`", width, size)) == [
-        "SwirlCFD.", "viscosity(pb)"]
+    assert shown(layout.lines("`SwirlCFD.has_initial_velocity(pb)`", width, size)) == [
+        "SwirlCFD.", "has_initial_velocity(pb)"]
     # Code that fits stays one word
     assert layout.lines("`SwirlCFD.viscosity`", width, size) == [
         [[("SwirlCFD.viscosity", "monospace")]]]
