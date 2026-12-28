@@ -60,6 +60,24 @@ def link(reference: str, path: Path = API) -> str | None:
     return f"{PAGE}?name={quote(name)}" if name in entries(path) else None
 
 
+#: What stands apart in a docstring as code: a fenced block, or an indented one after an empty line.
+_BLOCKS = re.compile(r"(^```.*?^```[^\n]*$|(?:\A|(?<=\n\n))(?: {4}[^\n]*\n?)+)", re.MULTILINE | re.DOTALL)
+
+
+def documentation(doc: str) -> str:
+    """A docstring as Markdown for the page: its headings in bold, below the page's own, a link to
+    another name as the name alone, and what Streamlit would read as mathematics, HTML or struck
+    out escaped, but nothing in code changed."""
+    def prose(text: str) -> str:
+        text = re.sub(r"\[([^\]]+)\]\(@ref[^)]*\)", r"\1", text)
+        text = re.sub(r"^#+ +(.+)$", r"**\1**", text, flags=re.MULTILINE)
+        parts = re.split(r"(`[^`]*`)", text)
+        return "".join(part if part.startswith("`") else re.sub(r"([$<~])", r"\\\1", part)
+                       for part in parts)
+    parts = _BLOCKS.split(doc)                       # code blocks at the odd places
+    return "".join(part if k % 2 else prose(part) for k, part in enumerate(parts))
+
+
 _MARKDOWN = re.compile(r"([\\*_$<>#\[\]|~])")
 
 

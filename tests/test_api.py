@@ -33,7 +33,7 @@ def test_each_entry_has_its_kind_documentation_and_methods(name):
     entry = ENTRIES[name]
     assert set(entry) == {"name", "kind", "doc", "supertype", "fields", "methods"}
     assert entry["kind"] in KINDS
-    assert isinstance(entry["doc"], str) and entry["doc"] == entry["doc"].strip()
+    assert isinstance(entry["doc"], str) and entry["doc"] == entry["doc"].strip("\n").rstrip()
     for method in entry["methods"]:
         assert set(method) == {"signature", "keywords", "doc"}
         assert method["signature"].startswith(f"{name}(") and method["signature"].endswith(")")
@@ -48,11 +48,12 @@ def test_each_entry_has_its_kind_documentation_and_methods(name):
         assert set(field) == {"name", "type", "note"} and field["name"] and field["type"]
 
 
-def test_the_documentation_is_the_source_comments_joined_into_paragraphs():
-    assert ENTRIES["simulate"]["doc"].startswith("Run a problem with a discretization and a time scheme")
-    assert "\n" not in ENTRIES["cell_faces"]["doc"]
-    # A one-line definition's own comment, and the field's note at the end of its line
-    assert ENTRIES["RK3"]["doc"] == "low-storage RK3, convection and diffusion explicit"
+def test_the_documentation_is_the_docstrings_and_a_field_s_the_note_beside_it():
+    for name in ("simulate", "RK3", "MAC2"):            # the signature, then what it does
+        signature, text = ENTRIES[name]["doc"].split("\n\n", 1)
+        assert signature.startswith(f"    {name}(") and text[0].isupper()
+    # and of every name but the module's
+    assert [name for name in ENTRIES if not ENTRIES[name]["doc"]] in ([], ["SwirlCFD"])
     nx, = [field for field in ENTRIES["MAC2"]["fields"] if field["name"] == "Nx"]
     assert nx == {"name": "Nx", "type": "Int64", "note": "cells along x"}
 
@@ -101,6 +102,22 @@ def test_the_search_matches_every_word_and_puts_names_first():
     ("SwirlCFD.viscosity", None), ("NoSuchName:x", None)])
 def test_a_reference_links_to_the_entry_of_its_exported_name(reference, address):
     assert api.link(reference) == address
+
+
+def test_a_docstring_becomes_the_page_s_markdown():
+    doc = ("    f(x; a = 1)\n\nTakes `a_b < $c` and x < $1, see [`g`](@ref).\n\n- `a`: ~one.\n\n"
+           "# Examples\n\n```julia\nf(2)  # costs $2\n```")
+    assert api.documentation(doc) == (
+        "    f(x; a = 1)\n\nTakes `a_b < $c` and x \\< \\$1, see `g`.\n\n- `a`: \\~one.\n\n"
+        "**Examples**\n\n```julia\nf(2)  # costs $2\n```")
+
+
+def test_every_docstring_keeps_its_code_on_the_page():
+    for entry in ENTRIES.values():
+        shown = api.documentation(entry["doc"])
+        assert shown.count("```") == entry["doc"].count("```") and shown.count("```") % 2 == 0
+        assert shown.split("\n")[0] == entry["doc"].split("\n")[0]
+        assert "(@ref" not in shown and not any(line.startswith("# ") for line in api._BLOCKS.split(shown)[0::2])
 
 
 def test_plain_text_escapes_markdown_but_keeps_code():

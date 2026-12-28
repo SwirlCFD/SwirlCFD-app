@@ -16,7 +16,7 @@ def entry(found: dict) -> None:
     kind = found["kind"] + (f", a subtype of `{found['supertype']}`"
                             if found["supertype"] and found["supertype"] != "Any" else "")
     st.caption(kind)
-    st.markdown(api.plain(found["doc"]) if found["doc"] else
+    st.markdown(api.documentation(found["doc"]) if found["doc"] else
                 "*The package's source gives no description of it.*")
     if found["methods"]:
         st.markdown("**Constructors**" if "type" in found["kind"] else "**Methods**")
@@ -37,8 +37,8 @@ st.title("API reference")
 st.markdown(
     f"The {len(names)} names SwirlCFD {everything['version']} exports, each with its "
     "documentation, the signatures and keywords of its methods (a type's are its constructors) "
-    "and a type's fields. The package documents its names with the comment above each "
-    f"definition in [its source]({REPOSITORY}/tree/master/src), which is shown here. A "
+    "and a type's fields. The documentation is the docstrings of "
+    f"[its source]({REPOSITORY}/tree/master/src), which Julia's help shows too. A "
     "signature names its keywords; their defaults are in the source.")
 
 asked = st.query_params.get("name")

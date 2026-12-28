@@ -159,9 +159,8 @@ julia --project=julia julia/run_scripts.jl scripts
 
 `julia/dump_api.jl` writes the package's exported names to `data/api.json`: each name's
 kind, its documentation, the signatures and keywords of its methods, and a type's fields.
-The package documents its names with the comment above each definition rather than with
-docstrings, so a name's documentation is its docstring where it has one, and otherwise
-that comment. The dump holds no file or line, so it changes only with the documentation
+A name's documentation is its docstring, which the page renders as Markdown, or without one
+the comment above its definition. The dump holds no file or line, so it changes only with the documentation
 or the interface; CI checks that it is current, so that a change to either asks for it
 to be written again:
 
