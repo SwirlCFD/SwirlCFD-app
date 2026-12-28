@@ -138,6 +138,8 @@ release notes.
   scripts load it with `using SwirlCFD`, its repository is Yuvraj2710/SwirlCFD-app and it runs
   in the browser at https://yuvraj2710.github.io/SwirlCFD-app/. Setup files saved under the old
   name still open.
+- The **API reference** shows the package's docstrings, which every exported name now has,
+  with their signatures, lists and examples; before, it showed the comments in the source.
 - A slow result keeps the package's version it ran while its script does not change: CI holds
   only the fast results to the package's current version, so that a release no longer asks
   for hours of slow runs before a pull request can pass.

@@ -6,8 +6,8 @@
 #   julia --project=julia julia/dump_api.jl check [path] checks that data/api.json (or path) is
 #                                                        what it would write, and exits with 1 if not
 #
-# The package documents its names with the comment block above each definition rather than with
-# docstrings: a name's documentation is its docstring where it has one, and otherwise that block.
+# A name's documentation is its docstring, in Markdown, its signature an indented block at the start;
+# a name without one has the comment block above its definition, as text.
 # Nothing that moves when the package's source does, a file or a line, is written, so the dump
 # changes only when the documentation or the interface does.
 using SwirlCFD
@@ -86,7 +86,7 @@ end
 docstring(name) = (binding = Base.Docs.Binding(PACKAGE, name);
                    meta = Base.Docs.meta(PACKAGE);
                    haskey(meta, binding) ?
-                       join((strip(join(d.text)) for d in values(meta[binding].docs)), "\n\n") : "")
+                       join((rstrip(lstrip(==('\n'), join(d.text))) for d in values(meta[binding].docs)), "\n\n") : "")
 
 kind(value, name) = value isa Module ? "module" :
                     value isa Type ? (isabstracttype(Base.unwrap_unionall(value)) ? "abstract type" : "type") :
