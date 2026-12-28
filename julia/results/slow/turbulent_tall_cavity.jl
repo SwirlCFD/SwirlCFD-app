@@ -54,7 +54,7 @@ for case in keys(CASES)
         g = st.grid
         rows = 1:EVERY:g.Ny
         append!(plate.case, fill(string(case), length(rows))); append!(plate.model, fill(name, length(rows)))
-        append!(plate.y_H, [ICFD.cell_at(g.yaxis, j + 1) / ASPECT for j in rows]); append!(plate.Nu, nu.local_[rows])
+        append!(plate.y_H, [SCFD.cell_at(g.yaxis, j + 1) / ASPECT for j in rows]); append!(plate.Nu, nu.local_[rows])
     end
 end
 

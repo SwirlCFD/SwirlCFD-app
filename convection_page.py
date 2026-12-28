@@ -17,7 +17,7 @@ from charts import ORANGE, TEAL, described, provenance
 from validation import HEATED_QUANTITIES as HEATED, percent, power, signed
 from validation import shown_value as shown
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 EXAMPLES = f"{REPOSITORY}/tree/master/examples"
 
 #: The box's.

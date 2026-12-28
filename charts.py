@@ -9,7 +9,7 @@ import streamlit as st
 
 import validation as va
 
-APP_REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD-app"
+APP_REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD-app"
 
 #: The colours of the charts, which read on the light and the dark theme alike: the
 #: package's in a teal near the theme's, a reference's or a second curve's in orange, and
@@ -39,7 +39,7 @@ def provenance(name: str) -> None:
     """Which script worked out data/name beforehand, and with which version of the package."""
     script, version = va.provenance(name)
     st.caption(f"Worked out beforehand by [`{script}`]({APP_REPOSITORY}/blob/main/{script}) "
-               f"with IncompressibleCFD {version}.")
+               f"with SwirlCFD {version}.")
 
 
 def profile(velocity: str, position: str, solution: tuple, reference: tuple | None,

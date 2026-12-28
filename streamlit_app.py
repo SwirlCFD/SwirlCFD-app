@@ -1,4 +1,4 @@
-"""The app of IncompressibleCFD.jl.
+"""The app of SwirlCFD.
 
     pip install -r requirements.txt
     streamlit run streamlit_app.py
@@ -7,7 +7,7 @@ With requirements-local.txt in place of requirements.txt, the app runs a setup i
 too, on a page of its own.
 
 build_site.py builds the app into a site that runs in the browser, which GitHub Pages
-serves at https://yuvraj2710.github.io/IncompressibleCFD-app/.
+serves at https://yuvraj2710.github.io/SwirlCFD-app/.
 """
 
 import sys
@@ -21,13 +21,13 @@ import streamlit as st
 
 import feedback
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 APP_REPOSITORY = feedback.REPOSITORY
 #: Whether the app runs locally: Julia does not run in the browser, so the site leaves out the
 #: page that runs a setup with it.
 LOCAL = sys.platform != "emscripten"
 
-st.set_page_config(page_title="IncompressibleCFD", page_icon=":material/cyclone:",
+st.set_page_config(page_title="SwirlCFD", page_icon=":material/cyclone:",
                    layout="wide")
 
 # Room for narrow screens, such as a phone's: a long equation or a wide table scrolls
@@ -90,4 +90,4 @@ with st.sidebar.container(horizontal=True):
     st.link_button(
         "Open an issue", icon=":material/add_comment:", url=feedback.CHOOSE_ISSUE,
         help="An idea for the app, or a question: opens a new issue on GitHub.")
-st.sidebar.caption(f"[IncompressibleCFD.jl]({REPOSITORY}) · [App source]({APP_REPOSITORY})")
+st.sidebar.caption(f"[SwirlCFD]({REPOSITORY}) · [App source]({APP_REPOSITORY})")

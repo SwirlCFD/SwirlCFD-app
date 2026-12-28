@@ -7,7 +7,7 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(EXAMPLES, "rayleigh_taylor", "helpers.jl"))
 # One BLAS thread, as the package's examples take: runs side by side otherwise hold each other up
-IncompressibleCFD.LinearAlgebra.BLAS.set_num_threads(1)
+SwirlCFD.LinearAlgebra.BLAS.set_num_threads(1)
 
 const GRIDS = (64, 128, 256)
 columns(rows) = (getindex.(rows, k) for k in eachindex(first(rows)))

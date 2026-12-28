@@ -1,8 +1,8 @@
-"""The Julia script that runs a setup of the model equations page with IncompressibleCFD.jl.
+"""The Julia script that runs a setup of the model equations page with SwirlCFD.
 
 Like model_equations, nothing here imports Streamlit. script() writes the setup as the
 package builds it: a LidDrivenCavity, or a problem of its own that takes the cavity's
-values and sets other sides by extending IncompressibleCFD.boundary_conditions; the
+values and sets other sides by extending SwirlCFD.boundary_conditions; the
 scalars, the viscosity and the density models that wrap it; MAC2 on its cells; and
 simulate with RK3CN. The values are examples to change: the page sets out the
 equations, not their values.
@@ -111,7 +111,7 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
     head = "condition(bc, value, wall) = bc isa Inflow ? Dirichlet(value) : "
     lines = [head + "bc isa NoSlip ? wall :",
              " " * head.index("bc isa") + "bc isa Periodic ? Periodic() : Neumann()",
-             "flow_bcs = IncompressibleCFD.boundary_conditions(pb)",
+             "flow_bcs = SwirlCFD.boundary_conditions(pb)",
              "sides(value, wall) = map(bc -> condition(bc, value, wall), flow_bcs)"]
     model = me.TURBULENCE_TYPES[o.viscosity]
     if o.viscosity == "spalart_allmaras":
@@ -119,7 +119,7 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
             "An inflow brings ν̃, here at 3 times the fluid's viscosity, as in a free stream of "
             "NASA's Turbulence Modeling Resource; the other sides take the model's own: zero on "
             "a no-slip wall, and the flow's elsewhere", 90)] + lines + [
-            "bcs = (ν̃ = sides(3 * IncompressibleCFD.viscosity(pb), Dirichlet(0.0)),)",
+            "bcs = (ν̃ = sides(3 * SwirlCFD.viscosity(pb), Dirichlet(0.0)),)",
             f"pb = WithViscosity(pb, {model}(; bcs))"]
     if o.viscosity in me.K_OMEGA_MODELS:
         return ["# " + line for line in _wrap(
@@ -128,7 +128,7 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
             "where the wall treatment sets ω in the cells next to it, and the flow's elsewhere",
             90)] + [
             "k_in = 1.5 * 0.05^2",
-            "ω_in = k_in / (10 * IncompressibleCFD.viscosity(pb))", *lines,
+            "ω_in = k_in / (10 * SwirlCFD.viscosity(pb))", *lines,
             "bcs = (k = sides(k_in, Dirichlet(0.0)), ω = sides(ω_in, Neumann()))",
             f"pb = WithViscosity(pb, {model}(; bcs))"]
     return ["# " + line for line in _wrap(
@@ -136,7 +136,7 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
         "times the fluid's before damping; the other sides take the model's own: zero on a "
         "no-slip wall, and the flow's elsewhere", 90)] + [
         "k_in = 1.5 * 0.05^2",
-        "ε_in = 0.09 * k_in^2 / (10 * IncompressibleCFD.viscosity(pb))", *lines,
+        "ε_in = 0.09 * k_in^2 / (10 * SwirlCFD.viscosity(pb))", *lines,
         "bcs = (k = sides(k_in, Dirichlet(0.0)), ε = sides(ε_in, Dirichlet(0.0)))",
         f"pb = WithViscosity(pb, {model}(; bcs))"]
 
@@ -155,7 +155,7 @@ def _side(o: me.Options, side: str) -> str:
     if condition == "no_slip":
         return "NoSlip()"
     if condition == "moving" and side == "north":
-        return f"NoSlip(({along}, t) -> IncompressibleCFD.lid_speed(pb, t))"
+        return f"NoSlip(({along}, t) -> SwirlCFD.lid_speed(pb, t))"
     if condition == "moving":
         return f"NoSlip(({along}, t) -> 1.0)"
     if condition == "free_slip":
@@ -429,10 +429,10 @@ def _problem(o: me.Options, cells: int) -> list[str]:
             "    cavity::LidDrivenCavity",
             "end",
             "for f in (:domain, :viscosity, :velocity_scale, :ramp_time)",
-            "    @eval IncompressibleCFD.$f(pb::Setup) = IncompressibleCFD.$f(pb.cavity)",
+            "    @eval SwirlCFD.$f(pb::Setup) = SwirlCFD.$f(pb.cavity)",
             "end",
-            "IncompressibleCFD.lid_speed(pb::Setup, t) = IncompressibleCFD.lid_speed(pb.cavity, t)",
-            "IncompressibleCFD.boundary_conditions(pb::Setup) = (",
+            "SwirlCFD.lid_speed(pb::Setup, t) = SwirlCFD.lid_speed(pb.cavity, t)",
+            "SwirlCFD.boundary_conditions(pb::Setup) = (",
             *[f"    {side} = {_side(o, side)}," for side in me.SIDES],
             ")",
             f"pb = Setup({_cavity(o)})",
@@ -521,8 +521,8 @@ def study_script(solution: str, flow: str, scheme: str = "rk3cn") -> str:
     grids = ", ".join(map(str, study_grids(solution)))
     return "\n".join([
         f"# The order in space of {solution} against the {flow} manufactured solution, as the",
-        "# verification page of the IncompressibleCFD app finds it, on coarser grids",
-        "using IncompressibleCFD",
+        "# verification page of the SwirlCFD app finds it, on coarser grids",
+        "using SwirlCFD",
         f"pb = {STUDY_SOLUTIONS[flow]}",
         f"study = mms_convergence({STUDY_DISCRETIZATIONS[solution]}, ({grids}); pb,",
         f"                        ts = {_SCHEMES[scheme]})",
@@ -553,11 +553,11 @@ def benchmark_script(benchmark: str, cells: int, ra: float | None = None) -> str
         lines = [
             f"# The differentially heated cavity at Ra = {rayleigh} on {cells} × {cells} cells, as "
             "the gallery of",
-            "# the IncompressibleCFD app runs it on finer grids (julia/results/slow/heated_cavity.jl):",
+            "# the SwirlCFD app runs it on finer grids (julia/results/slow/heated_cavity.jl):",
             "# the package's example, MAC2 with central convection and RK3CN from rest to a residual",
             "# of 1e-7, analysed by the example's helpers",
-            "using IncompressibleCFD",
-            'include(joinpath(pkgdir(IncompressibleCFD), "examples", "differentially_heated_cavity",',
+            "using SwirlCFD",
+            'include(joinpath(pkgdir(SwirlCFD), "examples", "differentially_heated_cavity",',
             '                 "helpers.jl"))',
             f"s = solve({rayleigh}, {cells})",
             f"r = analyse(s, {rayleigh})",
@@ -566,11 +566,11 @@ def benchmark_script(benchmark: str, cells: int, ra: float | None = None) -> str
         lines = [
             f"# Gartling's (1990) backward-facing step at Re = 800 on {30 * cells} × {cells} cells, "
             "as the gallery",
-            "# of the IncompressibleCFD app runs it on finer grids (julia/results/slow/step_re800.jl):",
+            "# of the SwirlCFD app runs it on finer grids (julia/results/slow/step_re800.jl):",
             "# the package's example, MAC2 with central convection and RK3CN from rest to a residual",
             "# of 1e-6, analysed by the example's helpers",
-            "using IncompressibleCFD",
-            'include(joinpath(pkgdir(IncompressibleCFD), "examples", "backward_facing_step", '
+            "using SwirlCFD",
+            'include(joinpath(pkgdir(SwirlCFD), "examples", "backward_facing_step", '
             '"helpers.jl"))',
             f"s = simulate(BackwardFacingStep(L = 30.0), MAC2({30 * cells}, {cells}), RK3CN(); "
             "tol = 1e-6)",
@@ -604,8 +604,8 @@ def script(options: me.Options, cells: int = CELLS, tend: float | None = None) -
         "# " + line for line in _wrap(me.summary(o).replace("$", ""), 90)
     ] + [
         "# The values are examples to change. The model equations page of the",
-        "# IncompressibleCFD app sets out the equations this script solves.",
-        "using IncompressibleCFD",
+        "# SwirlCFD app sets out the equations this script solves.",
+        "using SwirlCFD",
         "",
         *_problem(o, cells),
         "",

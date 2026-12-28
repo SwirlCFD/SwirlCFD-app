@@ -16,7 +16,7 @@ import streamlit as st
 import validation as va
 from charts import GREY, ORANGE, PAPER, TEAL, VIOLET, described, provenance
 
-EXAMPLE = "https://github.com/Yuvraj2710/IncompressibleCFD/tree/master/examples/cylinder_channel"
+EXAMPLE = "https://github.com/Yuvraj2710/SwirlCFD/tree/master/examples/cylinder_channel"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
             "flow/dfg_benchmark")
 #: Each grid's curve, by its cells across the cylinder: its colour and its dashes.

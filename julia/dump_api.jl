@@ -10,9 +10,9 @@
 # docstrings: a name's documentation is its docstring where it has one, and otherwise that block.
 # Nothing that moves when the package's source does, a file or a line, is written, so the dump
 # changes only when the documentation or the interface does.
-using IncompressibleCFD
+using SwirlCFD
 
-const PACKAGE = IncompressibleCFD
+const PACKAGE = SwirlCFD
 const OUT = normpath(joinpath(@__DIR__, "..", "data", "api.json"))
 
 # ── reading the source ───────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ function json(x::AbstractVector, depth)
     return "[\n" * join((inner * json(v, depth + 1) for v in x), ",\n") * "\n$pad]"
 end
 
-dump_api() = json((; package = "IncompressibleCFD", version = string(pkgversion(PACKAGE)),
+dump_api() = json((; package = "SwirlCFD", version = string(pkgversion(PACKAGE)),
                    names = [entry(n) for n in exported()]), 0) * "\n"
 
 # ── the command ──────────────────────────────────────────────────────────────

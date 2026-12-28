@@ -393,6 +393,13 @@ def test_a_setup_file_reads_as_bytes_and_with_choices_left_out():
     assert me.from_config(periodic) == me.normalise(me.Options(south="periodic"))
 
 
+def test_a_setup_file_of_the_package_s_old_name_opens():
+    options = me.Options(north="free_slip", scalar=True)
+    old = me.to_config(options).replace("SwirlCFD", "IncompressibleCFD")
+    assert json.loads(old)["kind"] == me.OLD_CONFIG_KIND
+    assert me.from_config(old) == options
+
+
 def config(**changes):
     found = {"kind": me.CONFIG_KIND, "version": 1, "setup": {}}
     found.update(changes)
@@ -479,11 +486,11 @@ def test_a_symbol_means_the_same_in_every_setup_of_a_problem():
                 problem, symbol.tex)
     assert set(sections_by_problem()) == set(me.PROBLEMS)
     assert {symbol.julia for symbol in distinct_symbols() if symbol.tex == r"\nu"} == {
-        "IncompressibleCFD.viscosity", "WithViscosity.model"}
+        "SwirlCFD.viscosity", "WithViscosity.model"}
 
 
 #: The forms of a Julia reference: a keyword, a field, a method of the package.
-JULIA = re.compile(r"[A-Za-z]\w*:\w+|[A-Z]\w*\.\w+|IncompressibleCFD\.\w+")
+JULIA = re.compile(r"[A-Za-z]\w*:\w+|[A-Z]\w*\.\w+|SwirlCFD\.\w+")
 
 
 def test_each_julia_reference_has_a_form_the_package_can_be_checked_against():
@@ -497,7 +504,7 @@ def test_each_julia_reference_has_a_form_the_package_can_be_checked_against():
 @pytest.mark.parametrize("reference, shown", [
     ("LidDrivenCavity:Re", "LidDrivenCavity(Re = …)"),
     ("NoSlip.wall_velocity", "NoSlip(wall_velocity)"),
-    ("IncompressibleCFD.viscosity", "IncompressibleCFD.viscosity"),
+    ("SwirlCFD.viscosity", "SwirlCFD.viscosity"),
 ])
 def test_a_julia_reference_reads_as_it_is_written_in_julia(reference, shown):
     assert me.julia_name(reference) == shown
@@ -559,7 +566,7 @@ def test_the_pressure_is_fixed_by_an_outflow_or_only_up_to_a_constant():
 def test_sides_other_than_the_cavity_walls_name_the_method_that_sets_them():
     for options in cavities():
         text = section(options, "Boundary conditions").text
-        assert ("IncompressibleCFD.boundary_conditions" in text) == (not options.cavity_walls)
+        assert ("SwirlCFD.boundary_conditions" in text) == (not options.cavity_walls)
 
 
 def test_the_lid_speed_follows_the_lid_and_its_ramp():
@@ -730,9 +737,9 @@ def test_the_eddy_viscosity_joins_the_fluid_s_in_the_stress():
         r"\nu = \frac{|U_{\mathrm{lid}}|}{\mathrm{Re}}")
     found = {symbol.tex: symbol.julia for symbol in balance.symbols}
     # Re still sets the fluid's own viscosity
-    assert found[r"\nu"] == "IncompressibleCFD.viscosity"
+    assert found[r"\nu"] == "SwirlCFD.viscosity"
     assert found[r"\mathrm{Re}"] == "LidDrivenCavity:Re"
-    assert found[r"\nu_t"] == "IncompressibleCFD.eddy_viscosity"
+    assert found[r"\nu_t"] == "SwirlCFD.eddy_viscosity"
     assert "`WithViscosity(problem, KEpsilon())`" in balance.after
     assert r"$\frac{2}{3} k$, which $p$ takes up" in balance.after
 
@@ -769,7 +776,7 @@ def test_the_wall_functions_come_with_a_no_slip_wall():
     assert r"\varepsilon_p = \frac{C_\mu^{3/4} k_p^{3/2}}{\varkappa y_p}" in walls.equations[1]
     found = {symbol.tex: symbol.julia for symbol in walls.symbols}
     assert found[r"\varkappa"] == "KEpsilon:κ" and found["E"] == "KEpsilon:E"
-    assert found[r"\tau_w"] == "IncompressibleCFD.wall_shear_stress"
+    assert found[r"\tau_w"] == "SwirlCFD.wall_shear_stress"
     assert "11.53 with the defaults $\\varkappa = 0.41$ and $E = 9.8$" in walls.after
     # A moving wall is a no-slip wall too; a box periodic both ways, or between free-slip
     # walls, has none
@@ -795,7 +802,7 @@ def test_k_and_epsilon_start_as_kepsilon_has_them():
         r"\varepsilon_0 = \frac{C_\mu^{3/4} k_0^{3/2}}{0.07\, \ell}")
     found = {symbol.tex: symbol.julia for symbol in initial.symbols}
     assert found[r"k_0, \varepsilon_0"] == "KEpsilon:initial"
-    assert found["U"] == "IncompressibleCFD.velocity_scale"
+    assert found["U"] == "SwirlCFD.velocity_scale"
     assert "5% of the velocity scale $U$" in initial.text
 
 
@@ -1057,8 +1064,8 @@ def test_the_grid_names_the_spacings_it_uses():
     assert ("along $x$ by `ClusteredSpacing(β; toward = :west)` and along $y$ by "
             "`MappedSpacing(s)`" in grid.text)
     references = {symbol.tex: symbol.julia for symbol in grid.symbols}
-    assert references == {r"\xi": "", "x_i": "IncompressibleCFD.cell_faces",
-                          "y_i": "IncompressibleCFD.cell_faces", "N_x": "MAC2.Nx",
+    assert references == {r"\xi": "", "x_i": "SwirlCFD.cell_faces",
+                          "y_i": "SwirlCFD.cell_faces", "N_x": "MAC2.Nx",
                           "N_y": "MAC2.Ny", "L_x": "LidDrivenCavity:Lx",
                           "L_y": "LidDrivenCavity:Ly", r"s_x(\xi)": "MAC2:x",
                           r"s_y(\xi)": "MAC2:y", r"\beta_x": "ClusteredSpacing.β"}
@@ -1143,7 +1150,7 @@ def test_the_discretization_comes_before_the_grid():
 @pytest.mark.parametrize("name, unknowns, order, references", [
     ("mac2", r"p_{i,j} \approx p(x_{i-1/2}, y_{j-1/2})",
      r"\Vert \mathbf{u}_h - \mathbf{u} \Vert = O(h^2)",
-     {"N_x": "MAC2.Nx", "N_y": "MAC2.Ny", "x_i": "IncompressibleCFD.cell_faces"}),
+     {"N_x": "MAC2.Nx", "N_y": "MAC2.Ny", "x_i": "SwirlCFD.cell_faces"}),
     ("mac4", r"u_{i,j} \approx u(x_i, y_{j-1/2})",
      r"\Vert \mathbf{u}_h - \mathbf{u} \Vert = O(h^4)", {"N": ""}),
     ("dgsem", r"\mathbf{u}_h \vert_{\Omega_e} \in Q_q(\Omega_e)^2, \quad "
@@ -1218,7 +1225,7 @@ def test_each_limiter_bounds_the_upwind_slope(scheme, limiter):
     assert found.equations[1].startswith(r"\hat{\theta}_f = \theta_U + \frac{1}{2}\, \psi(r)")
     assert found.equations[2].startswith(r"\psi(r) = ") and limiter in found.equations[2]
     julia = {symbol.tex: symbol.julia for symbol in found.symbols}
-    assert julia[r"\psi(r)"] == "IncompressibleCFD.limiter"
+    assert julia[r"\psi(r)"] == "SwirlCFD.limiter"
     assert "beyond a wall or an inflow" in found.after
 
 
@@ -1285,7 +1292,7 @@ def test_each_time_scheme_predicts_projects_and_sets_its_step(scheme, predictor,
     assert (r"\sigma" in {symbol.tex for symbol in found.symbols}) == runge_kutta
     julia = {symbol.tex: symbol.julia for symbol in found.symbols}
     assert julia[r"\Delta t"] == "simulate:dt"
-    assert julia["U"] == "IncompressibleCFD.velocity_scale"
+    assert julia["U"] == "SwirlCFD.velocity_scale"
 
 
 def test_the_runge_kutta_schemes_name_their_coefficients_and_safety():
@@ -1920,7 +1927,7 @@ def test_the_cavity_holds_a_cylinder_at_rest_or_turning():
     body = section(turning, "Immersed body")
     assert r"\mathbf{u}_{\mathrm{b}} = \omega_{\mathrm{b}} \left(-(y - y_{\mathrm{c}})" in body.equations[1]
     assert {"Cylinder.center", "Cylinder.radius", "Cylinder:rotation",
-            "IncompressibleCFD.body_force"} <= {symbol.julia for symbol in body.symbols}
+            "SwirlCFD.body_force"} <= {symbol.julia for symbol in body.symbols}
     assert "`WithBodies(problem, Cylinder((xc, yc), R; rotation = ω))`" in body.text
     # Only the turning surface carries a velocity to the points next to it
     ties = [section(options, "Immersed boundary").equations[0] for options in (at_rest, turning)]
@@ -2024,7 +2031,7 @@ def test_a_force_drives_the_turbulent_channel_between_two_walls():
     references = {symbol.tex: symbol.julia for symbol in me.symbols(options)}
     assert references[r"\mathrm{Re}_\tau"] == "TurbulentChannel:Re_τ"
     assert references["L"] == "TurbulentChannel:L"
-    assert references[r"\mathbf{f}"] == "IncompressibleCFD.forcing"
+    assert references[r"\mathbf{f}"] == "SwirlCFD.forcing"
     initial = section(options, "Initial condition").equations
     assert initial[:2] == (
         r"\mathbf{u}(x, y, 0) = \left(\frac{8}{7}\, U (1 - |1 - y|)^{1/7}, 0\right)",
@@ -2164,7 +2171,7 @@ def test_the_turbulent_step_s_inflow_brings_turbulence_past_a_block():
     assert references[r"\mathrm{Re}"] == "TurbulentBackwardStep:Re"
     assert references[r"L_{\mathrm{u}}"] == "TurbulentBackwardStep:upstream"
     assert references[r"L_{\mathrm{d}}"] == "TurbulentBackwardStep:downstream"
-    assert references["B"] == "IncompressibleCFD.solids"
+    assert references["B"] == "SwirlCFD.solids"
     assert references[r"\mathrm{Tu}"] == "TurbulentBackwardStep:Tu"
     assert references[r"r_\nu"] == "TurbulentBackwardStep:ratio"
     initial = section(options, "Initial condition").equations
@@ -2576,11 +2583,11 @@ def test_code_too_wide_for_its_width_breaks_after_a_bracket_or_a_dot():
 
     assert shown(layout.lines("`DifferentiallyHeatedCavity(scalars)`", width, size)) == [
         "DifferentiallyHeatedCavity(", "scalars)"]
-    assert shown(layout.lines("`IncompressibleCFD.viscosity(pb)`", width, size)) == [
-        "IncompressibleCFD.", "viscosity(pb)"]
+    assert shown(layout.lines("`SwirlCFD.viscosity(pb)`", width, size)) == [
+        "SwirlCFD.", "viscosity(pb)"]
     # Code that fits stays one word
-    assert layout.lines("`IncompressibleCFD.viscosity`", width, size) == [
-        [[("IncompressibleCFD.viscosity", "monospace")]]]
+    assert layout.lines("`SwirlCFD.viscosity`", width, size) == [
+        [[("SwirlCFD.viscosity", "monospace")]]]
     assert layout.overfull == []
     # The heated cavity's Julia names, wider than the symbol table's column for them
     rows = [("$T$", "temperature", "`DifferentiallyHeatedCavity(scalars)`", "(1)")]

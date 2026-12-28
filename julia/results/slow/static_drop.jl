@@ -6,7 +6,7 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(EXAMPLES, "static_drop", "helpers.jl"))
 # One BLAS thread, as the package's examples take: runs side by side otherwise hold each other up
-IncompressibleCFD.LinearAlgebra.BLAS.set_num_threads(1)
+SwirlCFD.LinearAlgebra.BLAS.set_num_threads(1)
 
 const FLUIDS = ((1.0, nothing), (0.1, TwoFluids(densities = (1.0, 0.1), viscosities = (0.1, 0.01))))
 

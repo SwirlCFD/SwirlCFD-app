@@ -6,7 +6,7 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(EXAMPLES, "dam_break", "helpers.jl"))
 # One BLAS thread, as the package's examples take: runs side by side otherwise hold each other up
-IncompressibleCFD.LinearAlgebra.BLAS.set_num_threads(1)
+SwirlCFD.LinearAlgebra.BLAS.set_num_threads(1)
 
 history, fronts, heights = [], [], []
 for (method, level_set) in (("volume of fluid", false), ("level set", true)), N in (40, 80, 160)

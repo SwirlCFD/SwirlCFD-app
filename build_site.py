@@ -48,10 +48,10 @@ LOCAL_ONLY = {"run_page.py", "live_run.py"}
 SITE_CONFIG = {"client.toolbarMode": "viewer"}
 
 #: Where GitHub Pages serves the site, which a link to it shows when shared.
-SITE = "https://yuvraj2710.github.io/IncompressibleCFD-app/"
+SITE = "https://yuvraj2710.github.io/SwirlCFD-app/"
 
 #: What a search result or a shared link says of the site.
-DESCRIPTION = ("The models of IncompressibleCFD.jl, a Julia framework for 2D incompressible "
+DESCRIPTION = ("The models of SwirlCFD, a Julia framework for 2D incompressible "
                "flow: their equations, verification and validation. Runs in the browser.")
 
 #: The icon of the browser tab, there before Python loads: a cavity with the vortex
@@ -109,11 +109,11 @@ PAGE = """\
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <title>IncompressibleCFD</title>
+  <title>SwirlCFD</title>
   <meta name="description" content="{description}">
   <meta name="color-scheme" content="light dark">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="IncompressibleCFD">
+  <meta property="og:title" content="SwirlCFD">
   <meta property="og:description" content="{description}">
   <meta property="og:url" content="{site}">
   <meta name="twitter:card" content="summary">
@@ -129,7 +129,7 @@ PAGE = """\
   <div id="root">
     <div class="loading" role="status" aria-live="polite">
       <div class="loading-spinner" aria-hidden="true"></div>
-      <h1>IncompressibleCFD</h1>
+      <h1>SwirlCFD</h1>
       <p>The models of a Julia framework for 2D incompressible flow.</p>
       <p class="loading-note">Loading Python in your browser. The first visit takes up
         to a minute; later visits are quicker.</p>

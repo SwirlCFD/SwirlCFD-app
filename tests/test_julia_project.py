@@ -19,14 +19,14 @@ from test_model_equations import distinct_symbols
 PROJECT = tomllib.loads((APP / "julia" / "Project.toml").read_text())
 #: The package's UUID, from its own Project.toml.
 UUID = "dd2251d0-93a7-489a-a68a-c691db4cf20f"
-PACKAGE = "https://github.com/Yuvraj2710/IncompressibleCFD"
+PACKAGE = "https://github.com/Yuvraj2710/SwirlCFD"
 
 
 def test_the_project_takes_the_package_at_its_master_branch():
     # SpecialFunctions is for the package's helpers of the capillary wave
-    assert PROJECT["deps"] == {"IncompressibleCFD": UUID,
+    assert PROJECT["deps"] == {"SwirlCFD": UUID,
                                "SpecialFunctions": "276daf66-3868-5448-9aa4-cd146d93841b"}
-    assert PROJECT["sources"]["IncompressibleCFD"] == {"url": PACKAGE, "rev": "master"}
+    assert PROJECT["sources"]["SwirlCFD"] == {"url": PACKAGE, "rev": "master"}
     assert feedback.REPOSITORY.removesuffix("-app") == PACKAGE
 
 

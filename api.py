@@ -50,7 +50,7 @@ def name_of(reference: str) -> str | None:
     """The exported name a Julia reference of the model equations names ("Name:keyword" or
     "Name.field"), or None for a method the package does not export."""
     name = re.split(r"[:.]", reference)[0]
-    return None if name == "IncompressibleCFD" else name
+    return None if name == "SwirlCFD" else name
 
 
 def link(reference: str, path: Path = API) -> str | None:

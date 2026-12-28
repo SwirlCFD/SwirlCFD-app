@@ -48,7 +48,7 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
     for options in covering():
         code = js.script(options)
         assert code.startswith("# ") and code.endswith("\n")
-        assert "using IncompressibleCFD\n" in code
+        assert "using SwirlCFD\n" in code
         # A turbulence model gives the explicit schemes no default step
         explicit = options.turbulent and options.time_scheme != "rk3cn"
         # and RK3CN on the cells that resolve the channel's viscous sublayer, or in the tall
@@ -98,7 +98,7 @@ def test_the_cavity_is_a_lid_driven_cavity():
 
 @pytest.mark.parametrize("side, condition, expected", [
     ("south", "no_slip", "NoSlip()"),
-    ("north", "moving", "NoSlip((x, t) -> IncompressibleCFD.lid_speed(pb, t))"),
+    ("north", "moving", "NoSlip((x, t) -> SwirlCFD.lid_speed(pb, t))"),
     ("south", "moving", "NoSlip((x, t) -> 1.0)"),
     ("east", "moving", "NoSlip((y, t) -> 1.0)"),
     ("north", "free_slip", "FreeSlip()"),
@@ -127,7 +127,7 @@ def test_a_problem_of_its_own_takes_the_values_of_the_cavity():
     assert "pb = Setup(LidDrivenCavity(Re = 100.0" in code
     for method in (":domain", ":viscosity", ":velocity_scale", ":ramp_time"):
         assert method in code
-    assert "IncompressibleCFD.lid_speed(pb::Setup, t)" in code
+    assert "SwirlCFD.lid_speed(pb::Setup, t)" in code
 
 
 def test_the_scalar_takes_its_conditions_and_its_options():
@@ -258,7 +258,7 @@ def test_the_k_epsilon_model_wraps_the_problem():
     # The wall treatment sets ω next to a wall
     ("k_omega", "KOmega", "(k = sides(k_in, Dirichlet(0.0)), ω = sides(ω_in, Neumann()))"),
     ("spalart_allmaras", "SpalartAllmaras",
-     "(ν̃ = sides(3 * IncompressibleCFD.viscosity(pb), Dirichlet(0.0)),)"),
+     "(ν̃ = sides(3 * SwirlCFD.viscosity(pb), Dirichlet(0.0)),)"),
 ])
 def test_a_model_that_resolves_the_sublayer_keeps_its_walls_by_an_inflow(model, kind, bcs):
     assert f"\npb = WithViscosity(pb, {kind}())\n" in js.script(me.Options(viscosity=model))
@@ -538,7 +538,7 @@ def test_the_heated_cavity_s_benchmark_makes_the_gallery_s_calls():
     source = (SLOW / "heated_cavity.jl").read_text()
     code = js.benchmark_script("heated_cavity", 16, 1e5)
     assert 'include(joinpath(EXAMPLES, "differentially_heated_cavity", "helpers.jl"))' in source
-    assert ('include(joinpath(pkgdir(IncompressibleCFD), "examples", "differentially_heated_cavity",\n'
+    assert ('include(joinpath(pkgdir(SwirlCFD), "examples", "differentially_heated_cavity",\n'
             '                 "helpers.jl"))\n') in code
     assert "s = solve(Ra, N)" in source and "r = analyse(s, Ra)" in source
     assert "s = solve(1e5, 16)\nr = analyse(s, 1e5)\n" in code

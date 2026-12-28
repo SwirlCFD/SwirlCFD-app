@@ -1,10 +1,10 @@
-# IncompressibleCFD-app
+# SwirlCFD-app
 
-[![CI](https://github.com/Yuvraj2710/IncompressibleCFD-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvraj2710/IncompressibleCFD-app/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/Yuvraj2710/IncompressibleCFD-app/graph/badge.svg)](https://codecov.io/gh/Yuvraj2710/IncompressibleCFD-app)
+[![CI](https://github.com/Yuvraj2710/SwirlCFD-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvraj2710/SwirlCFD-app/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/Yuvraj2710/SwirlCFD-app/graph/badge.svg)](https://codecov.io/gh/Yuvraj2710/SwirlCFD-app)
 
-The app of [IncompressibleCFD.jl][package], the Julia framework for 2D incompressible
-flow. It runs in the browser at **https://yuvraj2710.github.io/IncompressibleCFD-app/**;
+The app of [SwirlCFD][package], the Julia framework for 2D incompressible
+flow. It runs in the browser at **https://yuvraj2710.github.io/SwirlCFD-app/**;
 the first visit takes a while, as the browser loads Python.
 
 The **Getting started** page explains what the package solves and how to install and run
@@ -78,8 +78,8 @@ coarsest. The site leaves it out.
 ## Running it locally
 
 ```sh
-git clone https://github.com/Yuvraj2710/IncompressibleCFD-app.git
-cd IncompressibleCFD-app
+git clone https://github.com/Yuvraj2710/SwirlCFD-app.git
+cd SwirlCFD-app
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/streamlit run streamlit_app.py --server.address localhost
@@ -228,4 +228,4 @@ workflow tags the commit and publishes the version's section as a GitHub release
 
 GPL-3.0-or-later; see [LICENSE](LICENSE).
 
-[package]: https://github.com/Yuvraj2710/IncompressibleCFD
+[package]: https://github.com/Yuvraj2710/SwirlCFD

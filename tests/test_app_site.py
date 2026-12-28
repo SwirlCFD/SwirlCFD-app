@@ -116,7 +116,7 @@ def test_page_shows_what_is_loading_until_stlite_takes_over(site):
     page = (site / "index.html").read_text()
     root = re.search(r'<div id="root">(.*?)\n  </div>\n', page, re.S)[1]
     assert 'role="status"' in root
-    assert "IncompressibleCFD" in root and "Loading Python" in root
+    assert "SwirlCFD" in root and "Loading Python" in root
 
 
 def test_loading_page_takes_the_colours_of_the_theme(site):
@@ -133,7 +133,7 @@ def test_a_shared_link_shows_a_title_and_a_description(site):
     page = (site / "index.html").read_text()
     meta = dict(re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]*)"', page))
     assert meta["description"] == meta["og:description"] == build_site.DESCRIPTION
-    assert meta["og:title"] == "IncompressibleCFD"
+    assert meta["og:title"] == "SwirlCFD"
     assert meta["og:url"] == build_site.SITE
     assert build_site.SITE in (APP / "README.md").read_text()
 

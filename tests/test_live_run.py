@@ -31,7 +31,7 @@ julia = pytest.mark.skipif(not live_run.available(),
                            reason="needs juliacall, from requirements-local.txt")
 
 #: A run that starts Julia, in a script of Python's.
-FIRST_RUN = ("live_run.run('using IncompressibleCFD\\n"
+FIRST_RUN = ("live_run.run('using SwirlCFD\\n"
              "s = simulate(LidDrivenCavity(Re = 100.0), MAC2(8), RK3CN(); tend = 0.1)')")
 
 
@@ -257,11 +257,11 @@ def test_python_s_exit_waits_for_a_run_no_longer_than_it_has_to(monkeypatch):
 # ── the package's commit ─────────────────────────────────────────────────────
 
 #: An entry of a manifest of juliacall's environment, as Pkg writes it.
-MANIFEST = """[[deps.IncompressibleCFD]]
+MANIFEST = """[[deps.SwirlCFD]]
 deps = ["FFTW", "LinearAlgebra"]
 git-tree-sha1 = "{tree}"
 repo-rev = "master"
-repo-url = "https://github.com/Yuvraj2710/IncompressibleCFD"
+repo-url = "https://github.com/Yuvraj2710/SwirlCFD"
 uuid = "{uuid}"
 version = "0.6.0"
 """
@@ -304,7 +304,7 @@ def test_the_master_s_trees_are_those_github_gives_the_newest_first(monkeypatch)
                                   for tree in ("c", "b", "a")]).encode())
     monkeypatch.setattr(live_run.urllib.request, "urlopen", urlopen)
     assert live_run.master_trees() == ["c", "b", "a"]
-    assert asked == ["https://api.github.com/repos/Yuvraj2710/IncompressibleCFD/commits"
+    assert asked == ["https://api.github.com/repos/Yuvraj2710/SwirlCFD/commits"
                      "?sha=master&per_page=100"]
 
 
@@ -352,6 +352,23 @@ def test_the_first_run_updates_a_package_behind_its_master(tmp_path, monkeypatch
     assert len(updated) == updates
 
 
+def test_an_environment_with_the_package_s_old_name_drops_it_first(monkeypatch):
+    # Julia refuses a second name for a UUID, so the old one goes before the new one comes
+    calls = []
+    juliapkg = SimpleNamespace(rm=lambda name: calls.append(("rm", name)),
+                               add=lambda name, uuid, **kw: calls.append(("add", name, uuid)))
+    jl = SimpleNamespace(seval=lambda code: calls.append(("seval", code)), app_run=None,
+                         app_study=None, app_benchmark=None)
+    monkeypatch.setitem(sys.modules, "juliapkg", juliapkg)
+    monkeypatch.setitem(sys.modules, "juliacall", SimpleNamespace(Main=jl))
+    monkeypatch.setattr(live_run, "_update", lambda _: None)
+    monkeypatch.setattr(live_run.atexit, "register", lambda *_: None)
+    live_run._runner.__wrapped__()
+    assert calls[:3] == [("rm", "IncompressibleCFD"),
+                         ("add", "SwirlCFD", live_run.PACKAGE["uuid"]),
+                         ("seval", "using SwirlCFD")]
+
+
 # ── in Julia ─────────────────────────────────────────────────────────────────
 
 @julia
@@ -385,7 +402,7 @@ def test_the_coarse_cavity_s_fields_are_on_its_cells():
 
 
 #: A run of the cavity, Lx × Ly = 2 × 1, with a scalar c, on a discretization.
-CAVITY_WITH_A_SCALAR = """using IncompressibleCFD
+CAVITY_WITH_A_SCALAR = """using SwirlCFD
 c = Scalar(diffusivity = 0.01, bcs = (west = Dirichlet(0.0), east = Dirichlet(0.0),
                                       south = Dirichlet(0.0), north = Dirichlet(0.0)))
 pb = WithScalars(LidDrivenCavity(Re = 100.0, Lx = 2.0, Ly = 1.0), (; c))
@@ -485,7 +502,7 @@ st.C.c .= [x^3 - y for x in m.x.x, y in m.y.x]
 
 #: Couette flow, steady from the start: u = y between a wall at rest and one sliding at
 #: unit speed, ν = 0.1, carrying c = 1 - y between the walls, on a discretization.
-COUETTE = """using IncompressibleCFD
+COUETTE = """using SwirlCFD
 c = Scalar(diffusivity = 0.1, bcs = (south = Dirichlet(1.0), east = Periodic(),
                                      north = Dirichlet(0.0), west = Periodic()),
            initial = (x, y) -> 1 - y)
@@ -524,7 +541,7 @@ def test_the_walls_of_a_steady_couette_flow_are_exact(discretization):
 def test_the_heated_cavity_s_walls_give_the_gallery_s_nusselt_number():
     # The gallery's run at Ra = 10³ on 32 × 32 cells, as julia/results/slow/heated_cavity.jl
     # makes it: the hot wall's average Nusselt number, which the cold wall's balances
-    run = live_run.run("""using IncompressibleCFD
+    run = live_run.run("""using SwirlCFD
 pb = DifferentiallyHeatedCavity(Ra = 1e3, Pr = 0.71)
 s = simulate(pb, MAC2(32), RK3CN(); tol = 1e-7)
 """)
@@ -583,7 +600,7 @@ def test_a_run_s_history_ends_at_the_residual_it_stopped_at():
 
 @julia
 def test_the_script_s_own_callback_runs_and_its_last_run_is_the_one_recorded():
-    run = live_run.run("""using IncompressibleCFD
+    run = live_run.run("""using SwirlCFD
 seen = Int[]
 first = simulate(LidDrivenCavity(Re = 10.0), MAC2(8), RK3CN(); dt = 0.01, tend = 0.05)
 s = simulate(LidDrivenCavity(Re = 10.0), MAC2(8), RK3CN(); dt = 0.01, tend = 0.1,
@@ -600,7 +617,7 @@ print(seen)
 @julia
 def test_a_run_s_history_takes_its_scalars_in():
     # The lid at rest: only the scalar, warm on the west wall, changes
-    run = live_run.run("""using IncompressibleCFD
+    run = live_run.run("""using SwirlCFD
 c = Scalar(diffusivity = 0.01, bcs = (west = Dirichlet(1.0), east = Dirichlet(0.0),
                                       south = Neumann(), north = Neumann()))
 pb = WithScalars(LidDrivenCavity(Re = 100.0, ulid = 0.0), (; c))
@@ -685,7 +702,7 @@ def test_each_run_has_a_module_of_its_own():
 @julia
 def test_a_script_s_module_includes_and_evaluates_as_main_does(tmp_path):
     (tmp_path / "helpers.jl").write_text("cells() = 8\n")
-    run = live_run.run(f"""using IncompressibleCFD
+    run = live_run.run(f"""using SwirlCFD
 include("{tmp_path / 'helpers.jl'}")
 eval(:(tend = 0.05))
 s = simulate(LidDrivenCavity(Re = 100.0), MAC2(cells()), RK3CN(); tend)

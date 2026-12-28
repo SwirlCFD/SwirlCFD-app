@@ -2,6 +2,6 @@
 # Report a bug button opens one filled in with the visit.
 blank_issues_enabled: true
 contact_links:
-  - name: The IncompressibleCFD package
-    url: https://github.com/Yuvraj2710/IncompressibleCFD/issues
+  - name: The SwirlCFD package
+    url: https://github.com/Yuvraj2710/SwirlCFD/issues
     about: Questions and bugs about the solver itself, rather than this app, go to its repository.

@@ -36,7 +36,7 @@ write_csv(joinpath(OUT, "power_law_references.csv"),
 field = (n = Float64[], x = Float64[], y = Float64[], nu = Float64[])
 for n in (0.5, 1.5)
     s = solve(power_law_cavity(100, n), 128)
-    model = IncompressibleCFD.viscosity_model(power_law_cavity(100, n))
+    model = SwirlCFD.viscosity_model(power_law_cavity(100, n))
     ν = coarse([log10(model(0.0, 0.0, 0.0, γ̇) * 100) for γ̇ in strain_rate(s)])
     for I in CartesianIndices(ν)
         push!(field.n, n); push!(field.x, (I[1] - 0.5) / 64); push!(field.y, (I[2] - 0.5) / 64)

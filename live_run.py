@@ -35,8 +35,10 @@ from types import SimpleNamespace
 import numpy as np
 
 #: The package, as the app's Julia project takes it (julia/Project.toml).
-PACKAGE = {"name": "IncompressibleCFD", "uuid": "dd2251d0-93a7-489a-a68a-c691db4cf20f",
-           "url": "https://github.com/Yuvraj2710/IncompressibleCFD", "rev": "master"}
+PACKAGE = {"name": "SwirlCFD", "uuid": "dd2251d0-93a7-489a-a68a-c691db4cf20f",
+           "url": "https://github.com/Yuvraj2710/SwirlCFD", "rev": "master"}
+#: What the package was called up to its version 0.9.0, its UUID the same.
+OLD_NAME = "IncompressibleCFD"
 #: GitHub's API for the newest commits of the package's master branch, each with its tree.
 COMMITS = (PACKAGE["url"].replace("https://github.com/", "https://api.github.com/repos/")
            + f"/commits?sha={PACKAGE['rev']}&per_page=100")
@@ -84,8 +86,8 @@ function app_recorder(history::Ref{Any})
         steps, residuals = Int[], Float64[]
         old, before = Ref{Any}(nothing), Ref(0.0)
         function recording(st, t, it)
-            now = (first(IncompressibleCFD.velocity(st)),
-                   values(IncompressibleCFD.scalar_fields(st))...)
+            now = (first(SwirlCFD.velocity(st)),
+                   values(SwirlCFD.scalar_fields(st))...)
             if old[] === nothing
                 old[] = map(copy, now)
             else
@@ -97,17 +99,17 @@ function app_recorder(history::Ref{Any})
             before[] = t
             callback === nothing || callback(st, t, it)
         end
-        s = IncompressibleCFD.simulate(args...; callback = recording, kwargs...)
+        s = SwirlCFD.simulate(args...; callback = recording, kwargs...)
         tol = get(kwargs, :tend, nothing) === nothing ? get(kwargs, :tol, nothing) : nothing
         history[] = (; steps, residuals, tol)
         return s
     end
 end
 
-function app_fields(st::IncompressibleCFD.Fields, pb)
+function app_fields(st::SwirlCFD.Fields, pb)
     g = st.grid
-    held = pb isa IncompressibleCFD.Problem ?
-           Base.invokelatest(IncompressibleCFD.bodies, pb) : ()
+    held = pb isa SwirlCFD.Problem ?
+           Base.invokelatest(SwirlCFD.bodies, pb) : ()
     I, J = 1:g.Nx, 1:g.Ny
     edges = cell_faces(g)
     return (; x = edges.x, y = edges.y,
@@ -115,19 +117,19 @@ function app_fields(st::IncompressibleCFD.Fields, pb)
             v = [(st.V[i+1, j] + st.V[i+1, j+1]) / 2 for i in I, j in J],
             p = copy(st.P),
             # A cell whose centre an immersed body holds is not the fluid's either
-            solid = [IncompressibleCFD.is_solid(g.solids, i + 1, j + 1) ||
-                     IncompressibleCFD.inside_body(held, (edges.x[i] + edges.x[i+1]) / 2,
+            solid = [SwirlCFD.is_solid(g.solids, i + 1, j + 1) ||
+                     SwirlCFD.inside_body(held, (edges.x[i] + edges.x[i+1]) / 2,
                                                    (edges.y[j] + edges.y[j+1]) / 2)
                      for i in I, j in J],
             sampled = false, names = [String(name) for name in keys(st.C)],
             scalars = [C[I .+ 1, J .+ 1] for C in st.C])
 end
 
-function app_fields(st::IncompressibleCFD.DGState, pb)
+function app_fields(st::SwirlCFD.DGState, pb)
     m = st.mesh
     x, y = (collect(range(0, l.L, 2 * l.Np + 1)) for l in (m.x, m.y))
     centres(edges) = (edges[1:end-1] .+ edges[2:end]) ./ 2
-    at(A) = [IncompressibleCFD.point_value(st, A, a, b) for a in centres(x), b in centres(y)]
+    at(A) = [SwirlCFD.point_value(st, A, a, b) for a in centres(x), b in centres(y)]
     return (; x, y, u = at(st.U), v = at(st.V), p = at(m.x.Π * st.P * m.y.Π'),
             solid = fill(false, length(x) - 1, length(y) - 1), sampled = true,
             names = [String(name) for name in keys(st.C)], scalars = [at(C) for C in st.C])
@@ -141,7 +143,7 @@ app_along_x(side) = side === :south || side === :north
 
 # Whether each cell beside a side of a MAC grid, in order along it, is solid.
 function app_solid_beside(g, side::Symbol)
-    solid(i, j) = IncompressibleCFD.is_solid(g.solids, i + 1, j + 1)
+    solid(i, j) = SwirlCFD.is_solid(g.solids, i + 1, j + 1)
     side === :south && return [solid(i, 1) for i in 1:g.Nx]
     side === :north && return [solid(i, g.Ny) for i in 1:g.Nx]
     side === :west && return [solid(1, j) for j in 1:g.Ny]
@@ -150,11 +152,11 @@ end
 
 # The sides where a scalar is not periodic, and those where the flow meets a no-slip wall.
 app_scalar_sides(pb, name) = [side for side in APP_SIDES
-                              if !(IncompressibleCFD.scalars(pb)[name].bcs[side] isa Periodic)]
+                              if !(SwirlCFD.scalars(pb)[name].bcs[side] isa Periodic)]
 app_wall_sides(pb) =
-    [side for side in APP_SIDES if IncompressibleCFD.boundary_conditions(pb)[side] isa NoSlip]
+    [side for side in APP_SIDES if SwirlCFD.boundary_conditions(pb)[side] isa NoSlip]
 
-function app_walls(st::IncompressibleCFD.Fields, pb)
+function app_walls(st::SwirlCFD.Fields, pb)
     g = st.grid
     edges = cell_faces(g)
     along(side) = app_along_x(side) ? edges.x : edges.y
@@ -167,14 +169,14 @@ function app_walls(st::IncompressibleCFD.Fields, pb)
                           s = (e[1:end-1] .+ e[2:end]) ./ 2, values = ifelse.(fluid, q, NaN),
                           mean = sum((q .* widths)[fluid]) / sum(widths[fluid])))
     end
-    walls, model = app_wall_sides(pb), IncompressibleCFD.viscosity_model(pb)
-    isempty(walls) || model === nothing || model isa IncompressibleCFD.TurbulenceModel ||
+    walls, model = app_wall_sides(pb), SwirlCFD.viscosity_model(pb)
+    isempty(walls) || model === nothing || model isa SwirlCFD.TurbulenceModel ||
         return (; gradients, stress = nothing, why = "viscosity")
     # wall_shear_stress reads the k of a k-ε model's fields, which only its wall functions
     # use: a state without them gets zeros for them, and keeps all else it holds
     zero = zeros(g.Nx + 2, g.Ny + 2)
     kept(name) = name === :T ? (k = zero, ε = zero) : getfield(st, name)
-    walled = st.T === nothing ? IncompressibleCFD.Fields(map(kept, fieldnames(typeof(st)))...) : st
+    walled = st.T === nothing ? SwirlCFD.Fields(map(kept, fieldnames(typeof(st)))...) : st
     stress = map(walls) do side
         solid, τ = app_solid_beside(g, side), wall_shear_stress(walled, pb, side)
         (; side = String(side), s = along(side)[2:end-1],
@@ -183,7 +185,7 @@ function app_walls(st::IncompressibleCFD.Fields, pb)
     return (; gradients, stress, why = nothing)
 end
 
-function app_walls(st::IncompressibleCFD.DGState, pb)
+function app_walls(st::SwirlCFD.DGState, pb)
     m = st.mesh
     gradients = []
     for name in keys(st.C), side in app_scalar_sides(pb, name)
@@ -225,7 +227,7 @@ function app_run(code::String)
     s, pb = Base.invokelatest(m -> (isdefined(m, :s) ? m.s : nothing,
                                     isdefined(m, :pb) ? m.pb : nothing), m)
     s === nothing && return (; failure = "The script sets no run s = simulate(…).", printed)
-    cavity = pb isa IncompressibleCFD.LidDrivenCavity && pb.ulid == 1 && pb.Lx == 1 &&
+    cavity = pb isa SwirlCFD.LidDrivenCavity && pb.ulid == 1 && pb.Lx == 1 &&
              pb.Ly == 1 ? pb.Re : nothing
     try
         return (; failure, steps = s.iters, t = s.t, residual = s.residual,
@@ -233,7 +235,7 @@ function app_run(code::String)
                 u_cl = collect(Float64, s.u_cl), xv = collect(Float64, s.xv),
                 v_cl = collect(Float64, s.v_cl), fields = app_fields(s.state, pb),
                 history = history[],
-                walls = pb isa IncompressibleCFD.Problem ?
+                walls = pb isa SwirlCFD.Problem ?
                         Base.invokelatest(app_walls, s.state, pb) : nothing)
     catch error
         return (; failure = "The script's s is no run of simulate: " * sprint(showerror, error),
@@ -488,11 +490,12 @@ def _runner():
     """Julia's app_run, app_study and app_benchmark, in Julia started with the package: in
     the thread Julia runs in, once."""
     import juliapkg
+    juliapkg.rm(OLD_NAME)                       # Julia takes one name for a UUID
     juliapkg.add(PACKAGE["name"], PACKAGE["uuid"], url=PACKAGE["url"], rev=PACKAGE["rev"])
     _update(juliapkg)
     from juliacall import Main as jl            # installs what is missing, then starts Julia
     atexit.register(_stop_julia)                # after juliacall's, so ahead of it
-    jl.seval("using IncompressibleCFD")
+    jl.seval("using SwirlCFD")
     jl.seval(_RUN)
     return SimpleNamespace(run=jl.app_run, study=jl.app_study, benchmark=jl.app_benchmark)
 

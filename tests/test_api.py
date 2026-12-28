@@ -19,7 +19,7 @@ KINDS = {"function", "type", "abstract type", "macro", "module", "constant"}
 
 
 def test_the_dump_names_the_package_and_its_version():
-    assert API["package"] == "IncompressibleCFD"
+    assert API["package"] == "SwirlCFD"
     assert all(part.isdigit() for part in API["version"].split("."))
 
 
@@ -73,7 +73,7 @@ def test_each_reference_of_the_model_equations_has_its_entry(reference):
             through and keyword in fields)
     else:
         name, field = reference.split(".")
-        if name == "IncompressibleCFD":                 # a function the package does not export
+        if name == "SwirlCFD":                 # a function the package does not export
             return
         assert field in [f["name"] for f in ENTRIES[name]["fields"]]
 
@@ -98,7 +98,7 @@ def test_the_search_matches_every_word_and_puts_names_first():
 
 @pytest.mark.parametrize("reference, address", [
     ("Bingham:yield_stress", "api-reference?name=Bingham"), ("Blend.γ", "api-reference?name=Blend"),
-    ("IncompressibleCFD.viscosity", None), ("NoSuchName:x", None)])
+    ("SwirlCFD.viscosity", None), ("NoSuchName:x", None)])
 def test_a_reference_links_to_the_entry_of_its_exported_name(reference, address):
     assert api.link(reference) == address
 
