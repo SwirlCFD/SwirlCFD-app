@@ -5,7 +5,7 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 include(joinpath(EXAMPLES, "capillary_wave", "helpers.jl"))
 # One BLAS thread, as the package's examples take: runs side by side otherwise hold each other up
-IncompressibleCFD.LinearAlgebra.BLAS.set_num_threads(1)
+SwirlCFD.LinearAlgebra.BLAS.set_num_threads(1)
 
 rows, hN, hτ, ha = [], Int[], Float64[], Float64[]
 for N in (32, 64, 128, 256)
@@ -28,4 +28,4 @@ write_csv(joinpath(OUT, "prosperetti1981.csv"),
           ["Prosperetti (1981), Phys. Fluids 24, 1217-1223: the amplitude of a small wave between two unbounded",
            "fluids of the same density and viscosity, in units of a_0, against tau = omega_0 t, worked out from",
            "his solution as Denner (2016), arXiv:1607.08266, eqs. (12) and (13), gives it"],
-          ["tau", "amplitude"], τ, [prosperetti(t / IncompressibleCFD.capillary_frequency(pb), pb) / pb.a0 for t in τ])
+          ["tau", "amplitude"], τ, [prosperetti(t / SwirlCFD.capillary_frequency(pb), pb) / pb.a0 for t in τ])

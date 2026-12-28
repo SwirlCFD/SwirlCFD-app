@@ -349,7 +349,7 @@ with symbols_tab:
     st.markdown(me.symbol_table(options, link=api.link))
 
 with script_tab:
-    st.caption("The setup as IncompressibleCFD.jl builds and runs it. The values are examples "
+    st.caption("The setup as SwirlCFD builds and runs it. The values are examples "
                "to change; the script runs in the app's Julia project, or wherever the package "
                "is installed.")
     st.code(js.script(options), language="julia")

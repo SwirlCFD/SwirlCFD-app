@@ -2,13 +2,13 @@
 
 import streamlit as st
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 README = f"{REPOSITORY}#readme"
 ROADMAP = f"{REPOSITORY}/blob/master/ROADMAP.md"
 
 st.title("Getting started")
 st.markdown(
-    "**IncompressibleCFD.jl** is a Julia framework for two-dimensional incompressible "
+    "**SwirlCFD** is a Julia framework for two-dimensional incompressible "
     "flow. It solves the Navier–Stokes equations")
 st.latex(r"\nabla\cdot\mathbf{u} = 0, \qquad "
          r"\frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u}\cdot\nabla)\mathbf{u} "
@@ -40,10 +40,10 @@ st.markdown(
 
 st.header("Install and run")
 st.markdown("In Julia, add the package from its repository:")
-st.code('using Pkg\nPkg.add(url = "https://github.com/Yuvraj2710/IncompressibleCFD")',
+st.code('using Pkg\nPkg.add(url = "https://github.com/Yuvraj2710/SwirlCFD")',
         language="julia")
 st.markdown("Then solve the lid-driven cavity at Re = 100:")
-st.code("using IncompressibleCFD\n\n"
+st.code("using SwirlCFD\n\n"
         "s = simulate(LidDrivenCavity(Re = 100.0), MAC2(128), RK3CN())\n"
         "s.u_cl    # u along the vertical centreline", language="julia")
 

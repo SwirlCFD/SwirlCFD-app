@@ -6,7 +6,7 @@
 # Taylor-Green vortex).
 include(joinpath(@__DIR__, "..", "common.jl"))
 # One BLAS thread, as the package's examples take: runs side by side otherwise hold each other up
-IncompressibleCFD.LinearAlgebra.BLAS.set_num_threads(1)
+SwirlCFD.LinearAlgebra.BLAS.set_num_threads(1)
 
 const NS = (16, 32, 64, 128)
 const FLUIDS = ((1, nothing), (10, TwoFluids(densities = (10.0, 1.0), viscosities = (0.05, 0.005))))

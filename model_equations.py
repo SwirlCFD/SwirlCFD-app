@@ -2,7 +2,7 @@
 
 Nothing here imports Streamlit, so the tests check it on its own. A visitor's choices
 are an Options: the cavity with the condition on each side of the rectangle, as
-IncompressibleCFD.jl names the sides, or one of the package's own problems. sections()
+SwirlCFD names the sides, or one of the package's own problems. sections()
 turns them into the equations, each with the symbols it uses, and each symbol names the
 Julia keyword, field or method that sets it.
 latex_document() and pdf_document() turn them into the downloads.
@@ -573,7 +573,9 @@ def from_query(query: dict[str, str]) -> dict:
 # ── the setup in a file ──────────────────────────────────────────────────────
 
 #: What a setup file says it is, and the version of its layout.
-CONFIG_KIND = "IncompressibleCFD model equations setup"
+CONFIG_KIND = "SwirlCFD model equations setup"
+#: What it said while the package was called IncompressibleCFD: such a file still opens.
+OLD_CONFIG_KIND = "IncompressibleCFD model equations setup"
 CONFIG_VERSION = 1
 
 
@@ -596,7 +598,7 @@ def from_config(text: str | bytes) -> Options:
         found = json.loads(text)
     except (ValueError, UnicodeDecodeError) as error:
         raise ValueError(f"The file is not JSON: {error}.") from None
-    if not isinstance(found, dict) or found.get("kind") != CONFIG_KIND:
+    if not isinstance(found, dict) or found.get("kind") not in (CONFIG_KIND, OLD_CONFIG_KIND):
         raise ValueError(f'The file is not a setup file: it should say "kind": "{CONFIG_KIND}".')
     if found.get("version") != CONFIG_VERSION:
         raise ValueError(f"The file is a setup file of version {found.get('version')!r}; "
@@ -647,7 +649,7 @@ class Symbol:
 
     julia is "Name:keyword" for a keyword of a constructor or function, or one that a
     constructor takes through its kw... to a field of its type, "Name.field" for a field of
-    a type, given as its positional argument, or "IncompressibleCFD.method" for a method of
+    a type, given as its positional argument, or "SwirlCFD.method" for a method of
     the package that a problem of one's own may extend. The equations are nondimensional,
     so a symbol has no unit.
     """
@@ -671,10 +673,10 @@ class Section:
 SYMBOL_U_LID = Symbol(r"U_{\mathrm{lid}}", "speed of the lid", "LidDrivenCavity:ulid")
 SYMBOL_T = Symbol("t", "time, up to `tend` for a run that does not go to a steady state",
                   "simulate:tend")
-SYMBOL_LID_SPEED = Symbol("U(t)", "speed of the lid at time $t$", "IncompressibleCFD.lid_speed")
+SYMBOL_LID_SPEED = Symbol("U(t)", "speed of the lid at time $t$", "SwirlCFD.lid_speed")
 SYMBOL_U = Symbol(r"\mathbf{u} = (u, v)", "velocity")
 SYMBOL_P = Symbol("p", "pressure divided by the density")
-SYMBOL_NU = Symbol(r"\nu", "kinematic viscosity", "IncompressibleCFD.viscosity")
+SYMBOL_NU = Symbol(r"\nu", "kinematic viscosity", "SwirlCFD.viscosity")
 #: The left side of the momentum balance and the pressure force, which every flow shares.
 _MOMENTUM = (r"\frac{\partial \mathbf{u}}{\partial t} + "
              r"\nabla \cdot (\mathbf{u} \otimes \mathbf{u}) = -\nabla p + ")
@@ -849,7 +851,7 @@ SYMBOL_CAVITY_RE = Symbol(r"\mathrm{Re}", "Reynolds number, $\\vert U_{\\mathrm{
 
 # The k-ε model (Launder & Spalding 1974), as the package's KEpsilon has it
 SYMBOL_EDDY_VISCOSITY = Symbol(r"\nu_t", "eddy viscosity of the turbulence model",
-                               "IncompressibleCFD.eddy_viscosity")
+                               "SwirlCFD.eddy_viscosity")
 SYMBOL_K = Symbol("k", "turbulent kinetic energy, per unit mass")
 SYMBOL_EPSILON = Symbol(r"\varepsilon", "rate at which the turbulent kinetic energy dissipates")
 SYMBOL_PRODUCTION = Symbol("P_k", "production of $k$ by the shear of the mean flow")
@@ -898,7 +900,7 @@ def _constants(o: Options) -> tuple[Symbol, ...]:
             Symbol(r"\sigma_\varepsilon", "turbulent Prandtl number of the rate of dissipation",
                    f"{t}:σε"))
 SYMBOL_VELOCITY_SCALE = Symbol("U", "velocity scale of the problem",
-                               "IncompressibleCFD.velocity_scale")
+                               "SwirlCFD.velocity_scale")
 
 
 #: For each density model: its equation, its symbol, and what sets it.
@@ -1131,7 +1133,7 @@ def _boundary_conditions(o: Options) -> Section:
         text += "These are the cavity's walls, which `LidDrivenCavity` has."
     else:
         text += ("`LidDrivenCavity` has the cavity's walls only: a problem of one's own sets "
-                 "these sides by extending `IncompressibleCFD.boundary_conditions`, as the "
+                 "these sides by extending `SwirlCFD.boundary_conditions`, as the "
                  "package's README shows.")
     if o.lid:
         text += " The lid slides along the north side at $U(t)$, [eq:Lid speed]."
@@ -1610,7 +1612,7 @@ def _wall_functions(o: Options) -> Section:
          r"\varepsilon_p = \frac{C_\mu^{3/4} k_p^{3/2}}{\varkappa y_p}",
          r"y_{\mathrm{lam}} = \frac{\ln(E y_{\mathrm{lam}})}{\varkappa}"),
         (Symbol(r"\tau_w", "shear stress on the wall, divided by the density",
-                "IncompressibleCFD.wall_shear_stress"),
+                "SwirlCFD.wall_shear_stress"),
          Symbol("u_*", "friction velocity of the log law"),
          Symbol("u_p", "velocity along the wall at the centres of the cells next to it"),
          Symbol("u_w", "velocity of the wall along itself"),
@@ -2027,7 +2029,7 @@ def _grid_direction(o: Options, d: str) -> tuple[list[str], list[Symbol], str]:
     else:
         face, index, number = f"{d}_i", "i", f"N_{d}"
         faces = [Symbol(face, f"positions of the cell faces along ${d}$",
-                        "IncompressibleCFD.cell_faces"),
+                        "SwirlCFD.cell_faces"),
                  Symbol(number, f"number of cells along ${d}$, even", f"MAC2.N{d}"), *lengths]
     count = rf"\quad {index} = 1, \ldots, {number} + 1"
     if spacing == "uniform":
@@ -2135,9 +2137,9 @@ _STAGGERED = (r"p_{i,j} \approx p(x_{i-1/2}, y_{j-1/2}), \quad "
               r"u_{i,j} \approx u(x_i, y_{j-1/2}), \quad v_{i,j} \approx v(x_{i-1/2}, y_j)")
 SYMBOL_H = Symbol("h", "width of the cells, or of the elements")
 SYMBOL_FACES = (Symbol("x_i", "positions of the cell faces along $x$",
-                       "IncompressibleCFD.cell_faces"),
+                       "SwirlCFD.cell_faces"),
                 Symbol("y_i", "positions of the cell faces along $y$",
-                       "IncompressibleCFD.cell_faces"))
+                       "SwirlCFD.cell_faces"))
 SYMBOL_CELLS = (Symbol("N_x", "number of cells along $x$, even", "MAC2.Nx"),
                 Symbol("N_y", "number of cells along $y$, even", "MAC2.Ny"))
 SYMBOL_ELEMENTS = {"x": Symbol("K_x", "number of elements along $x$", "DGSEM.Kx"),
@@ -2329,7 +2331,7 @@ def _convection(o: Options) -> Section:
             Symbol(r"\theta_U, \theta_D, \theta_{UU}", "values upwind and downwind of side "
                    "$f$, and one further upwind"),
             Symbol("r", "ratio of the upwind difference to the local one"),
-            Symbol(r"\psi(r)", "limiter of the slope", "IncompressibleCFD.limiter"),
+            Symbol(r"\psi(r)", "limiter of the slope", "SwirlCFD.limiter"),
         ]
         text = (f"{_LIMITER_NAMES[scheme]} limits the slope of a second-order upwind "
                 "value: second order where the solution is smooth, and bounded "
@@ -2593,10 +2595,10 @@ SYMBOL_CHANNEL_CASE = Symbol(r"U_{\mathrm{m}}", "largest velocity of the inflow,
                              "CylinderInChannel.U")
 SYMBOL_MEAN_INFLOW = Symbol(r"\bar{U}", "mean velocity of the inflow, at its peak in time")
 SYMBOL_DIAMETER = Symbol("D", "diameter of the cylinder")
-SYMBOL_BODY = Symbol(r"\mathcal{B}", "the cylinder", "IncompressibleCFD.bodies")
+SYMBOL_BODY = Symbol(r"\mathcal{B}", "the cylinder", "SwirlCFD.bodies")
 SYMBOL_BODY_FORCE = Symbol(r"\mathbf{F} = (F_x, F_y)", "force of the fluid on the cylinder, per "
                            "unit of its length and of the fluid's density",
-                           "IncompressibleCFD.body_force")
+                           "SwirlCFD.body_force")
 SYMBOL_BODY_NORMAL = Symbol(r"\mathbf{n}", "unit normal of the cylinder's surface, into the fluid")
 SYMBOL_BODY_VELOCITY = Symbol(r"\mathbf{u}_{\mathrm{b}}", "velocity of the cylinder's surface")
 
@@ -3439,7 +3441,7 @@ SYMBOL_RE_TAU = Symbol(r"\mathrm{Re}_\tau", "friction Reynolds number, $u_\\tau 
                        "of the friction velocity $u_\\tau$ and the channel's half height "
                        "$\\delta$", "TurbulentChannel:Re_τ")
 SYMBOL_FORCE = Symbol(r"\mathbf{f}", "body force that drives the flow, in place of a pressure "
-                      "drop along it", "IncompressibleCFD.forcing")
+                      "drop along it", "SwirlCFD.forcing")
 SYMBOL_CHANNEL_L = Symbol("L", "length of the channel, the period along $x$",
                           "TurbulentChannel:L")
 SYMBOL_TURBULENT_STEP_RE = Symbol(r"\mathrm{Re}", "Reynolds number, $u_{\\mathrm{in}} H / \\nu$, "
@@ -3450,7 +3452,7 @@ SYMBOL_UPSTREAM = Symbol(r"L_{\mathrm{u}}", "length of the channel ahead of the 
 SYMBOL_DOWNSTREAM = Symbol(r"L_{\mathrm{d}}", "length of the channel behind the step",
                            "TurbulentBackwardStep:downstream")
 SYMBOL_STEP_SOLID = Symbol("B", "solid block below the channel ahead of the step, whose east "
-                           "side is the step", "IncompressibleCFD.solids")
+                           "side is the step", "SwirlCFD.solids")
 SYMBOL_INFLOW_TURBULENCE = Symbol(r"k_{\mathrm{in}}, \varepsilon_{\mathrm{in}}", "values of $k$ "
                                   "and $\\varepsilon$ that the inflow brings")
 SYMBOL_TU = Symbol(r"\mathrm{Tu}", "turbulence intensity of the inflow",
@@ -3692,7 +3694,7 @@ def symbols(options: Options) -> list[Symbol]:
 
 
 #: The module whose methods a problem of one's own extends.
-PACKAGE = "IncompressibleCFD"
+PACKAGE = "SwirlCFD"
 
 
 def julia_name(reference: str) -> str:

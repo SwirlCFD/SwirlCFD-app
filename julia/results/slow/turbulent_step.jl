@@ -15,8 +15,8 @@ function first_yplus(st, pb)
     c = skin_friction(st, pb)
     k = argmin(abs.(c.x .+ 4))
     uτ = sqrt(abs(c.cf[k]) / 2) * reference_velocity(st, pb)
-    j = findfirst(j -> ICFD.cell_at(g.yaxis, j) > 1, 2:g.Ny+1) + 1
-    return (ICFD.cell_at(g.yaxis, j) - 1) * uτ / ICFD.viscosity(pb)
+    j = findfirst(j -> SCFD.cell_at(g.yaxis, j) > 1, 2:g.Ny+1) + 1
+    return (SCFD.cell_at(g.yaxis, j) - 1) * uτ / SCFD.viscosity(pb)
 end
 
 pb = TurbulentBackwardStep()
@@ -35,7 +35,7 @@ for level in LEVELS
     c = skin_friction(st, pb)
     push!(runs.level, level); push!(runs.Nx, d.Nx); push!(runs.Ny, d.Ny); push!(runs.y_plus, first_yplus(st, pb))
     push!(runs.Re_theta, momentum_thickness(st, pb).Reθ); push!(runs.cf, interp1(c.x, c.cf, -4.0))
-    push!(runs.Re_H, U / ICFD.viscosity(pb)); push!(runs.x_r, reattachment(st, pb)); push!(runs.steps, s.iters)
+    push!(runs.Re_H, U / SCFD.viscosity(pb)); push!(runs.x_r, reattachment(st, pb)); push!(runs.steps, s.iters)
     push!(runs.residual, s.residual)
     dev = profile_deviations(st, pb, data)
     foreach(x -> push!(devs[x], dev[x].dev), STATIONS)

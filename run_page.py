@@ -344,7 +344,7 @@ def printed(text: str) -> None:
 
 st.title("Run a simulation")
 st.markdown(
-    "The setup of the **Model equations** page, run with IncompressibleCFD.jl on a coarse "
+    "The setup of the **Model equations** page, run with SwirlCFD on a coarse "
     "grid, here where the app runs on your computer: Julia does not run in the browser, so "
     "the site leaves this page out. The script is the one that page downloads; change it as "
     "you like before running it. Below, a convergence study of the **Verification** page and "

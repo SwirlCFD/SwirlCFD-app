@@ -16,7 +16,7 @@ import streamlit as st
 import validation as va
 from charts import GREY, ORANGE, TEAL, described, profile, provenance
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 EXAMPLE = f"{REPOSITORY}/tree/master/examples/turbulent_channel"
 STEP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/turbulent_backward_step"
 TMR = "https://turbmodels.larc.nasa.gov/backstep_val.html"

@@ -46,7 +46,7 @@ def test_getting_started_shows_the_equations_and_how_to_run_them():
     at = start()
     assert any(r"\nabla\cdot\mathbf{u} = 0" in latex.value for latex in at.latex)
     julia = [code.value for code in at.code if code.language == "julia"]
-    assert any("Pkg.add(url = \"https://github.com/Yuvraj2710/IncompressibleCFD\")" in code
+    assert any("Pkg.add(url = \"https://github.com/Yuvraj2710/SwirlCFD\")" in code
                for code in julia)
     assert any("simulate(LidDrivenCavity(Re = 100.0), MAC2(128), RK3CN())" in code
                for code in julia)
@@ -1767,7 +1767,7 @@ def test_the_cells_and_the_time_write_the_script_again(julia):
 def test_the_script_as_changed_is_the_one_that_runs(julia):
     ran, _ = julia
     at = run_page()
-    mine = "using IncompressibleCFD\ns = simulate(LidDrivenCavity(Re = 10.0), MAC2(8))\n"
+    mine = "using SwirlCFD\ns = simulate(LidDrivenCavity(Re = 10.0), MAC2(8))\n"
     at.text_area[0].input(mine).run()
     at.main.button[0].click().run()
     assert ran == [mine]

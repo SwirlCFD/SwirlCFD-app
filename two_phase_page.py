@@ -19,7 +19,7 @@ import streamlit as st
 import validation as va
 from charts import GREY, ORANGE, PAPER, TEAL, VIOLET, described, provenance
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
 WAVE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/capillary_wave"
 BUBBLE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rising_bubble"

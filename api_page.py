@@ -8,7 +8,7 @@ import streamlit as st
 
 import api
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 
 
 def entry(found: dict) -> None:
@@ -35,7 +35,7 @@ everything = api.load()
 names = api.entries()
 st.title("API reference")
 st.markdown(
-    f"The {len(names)} names IncompressibleCFD.jl {everything['version']} exports, each with its "
+    f"The {len(names)} names SwirlCFD {everything['version']} exports, each with its "
     "documentation, the signatures and keywords of its methods (a type's are its constructors) "
     "and a type's fields. The package documents its names with the comment above each "
     f"definition in [its source]({REPOSITORY}/tree/master/src), which is shown here. A "

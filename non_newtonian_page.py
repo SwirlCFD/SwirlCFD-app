@@ -13,7 +13,7 @@ import streamlit as st
 import validation as va
 from charts import ORANGE, TEAL, described, profile, provenance
 
-REPOSITORY = "https://github.com/Yuvraj2710/IncompressibleCFD"
+REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 EXAMPLE = f"{REPOSITORY}/tree/master/examples/non_newtonian_cavity"
 SOURCE = f"{REPOSITORY}/blob/master/src/viscosity.jl"
 NS = (64, 128, 256)

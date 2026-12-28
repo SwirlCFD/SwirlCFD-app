@@ -1,5 +1,5 @@
 # Shared by the result scripts (fast/ and slow/), run.jl and check.jl.
-using IncompressibleCFD, SHA, TOML
+using SwirlCFD, SHA, TOML
 
 const APP = normpath(joinpath(@__DIR__, "..", ".."))
 const RESULTS = @__DIR__
@@ -7,7 +7,7 @@ const RESULTS = @__DIR__
 const DATA = joinpath(APP, "data")
 const MANIFEST = "manifest.toml"
 #: The package's examples, with their reference data and helpers.
-const EXAMPLES = joinpath(pkgdir(IncompressibleCFD), "examples")
+const EXAMPLES = joinpath(pkgdir(SwirlCFD), "examples")
 
 # The scripts of the results: the fast ones CI runs again, the slow ones it runs no more.
 scripts(speed) = sort([joinpath(speed, f) for f in readdir(joinpath(RESULTS, speed)) if endswith(f, ".jl")])
@@ -15,7 +15,7 @@ scripts() = [scripts("fast"); scripts("slow")]
 
 # The SHA-256 of what writes a script's results: this file, then the script.
 sources_sha256(script) = bytes2hex(sha256([read(joinpath(RESULTS, "common.jl")); read(joinpath(RESULTS, script))]))
-package_version() = string(pkgversion(IncompressibleCFD))
+package_version() = string(pkgversion(SwirlCFD))
 
 # Writes a CSV file, its comment lines first (each after a #), then the header and the rows. Numbers
 # are written to 10 significant digits, integers as they are, text as it is: it holds no comma.

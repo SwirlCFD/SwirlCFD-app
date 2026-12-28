@@ -134,6 +134,10 @@ release notes.
 
 ### Changed
 
+- The package is called SwirlCFD now, not IncompressibleCFD, and the app follows it: its
+  scripts load it with `using SwirlCFD`, its repository is Yuvraj2710/SwirlCFD-app and it runs
+  in the browser at https://yuvraj2710.github.io/SwirlCFD-app/. Setup files saved under the old
+  name still open.
 - A slow result keeps the package's version it ran while its script does not change: CI holds
   only the fast results to the package's current version, so that a release no longer asks
   for hours of slow runs before a pull request can pass.
@@ -221,5 +225,5 @@ verification and its validation; where the app runs locally, it runs the setup t
   enough others to hold every line a script may have, run on a coarse grid, and that the dump
   of the package's API (`data/api.json`) is current.
 
-[Unreleased]: https://github.com/Yuvraj2710/IncompressibleCFD-app/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Yuvraj2710/IncompressibleCFD-app/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Yuvraj2710/SwirlCFD-app/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Yuvraj2710/SwirlCFD-app/releases/tag/v0.1.0
