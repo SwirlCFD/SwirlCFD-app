@@ -56,9 +56,14 @@ def test_each_result_was_written_by_its_script_as_it_stands(name):
 
 
 def version(text):
-    """A package version, such as 0.9.0, as a tuple of numbers to compare."""
-    assert re.fullmatch(r"\d+\.\d+\.\d+", text)
-    return tuple(int(part) for part in text.split("."))
+    """A package version, such as 0.9.0 or 0.10.0-alpha, as a tuple to compare: one with a
+    suffix comes before the version it names."""
+    numbers, suffix = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-([a-z]+[0-9]*))?", text).groups()
+    return (*(int(part) for part in numbers.split(".")), suffix is None, suffix or "")
+
+
+def test_an_alpha_comes_after_the_last_version_and_before_the_one_it_names():
+    assert version("0.9.0") < version("0.10.0-alpha") < version("0.10.0-beta") < version("0.10.0")
 
 
 def test_each_script_has_results_the_fast_by_one_version_and_the_slow_by_it_or_earlier():

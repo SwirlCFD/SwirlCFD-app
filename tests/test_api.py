@@ -6,6 +6,7 @@ model equations page refers to (julia/references.txt).
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,7 @@ KINDS = {"function", "type", "abstract type", "macro", "module", "constant"}
 
 def test_the_dump_names_the_package_and_its_version():
     assert API["package"] == "SwirlCFD"
-    assert all(part.isdigit() for part in API["version"].split("."))
+    assert re.fullmatch(r"\d+\.\d+\.\d+(-[a-z]+[0-9]*)?", API["version"])
 
 
 def test_the_names_are_sorted_and_each_once():

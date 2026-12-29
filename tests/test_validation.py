@@ -1,6 +1,7 @@
 """The validation gallery's results, read by validation.py without Streamlit."""
 
 import math
+from re import fullmatch
 
 import pytest
 
@@ -71,7 +72,7 @@ def test_the_extrema_approach_the_benchmark_as_the_grid_is_refined():
 def test_each_result_names_the_script_and_version_that_wrote_it():
     script, version = va.provenance("cavity_re1000_u.csv")
     assert script == "julia/results/slow/cavity_re1000.jl"
-    assert all(part.isdigit() for part in version.split("."))
+    assert fullmatch(r"\d+\.\d+\.\d+(-[a-z]+[0-9]*)?", version)
 
 
 def test_richardson_finds_the_order_and_limit_of_a_quantity_converging_at_second_order():
