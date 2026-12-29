@@ -157,9 +157,10 @@ release notes.
 - A **Setup** menu at the top of the **Model equations** page holds what was spread over the
   sidebar and the page: the setup's link, saving it, opening a file, and the way back to the
   defaults.
-- One menu, **Flow**, in place of the example and problem menus of the **Model equations** page:
-  the package's problems and setups of the cavity, by kind, searched by typing. It names the
-  flow on show, and picking one starts the setup afresh. Links and setup files still open.
+- Two menus, **Flow** and **Problem**, in place of the example and problem menus of the **Model
+  equations** page: the kind of flow, laminar, with heat or a scalar, turbulent or two-phase,
+  and then the package's problems and setups of the cavity of that kind. They name the flow on
+  show, and picking one starts the setup afresh. Links and setup files still open.
 - The sidebar of the **Model equations** page keeps the problem and the fluid in view, and folds
   the lid and the body, the scalars, the discretization and the grid away, each with a line
   that says what it holds.

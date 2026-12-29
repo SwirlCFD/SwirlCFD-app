@@ -66,8 +66,10 @@ LABELS = {
     "second_scalar_buoyancy": "Buoyancy of T",
 }
 HELP = {
+    "kind": "The kind of flow, whose problems the next menu lists. Picking one starts from the "
+            "first of them.",
     "flow": "One of the package's own problems, or the cavity, whose sides, scalars and fluid "
-            "you pick below. Picking a flow starts the setup afresh.",
+            "you pick below. Picking a problem starts the setup afresh.",
     "inlet": "An inlet channel ahead of the step, its floor a solid block, as Erturk (2008) has "
              "it, rather than the inflow at the step, as Gartling (1990) has it.",
     "periodic": "Rayleigh–Bénard convection in a layer periodic along x, rather than a box "
@@ -201,6 +203,12 @@ def what_changed(options: me.Options) -> me.Changes | None:
     return None if before is None else me.changes(before, options)
 
 
+def _load_kind() -> None:
+    """Start from the first flow of the kind picked."""
+    st.session_state["flow"] = me.KINDS[st.session_state["kind"]][0]
+    _load_flow()
+
+
 def _load_flow() -> None:
     """Start from the flow picked. Clearing the menu changes nothing."""
     if (picked := st.session_state["flow"]) is not None:
@@ -235,12 +243,16 @@ def _reset() -> None:
 
 
 def pick_flow() -> None:
-    """The top of the sidebar: a flow to start from."""
-    # The menu names the flow on show, and none once the visitor makes the cavity another
-    st.session_state["flow"] = me.flow(me.Options(**st.session_state["setup"]))
-    st.sidebar.selectbox("Flow", list(me.FLOWS), index=None, key="flow",
-                         placeholder="A flow of your own", on_change=_load_flow,
-                         help=HELP["flow"])
+    """The top of the sidebar: a flow to start from, by its kind and its problem."""
+    # The menus name the flow on show, and no problem once the visitor makes the cavity another
+    options = me.Options(**st.session_state["setup"])
+    st.session_state["kind"] = me.kind(options)
+    st.session_state["flow"] = me.flow(options)
+    st.sidebar.selectbox("Flow", list(me.KINDS), key="kind", on_change=_load_kind,
+                         help=HELP["kind"])
+    st.sidebar.selectbox("Problem", me.KINDS[st.session_state["kind"]], index=None, key="flow",
+                         format_func=lambda name: name.split(": ")[1],
+                         placeholder="One of your own", on_change=_load_flow, help=HELP["flow"])
 
 
 def setup() -> me.Options:

@@ -9,7 +9,7 @@ the first visit takes a while, as the browser loads Python.
 
 The **Getting started** page explains what the package solves and how to install and run
 it. The **Model equations** page sets out the equations the package solves for a flow
-picked by name and changed in the sidebar, or on a drawing of the cavity, and marks what each
+picked by its kind and its problem and changed in the sidebar, or on a drawing of the cavity, and marks what each
 choice changed: a lid-driven cavity with a condition on each side, of a constant or
 varying viscosity and density, that may carry one or two scalars, each passive or buoyant,
 or be turbulent, closed by the k-ε model with wall functions or a model that resolves the

@@ -2647,6 +2647,20 @@ def test_the_flows_are_setups_of_their_own_and_take_in_every_problem():
     assert me.flow(me.Options(south="moving")) is None
 
 
+def test_each_setup_has_a_kind():
+    assert [name for names in me.KINDS.values() for name in names] == list(me.FLOWS)
+    for name, options in me.FLOWS.items():
+        assert name.startswith(f"{me.kind(options)}: ")
+    moving = {"south": "moving"}
+    assert me.kind(me.Options(**moving)) == "Laminar"
+    assert me.kind(me.Options(viscosity="k_epsilon", **moving)) == "Turbulent"
+    assert me.kind(me.Options(scalar=True, **moving)) == "Scalar"
+    assert me.kind(me.Options(scalar=True, buoyancy=True, **moving)) == "Heat"
+    # A turbulent run of a problem that is laminar too
+    tall = me.Options(problem="heated_cavity", viscosity="launder_sharma")
+    assert me.kind(tall) == "Turbulent" and me.flow(tall) == "Turbulent: Tall heated cavity"
+
+
 def test_a_setup_takes_the_numbers_its_script_reads():
     assert set(me.numbers(me.Options())) == {"re", "cells"}
     # A viscosity that varies is not Re's, and a turbulent flow keeps its numbers

@@ -342,8 +342,8 @@ OPTION_NAMES = tuple(f.name for f in fields(Options))
 #: The options that apply to the package's problems as to the cavity: the discretization.
 _NUMERICAL = ("discretization", "convection", "time_scheme", "x_spacing", "y_spacing")
 
-#: The flows to start from, by what the sidebar's menu shows, which finds them by their kind
-#: too: the package's own problems, and setups of the cavity.
+#: The flows to start from, the package's own problems and setups of the cavity, each by its
+#: kind and its problem, which the sidebar has a menu for each of.
 FLOWS = {
     "Laminar: Lid-driven cavity": Options(),
     "Laminar: Lid sped up from rest": Options(ramp=True),
@@ -537,9 +537,28 @@ def normalise(options: Options) -> Options:
     return found
 
 
+#: The kinds of the flows, each with its flows.
+KINDS = {kind: [name for name in FLOWS if name.startswith(f"{kind}: ")]
+         for kind in dict.fromkeys(name.split(": ")[0] for name in FLOWS)}
+
+
+def kind(options: Options) -> str:
+    """The kind of KINDS that a setup is: its flow's, or for a flow of the visitor's own, what
+    its fluid and scalars make it."""
+    if name := flow(options):
+        return name.split(": ")[0]
+    return _own_kind(normalise(options))
+
+
+def _own_kind(o: Options) -> str:
+    if o.turbulent:
+        return "Turbulent"
+    return "Heat" if o.buoyancy or o.second_scalar_buoyancy else "Scalar" if o.scalar else "Laminar"
+
+
 def flow(options: Options) -> Optional[str]:
     """The flow of FLOWS that a setup is, however it is discretized: the one of its options,
-    or else the first of its problem. The cavity, whose sides are the visitor's, may be none."""
+    or else the first of its problem, of its kind if there is one. The cavity, whose sides are the visitor's, may be none."""
     def physical(setup):
         kept = {name: getattr(Options(), name) for name in _NUMERICAL}
         return normalise(replace(setup, **kept))
@@ -547,6 +566,7 @@ def flow(options: Options) -> Optional[str]:
     same = [name for name, setup in FLOWS.items() if physical(setup) == wanted]
     if not same and wanted.problem != "cavity":
         same = [name for name, setup in FLOWS.items() if setup.problem == wanted.problem]
+        same.sort(key=lambda name: FLOWS[name].turbulent != wanted.turbulent)
     return same[0] if same else None
 
 
