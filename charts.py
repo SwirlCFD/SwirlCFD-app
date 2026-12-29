@@ -14,7 +14,15 @@ APP_REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD-app"
 #: The colours of the charts, which read on the light and the dark theme alike: the
 #: package's in a teal near the theme's, a reference's or a second curve's in orange, and
 #: a guide in grey; and a reference's beside three curves in violet.
-TEAL, ORANGE, GREY, VIOLET = "#1a9aa1", "#e07b39", "#8a9a9c", "#a45bd0"
+TEAL, ORANGE, GREY, VIOLET = "#1a9aa1", "#e07b39", "#8a9a9c", "#b06fe0"
+#: The colour and the dashes of each of up to five curves of one kind on a chart, such as the
+#: models': apart in either theme, to colour-blind eyes too, with the dashes' help. A reference
+#: goes over them as orange points.
+SERIES = ((TEAL, [1, 0]), (VIOLET, [8, 3]), ("#3a62c8", [2, 2]), ("#8f8a12", [10, 3, 2, 3]),
+          ("#cf3f6a", [5, 2]))
+#: What a visitor can do with a chart.
+HINT = ("Drag a chart to move it, scroll with Alt held to zoom, and double-click to put it "
+        "back; click a name in its legend to hide or show its curve.")
 #: A map's lightest colour, at a field's least value, or at zero between two of the colours
 #: above; and the ink of what a map draws over its colours.
 PAPER, INK = "#f4f1ea", "#1b2a2e"
@@ -22,6 +30,61 @@ PAPER, INK = "#f4f1ea", "#1b2a2e"
 #: averaged over blocks of them; the most arrows it draws along its longer side, and how
 #: long that side is, in pixels.
 MAP_BLOCKS, MAP_ARROWS, MAP_SIZE = 64, 16, 320
+
+
+def authors(source: str) -> str:
+    """A reference's authors and year, the first words of its source."""
+    return source[:source.index(")") + 1]
+
+
+def styles(names) -> dict[str, tuple[str, list[int]]]:
+    """The colour and the dashes of each of the names, whichever of them a chart shows."""
+    return dict(zip(names, SERIES))
+
+
+def compare(label: str, names: dict, key: str, first) -> list:
+    """A menu of what to draw side by side, from names, which gives each its name on the page;
+    in their order, and the first alone where the visitor leaves none."""
+    picked = st.multiselect(label, list(names), default=[first], format_func=names.get, key=key,
+                            help=HINT)
+    return [name for name in names if name in picked] or [first]
+
+
+def encodings(curves: dict[str, tuple[str, list[int]]], points=(), column: str = "curve") -> tuple:
+    """The colour, the dashes and the shape of curves, named in the column, each in its look,
+    with one legend for all three: a stroke for a line, and a dot for a curve of points."""
+    names = list(curves)
+    legend = alt.Legend(orient="bottom", columns=2, labelLimit=0, symbolSize=150,
+                        symbolStrokeWidth=2.5)
+    ranges = ([colour for colour, _ in curves.values()], [dashes for _, dashes in curves.values()],
+              ["circle" if name in points else "stroke" for name in names])
+    return tuple(channel(f"{column}:N", title=None, sort=names, legend=legend,
+                         scale=alt.Scale(domain=names, range=values))
+                 for channel, values in zip((alt.Color, alt.StrokeDash, alt.Shape), ranges))
+
+
+#: The height of a chart of a few curves, whose legend may take several rows.
+TALL = 420
+
+
+#: Leaves the curves hidden by a click in the legend out of a layer.
+_VISIBLE = {"not": {"param": "hidden", "empty": False}}
+
+
+def visible(chart: alt.Chart) -> alt.Chart:
+    """A layer whose curves hide with their names in the legend (movable)."""
+    return chart.transform_filter(_VISIBLE)
+
+
+def movable(chart, curve: str):
+    """A chart that a visitor can move and zoom, and whose curves, named in the column curve,
+    hide at a click in the legend. Scrolling and touches stay the page's. The legend would dim
+    the names not clicked, which are the curves still there, so it dims none."""
+    return chart.configure_legend(unselectedOpacity=1).add_params(
+        alt.selection_interval(
+            name="view", bind="scales", zoom="wheel![event.altKey]",
+            translate="[mousedown, window:mouseup] > window:mousemove!"),
+        alt.selection_point(name="hidden", fields=[curve], bind="legend", toggle="true"))
 
 
 def described(chart, summary: str, table: pd.DataFrame, width: int | str | None = None) -> None:
@@ -47,28 +110,43 @@ def profile(velocity: str, position: str, solution: tuple, reference: tuple | No
     """A velocity profile: the solution, (positions, values), as a line, and the reference's
     points on it, if it has one. An upright profile, a velocity across a horizontal line
     such as u along x = 0.5, has its positions up the page."""
-    frame = pd.DataFrame({position: solution[0], velocity: solution[1], "curve": label})
-    frames, curves = [frame], [label]
+    compare_profiles(velocity, position, {label: solution}, reference, source, where, upright)
+
+
+def compare_profiles(velocity: str, position: str, solutions: dict[str, tuple],
+                     reference: tuple | None, source: str | None, where: str, upright: bool,
+                     look: dict[str, tuple[str, list[int]]] | None = None) -> None:
+    """Several solutions' profiles by their labels, each in its look, a colour and dashes, as
+    profile draws one."""
+    look = look or styles(solutions)
+    lines = pd.concat([pd.DataFrame({position: positions, velocity: values, "curve": label})
+                       for label, (positions, values) in solutions.items()])
+    frames, looks, cited = [lines], {label: look[label] for label in solutions}, None
     if reference is not None:
-        cited = source[:source.index(")") + 1]       # its authors and year
+        cited = authors(source)
         frames.append(pd.DataFrame({position: reference[0], velocity: reference[1],
                                     "curve": cited}))
-        curves.append(cited)
-    colour = alt.Color("curve:N", title=None, sort=curves, legend=alt.Legend(orient="bottom"),
-                       scale=alt.Scale(domain=curves, range=[TEAL, ORANGE][:len(curves)]))
+        looks[cited] = (ORANGE, [1, 0])
+    colour, dash, shape = encodings(looks, {cited})
     tooltip = [alt.Tooltip(f"{position}:Q", format=".4g"), alt.Tooltip(f"{velocity}:Q", format=".4g")]
     across, along = alt.X(f"{velocity}:Q", title=velocity), alt.Y(f"{position}:Q", title=position)
     x, y = (across, along) if upright else (alt.X(f"{position}:Q", title=position),
                                             alt.Y(f"{velocity}:Q", title=velocity))
     # The line joins the points in order along the profile
-    chart = alt.Chart(frame).mark_line().encode(x=x, y=y, color=colour, order=f"{position}:Q")
-    summary = f"{velocity} along {where}: {label}, a line through {len(solution[0])} points"
+    chart = visible(alt.Chart(lines).mark_line().encode(
+        x=x, y=y, color=colour, strokeDash=dash, order=f"{position}:Q",
+        tooltip=["curve", *tooltip]))
+    summary = f"{velocity} along {where}: " + ", ".join(
+        f"{label}, a line through {len(values)} points"
+        for label, (_, values) in solutions.items())
     if reference is not None:
-        chart += alt.Chart(frames[1]).mark_point(filled=True, size=50, opacity=1).encode(
-            x=x, y=y, color=colour, tooltip=tooltip)
+        chart += visible(alt.Chart(frames[1]).mark_point(
+            filled=True, size=50, opacity=1).encode(x=x, y=y, color=colour, shape=shape,
+                                                    tooltip=tooltip))
         summary += f", and the {len(reference[0])} points of {source}"
     table = pd.concat(frames).rename(columns={"curve": "Curve"})
-    described(chart.properties(title=f"{velocity} along {where}"), f"{summary}.", table)
+    described(movable(chart, "curve").properties(title=f"{velocity} along {where}",
+                                                   height=TALL), f"{summary}.", table)
 
 
 def blocks(edges: np.ndarray, most: int) -> np.ndarray:

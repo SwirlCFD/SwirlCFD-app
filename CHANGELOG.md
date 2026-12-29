@@ -13,6 +13,10 @@ release notes.
 
 ### Added
 
+- Models and grids side by side on one chart in the validation gallery: the turbulent
+  channel's, the free shear flows' and the tall cavity's models, and the turbulent step's and
+  the capillary wave's grids. Its profiles can be moved and zoomed, and a click on a name in a
+  legend hides its curve.
 - Marks on the equations and symbols of the **Model equations** page that the last choice in
   the sidebar brought or changed, with a line that counts them and those gone.
 - The numbers of a setup on the **Model equations** page: Re, Ra, Pr and the cells, where the
