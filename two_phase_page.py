@@ -20,7 +20,7 @@ import validation as va
 from charts import (GREY, ORANGE, PAPER, TEAL, VIOLET, compare, described, movable, played,
                     provenance, styles, visible)
 
-REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
 DROP_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/static_drop"
 WAVE_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/capillary_wave"
 BUBBLE_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/rising_bubble"

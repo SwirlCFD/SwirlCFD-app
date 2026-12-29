@@ -17,7 +17,7 @@ import validation as va
 from charts import (GREY, ORANGE, TALL, authors, compare, compare_profiles, described, encodings,
                     movable, provenance, styles, visible)
 
-REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
 EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_channel"
 STEP_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_backward_step"
 TMR = "https://turbmodels.larc.nasa.gov/backstep_val.html"

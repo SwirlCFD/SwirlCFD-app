@@ -1,11 +1,19 @@
 # SwirlCFD-app
 
-[![CI](https://github.com/Yuvraj2710/SwirlCFD-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvraj2710/SwirlCFD-app/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/Yuvraj2710/SwirlCFD-app/graph/badge.svg)](https://codecov.io/gh/Yuvraj2710/SwirlCFD-app)
+[![CI](https://github.com/SwirlCFD/SwirlCFD-app/actions/workflows/ci.yml/badge.svg)](https://github.com/SwirlCFD/SwirlCFD-app/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/SwirlCFD/SwirlCFD-app/graph/badge.svg)](https://codecov.io/gh/SwirlCFD/SwirlCFD-app)
 
 The app of [SwirlCFD][package], the Julia framework for 2D incompressible
-flow. It runs in the browser at **https://yuvraj2710.github.io/SwirlCFD-app/**;
+flow. It runs in the browser at **https://swirlcfd.github.io/SwirlCFD-app/**;
 the first visit takes a while, as the browser loads Python.
+
+This repository is one of the three parts of the [SwirlCFD project](https://github.com/SwirlCFD):
+
+| | |
+|---|---|
+| [SwirlCFD](https://github.com/SwirlCFD/SwirlCFD) | the solver, a Julia package, with its [documentation](https://swirlcfd.github.io/SwirlCFD/dev/) |
+| **SwirlCFD-app** | the app: the equations and the Julia script of a flow you pick, and a gallery of results, [in the browser](https://swirlcfd.github.io/SwirlCFD-app/) |
+| [SwirlCFD-Verification](https://github.com/SwirlCFD/SwirlCFD-Verification) | the evidence: orders of accuracy, and 23 flows against theory, experiments and other codes |
 
 The **Getting started** page explains what the package solves and how to install and run
 it. The **Model equations** page sets out the equations the package solves for a flow
@@ -80,7 +88,7 @@ coarsest. The site leaves it out.
 ## Running it locally
 
 ```sh
-git clone https://github.com/Yuvraj2710/SwirlCFD-app.git
+git clone https://github.com/SwirlCFD/SwirlCFD-app.git
 cd SwirlCFD-app
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
@@ -176,7 +184,7 @@ julia --project=julia julia/dump_api.jl check    # fails if it is not current
 The solver does not run in the browser, so the results of the package's benchmarks are
 worked out beforehand, by the scripts in `julia/results/`, and committed in `data/` with
 the reference tables they are compared with. The benchmarks' helpers and reference tables come
-from [SwirlCFD-Verification](https://github.com/Yuvraj2710/SwirlCFD-Verification), cloned into
+from [SwirlCFD-Verification](https://github.com/SwirlCFD/SwirlCFD-Verification), cloned into
 `.verification/` at a fixed commit the first time a script runs. `data/manifest.toml` records which script
 wrote each, the SHA-256 of the script and of `common.jl`, which all share, and the
 package's version. The scripts in
@@ -231,4 +239,4 @@ workflow tags the commit and publishes the version's section as a GitHub release
 
 GPL-3.0-or-later; see [LICENSE](LICENSE).
 
-[package]: https://github.com/Yuvraj2710/SwirlCFD
+[package]: https://github.com/SwirlCFD/SwirlCFD

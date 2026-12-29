@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlencode
 
-REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD-app"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD-app"
 NEW_ISSUE = f"{REPOSITORY}/issues/new"
 #: GitHub's page to choose the kind of a new issue, from the repository's templates.
 CHOOSE_ISSUE = f"{NEW_ISSUE}/choose"

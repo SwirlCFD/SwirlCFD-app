@@ -261,7 +261,7 @@ MANIFEST = """[[deps.SwirlCFD]]
 deps = ["FFTW", "LinearAlgebra"]
 git-tree-sha1 = "{tree}"
 repo-rev = "master"
-repo-url = "https://github.com/Yuvraj2710/SwirlCFD"
+repo-url = "https://github.com/SwirlCFD/SwirlCFD"
 uuid = "{uuid}"
 version = "0.6.0"
 """
@@ -304,7 +304,7 @@ def test_the_master_s_trees_are_those_github_gives_the_newest_first(monkeypatch)
                                   for tree in ("c", "b", "a")]).encode())
     monkeypatch.setattr(live_run.urllib.request, "urlopen", urlopen)
     assert live_run.master_trees() == ["c", "b", "a"]
-    assert asked == ["https://api.github.com/repos/Yuvraj2710/SwirlCFD/commits"
+    assert asked == ["https://api.github.com/repos/SwirlCFD/SwirlCFD/commits"
                      "?sha=master&per_page=100"]
 
 

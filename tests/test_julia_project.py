@@ -19,7 +19,7 @@ from test_model_equations import distinct_symbols
 PROJECT = tomllib.loads((APP / "julia" / "Project.toml").read_text())
 #: The package's UUID, from its own Project.toml.
 UUID = "dd2251d0-93a7-489a-a68a-c691db4cf20f"
-PACKAGE = "https://github.com/Yuvraj2710/SwirlCFD"
+PACKAGE = "https://github.com/SwirlCFD/SwirlCFD"
 
 
 def test_the_project_takes_the_package_at_its_master_branch():

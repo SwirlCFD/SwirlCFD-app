@@ -8,7 +8,7 @@ import streamlit as st
 
 import api
 
-REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
 
 
 def entry(found: dict) -> None:

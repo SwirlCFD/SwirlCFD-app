@@ -12,7 +12,7 @@ const VERIFICATION = "dafb9bf3a5793aad3a3a2df3988512c096a81f9b"
 const EXAMPLES = joinpath(APP, ".verification", VERIFICATION, "validation")
 if !isdir(EXAMPLES)
     clone = mktempdir()
-    run(`git clone --quiet https://github.com/Yuvraj2710/SwirlCFD-Verification $clone`)
+    run(`git clone --quiet https://github.com/SwirlCFD/SwirlCFD-Verification $clone`)
     run(`git -C $clone checkout --quiet $VERIFICATION`)
     mkpath(joinpath(APP, ".verification"))
     mv(clone, dirname(EXAMPLES); force = true)

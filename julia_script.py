@@ -553,11 +553,11 @@ VERIFICATION = "dafb9bf3a5793aad3a3a2df3988512c096a81f9b"
 def _case_helpers(case: str) -> list[str]:
     """The lines that load a case's helpers from SwirlCFD-Verification."""
     return [
-        "# The case's helpers, from https://github.com/Yuvraj2710/SwirlCFD-Verification",
+        "# The case's helpers, from https://github.com/SwirlCFD/SwirlCFD-Verification",
         "using Downloads",
         f'case, commit = "{case}",',
         f'               "{VERIFICATION}"',
-        'url = "https://raw.githubusercontent.com/Yuvraj2710/SwirlCFD-Verification/$commit/validation"',
+        'url = "https://raw.githubusercontent.com/SwirlCFD/SwirlCFD-Verification/$commit/validation"',
         "folder = mktempdir()",
         "mkpath(joinpath(folder, case))",
         'for file in ("common.jl", "dgsem.jl", "$case/helpers.jl")',
