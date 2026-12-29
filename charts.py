@@ -30,6 +30,8 @@ PAPER, INK = "#f4f1ea", "#1b2a2e"
 #: averaged over blocks of them; the most arrows it draws along its longer side, and how
 #: long that side is, in pixels.
 MAP_BLOCKS, MAP_ARROWS, MAP_SIZE = 64, 16, 320
+#: How long a flow that plays stays on each of its snapshots, in seconds.
+TICK = 0.4
 
 
 def authors(source: str) -> str:
@@ -96,6 +98,44 @@ def described(chart, summary: str, table: pd.DataFrame, width: int | str | None 
     st.caption(summary)
     with st.expander("Show the data", icon=":material/table:"):
         st.dataframe(table, hide_index=True, width="stretch")
+
+
+def tick(slider: str, stay: str, times: list[float]) -> None:
+    """Moves a slider to the next of its times, the first after the last, unless the snapshot
+    on show is to stay for this once."""
+    if not st.session_state.pop(stay, False):
+        now = times.index(st.session_state[slider])
+        st.session_state[slider] = times[(now + 1) % len(times)]
+
+
+def played(key: str, label: str, times: list[float], draw) -> None:
+    """A flow's snapshots at these times, with a slider that picks one and a switch that plays
+    them round and round. draw(k) draws the snapshot k, and alone runs again at each tick."""
+    slider, playing, stay = f"time_{key}", f"play_{key}", f"stay_{key}"
+
+    def hold():
+        # A snapshot just picked, or on show as the switch is turned, stays for one tick
+        st.session_state[stay] = True
+
+    @st.fragment
+    def player():
+        on = st.toggle("Play", key=playing)
+        hold()
+
+        @st.fragment(run_every=TICK if on else None)
+        def snapshot():
+            if on:
+                tick(slider, stay, times)
+            draw(times.index(st.select_slider(label, times, key=slider, on_change=hold)))
+
+        snapshot()
+        # Only a run of the whole page stops the browser's clock
+        if st.session_state.get(f"was_{playing}", False) != on:
+            st.session_state[f"was_{playing}"] = on
+            if not on:
+                st.rerun()
+
+    player()
 
 
 def provenance(name: str) -> None:

@@ -731,3 +731,49 @@ def test_the_dam_break_s_column_falls_as_martin_and_moyce_s_and_its_front_runs_a
         for row in va.rows(va.read("dam_break_column.csv"), method=method, N=n):
             assert row["H"] == pytest.approx(va.interpolate(
                 [r["t"] for r in found], [r["H"] for r in found], row["t"]), abs=2e-3)
+
+
+@pytest.mark.parametrize("case", [1, 2])
+def test_the_played_bubbles_rise_as_the_benchmark_s_run_does(case):
+    segments = va.read("unsteady_interfaces.csv")
+    frames = sorted(set(row["t"] for row in va.rows(segments, flow=f"bubble {case}")))
+    assert frames == [k / 10 for k in range(31)]
+    history = va.rows(va.read("rising_bubble_history.csv"), case=case, method="volume of fluid", N=64)
+    # Case 2's bubble folds into its skirt after t = 1
+    for t in (frames if case == 1 else frames[:11])[::5]:
+        found = va.rows(segments, flow=f"bubble {case}", t=t)
+        # The area and its centre, of the triangles from a point inside to each segment
+        inside = sum(row["y1"] + row["y2"] for row in found) / (2 * len(found))
+        area = height = 0
+        for row in found:
+            x1, y1, x2, y2 = row["x1"] - 0.5, row["y1"], row["x2"] - 0.5, row["y2"]
+            triangle = abs(x1 * (y2 - inside) - x2 * (y1 - inside)) / 2
+            area += triangle
+            height += triangle * (y1 + y2 + inside) / 3
+        # To the 64 cells across, whose segments do not quite meet
+        assert area == pytest.approx(math.pi / 16, rel=0.02)
+        near = min(history, key=lambda row: abs(row["t"] - t))
+        assert height / area == pytest.approx(near["y"], abs=0.01)
+
+
+def test_the_played_dam_s_front_is_its_run_s():
+    segments = va.read("unsteady_interfaces.csv")
+    frames = sorted(set(row["t"] for row in va.rows(segments, flow="dam break")))
+    assert frames == [k / 10 for k in range(26)]
+    history = va.rows(va.read("dam_break_history.csv"), method="volume of fluid", N=80)
+    for t in frames[::5]:
+        front = max(row[name] for row in va.rows(segments, flow="dam break", t=t)
+                    for name in ("x1", "x2"))
+        near = min(history, key=lambda row: abs(row["t"] - t))
+        assert front == pytest.approx(near["Z"], abs=0.1)
+
+
+def test_the_played_vortices_come_round_from_either_side_in_turn():
+    field = va.read("unsteady_vorticity.csv")
+    assert list(field.header) == ["x", "y", *(f"w{k}" for k in range(12))]
+    assert len(set(zip(field.column("x"), field.column("y")))) == len(field.rows)
+    (row,) = va.rows(field, x=0.4, y=0.2)
+    swing = [row[f"w{k}"] for k in range(12)]
+    assert min(swing) < 0 < max(swing)
+    # Once each way in a cycle
+    assert sum(a * b < 0 for a, b in zip(swing, swing[1:] + swing[:1])) == 2

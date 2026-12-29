@@ -23,6 +23,7 @@ if str(APP) not in sys.path:
     sys.path.insert(0, str(APP))
 
 import api
+import charts
 import julia_script as js
 import live_run
 import model_equations as me
@@ -408,8 +409,8 @@ def test_the_cylinder_page_sets_each_case_beside_featflow_s():
     assert [header.value for header in at.main.header] == [
         "Case 1: steady, Re = 20", "Case 2: vortices shed, Re = 100",
         "Case 3: the inflow rising and falling"]
-    # The vorticity, two quantities of case 2 against time and three of case 3
-    assert len(at.main.get("vega_lite_chart")) == 1 + 2 + 3
+    # The vorticity, two quantities of case 2 against time, its cycle and three of case 3
+    assert len(at.main.get("vega_lite_chart")) == 1 + 2 + 1 + 3
     tables = [frame.value for frame in at.main.dataframe if "FEATFLOW" in frame.value]
     assert [list(table["Quantity"]) for table in tables] == [
         ["C_D", "C_L", "Δp"], ["least C_D", "largest C_D", "least C_L", "largest C_L", "St"],
@@ -440,10 +441,10 @@ def test_the_two_phase_page_shows_the_drop_and_the_wave_from_the_data():
         "Static drop", "Capillary wave", "Rising bubbles", "Rayleigh–Taylor instability",
         "Dam break", "Interface advection"]
     # The drop's and the wave's, three quantities of each bubble, the instability's three, the
-    # dam's two and three maps of the interfaces for each method
-    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3 + 3 + 2 * 2 + 2 * 3
+    # dam's two and three maps of the interfaces for each method, and the two flows that play
+    assert len(at.main.get("vega_lite_chart")) == 2 + 2 * 3 + 3 + 2 * 2 + 2 * 3 + 2
     captions = [caption.value for caption in at.main.caption]
-    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 7
+    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 9
     frames = [frame.value for frame in at.main.dataframe]
     drop, = [frame for frame in frames if "max |u|, end" in frame]
     runs = va.read("static_drop.csv")
@@ -452,6 +453,48 @@ def test_the_two_phase_page_shows_the_drop_and_the_wave_from_the_data():
     wave, = [frame for frame in frames if "Largest difference / a₀" in frame]
     assert list(wave["Largest difference / a₀"]) == [
         f"{e:.4f}" for e in va.read("capillary_wave.csv").column("error")]
+
+
+PLAYED = """
+import streamlit as st
+from charts import played
+played("flow", "t", [0.0, 0.1, 0.2], lambda k: st.text(f"snapshot {k}"))
+"""
+
+
+def test_a_tick_brings_the_next_snapshot_round_and_round(monkeypatch):
+    state = {"time": 0.1, "stay": True}
+    monkeypatch.setattr(charts.st, "session_state", state)
+    shown = []
+    for _ in range(4):
+        charts.tick("time", "stay", [0.0, 0.1, 0.2])
+        shown.append(state["time"])
+    assert shown == [0.1, 0.2, 0.0, 0.1]
+
+
+def test_turning_the_switch_leaves_the_snapshot_on_show():
+    at = AppTest.from_string(PLAYED).run()
+    def snapshot():
+        assert not at.exception
+        return at.text[0].value, at.select_slider(key="time_flow").value
+    assert snapshot() == ("snapshot 0", 0.0)
+    at.select_slider(key="time_flow").set_value(0.1).run()
+    assert snapshot() == ("snapshot 1", 0.1)
+    at.toggle(key="play_flow").set_value(True).run()
+    assert snapshot() == ("snapshot 1", 0.1)
+    at.toggle(key="play_flow").set_value(False).run()
+    assert snapshot() == ("snapshot 1", 0.1)
+
+
+@pytest.mark.parametrize("page, key, last", [("two_phase_page.py", "bubbles", 3.0),
+                                             ("two_phase_page.py", "dam", 2.5),
+                                             ("cylinder_page.py", "shedding", 0.92)])
+def test_the_slider_reaches_a_flow_s_last_snapshot(page, key, last):
+    at = start().switch_page(page).run()
+    slider = at.select_slider(key=f"time_{key}")
+    assert float(slider.options[-1]) == last
+    slider.set_value(last).run()
+    assert not at.exception and at.select_slider(key=f"time_{key}").value == last
 
 
 def test_the_wave_s_chart_follows_its_grid():

@@ -17,8 +17,8 @@ import pandas as pd
 import streamlit as st
 
 import validation as va
-from charts import (GREY, ORANGE, PAPER, TEAL, VIOLET, compare, described, movable, provenance,
-                    styles, visible)
+from charts import (GREY, ORANGE, PAPER, TEAL, VIOLET, compare, described, movable, played,
+                    provenance, styles, visible)
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
@@ -206,6 +206,38 @@ def bubble_chart(case: int, column: str, title: str, points: tuple) -> None:
               "of the benchmark's three groups.", pd.concat([frame, marks]))
 
 
+def interfaces(flows: dict[str, str], key: str, width: float, height: float, size: int,
+               summary: str) -> None:
+    """The interfaces of flows, each named by its title, side by side and played in time, in
+    boxes of this width and height, size pixels wide."""
+    table = va.read("unsteady_interfaces.csv")
+    found = {title: va.rows(table, flow=flow) for flow, title in flows.items()}
+    times = sorted({row["t"] for rows in found.values() for row in rows})
+    frame = pd.DataFrame([{"Flow": title, "t": row["t"], "x": row["x1"], "y": row["y1"],
+                           "x2": row["x2"], "y2": row["y2"]}
+                          for title, rows in found.items() for row in rows])
+
+    def draw(k: int) -> None:
+        chart = alt.Chart(frame[frame["t"] == times[k]]).mark_rule(
+            clip=True, strokeWidth=2, color=TEAL).encode(
+            x=alt.X("x:Q", title="x", scale=alt.Scale(domain=[0, width], nice=False),
+                    axis=alt.Axis(tickCount=5)), x2="x2:Q",
+            y=alt.Y("y:Q", title="y", scale=alt.Scale(domain=[0, height], nice=False),
+                    axis=alt.Axis(tickCount=5)), y2="y2:Q",
+            tooltip=[alt.Tooltip("x:Q", format=".3f"), alt.Tooltip("y:Q", format=".3f")])
+        if len(flows) > 1:
+            chart = chart.encode(column=alt.Column("Flow:N", title=None, sort=list(found)))
+        else:
+            chart = chart.properties(autosize=alt.AutoSizeParams(type="pad"))
+        st.altair_chart(chart.properties(width=size, height=round(size * height / width),
+                                         description=summary),
+                        width="content", key=f"chart_{key}")
+
+    played(key, "t", times, draw)
+    st.caption(summary)
+    provenance("unsteady_interfaces.csv")
+
+
 def bubble_table(case: int) -> None:
     """The benchmark's quantities of the bubble of case: the groups', and each run's."""
     def shown(row, name, decimals=4):
@@ -244,6 +276,10 @@ def rising_bubbles() -> None:
         f"points are the values that its three groups, TP2D, FreeLIFE and MooNMD, [publish]"
         f"({FEATFLOW}) for their finest meshes. Their time series state no licence, so the "
         "page does not reproduce them.")
+    interfaces({"bubble 1": "Case 1", "bubble 2": "Case 2"}, "bubbles", 1, 2, 150,
+               "The interfaces of the two bubbles from t = 0 to 3, 0.1 apart, with a volume "
+               "fraction on 64 × 128 cells: case 1's settles into an ellipse, and case 2's "
+               "spreads into a skirt.")
     for tab, case in zip(st.tabs(["Case 1: density ratio 10", "Case 2: density ratio 1000"]),
                          (1, 2)):
         with tab:
@@ -555,6 +591,10 @@ def dam_break() -> None:
     st.markdown(
         "$Z$ is how far the water has spread along the floor, from its left wall, in units of "
         "$a$, and $H$ the height of what is left of the column at that wall, over its first.")
+    interfaces({"dam break": "Dam break"}, "dam", 5, 2.5, 320,
+               "The water's surface from t = 0 to 2.5, 0.1 apart, with a volume fraction on "
+               "160 × 80 cells: the column collapses, and its front runs along the floor to the "
+               "right.")
     for tab, method in zip(st.tabs(["Volume of fluid", "Conservative level set"]),
                            ("volume of fluid", "level set")):
         with tab:

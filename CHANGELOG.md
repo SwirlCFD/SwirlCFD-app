@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- Flows that play in the validation gallery, with a slider for the time: the two rising bubbles
+  and the dam break's water on the **Two-phase flows** page, and a cycle of the vortices behind
+  the cylinder on the **Cylinder in a channel** page.
 - A drawing of the cavity on the **Model equations** page, with its walls, inflows, outflows and
   body, and a button at each side that opens the conditions on it, in place of the menus of the
   sidebar.
