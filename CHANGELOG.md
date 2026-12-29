@@ -162,7 +162,7 @@ release notes.
   it, at a fixed commit, rather than from the package.
 - The pages' links go along the top of the window, the validation gallery's in a menu, so that
   the sidebar holds a setup alone; the links to report a bug or open an issue are a line at the
-  foot of each page.
+  foot of each page, and of the sidebar on the **Model equations** page.
 - Where a setup leaves an option one choice, the sidebar of the **Model equations** page says it
   in a line, rather than in a menu that cannot be opened.
 - A **Setup** menu at the top of the **Model equations** page holds what was spread over the

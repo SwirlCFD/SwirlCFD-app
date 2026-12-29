@@ -19,6 +19,6 @@ labels: bug
 
 ---
 
-_The **Report a bug** button at the bottom of the app's sidebar opens this report filled in with the page and the app commit. Reporting here instead, please add them:_
+_The **Report a bug** link at the foot of the app's pages, or of the sidebar on the Model equations page, opens this report filled in with the page and the app commit. Reporting here instead, please add them:_
 
 - Page:
