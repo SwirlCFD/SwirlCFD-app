@@ -54,19 +54,10 @@ SITE = "https://swirlcfd.github.io/SwirlCFD-equations/"
 DESCRIPTION = ("The models of SwirlCFD, a Julia framework for 2D incompressible "
                "flow: their equations, verification and validation. Runs in the browser.")
 
-#: The icon of the browser tab, there before Python loads: a cavity with the vortex
-#: its lid drives, in the theme's primary colour.
+#: The icon of the browser tab, there before Python loads: the app's own.
 FAVICON = "favicon.svg"
-FAVICON_SVG = """\
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <path d="M4 4v24h24V4" fill="none" stroke="{colour}" stroke-width="2"
-        stroke-linejoin="round"/>
-  <path d="M3 3h26" stroke="{colour}" stroke-width="3" stroke-linecap="round"/>
-  <path d="M22.5 12.5A8 8 0 1 1 16 9" fill="none" stroke="{colour}" stroke-width="2"
-        stroke-linecap="round"/>
-  <path d="M15 6l4 3-4 3z" fill="{colour}"/>
-</svg>
-"""
+#: The images the app shows, next to its scripts.
+IMAGES = ("icon.svg", "logo.svg")
 
 #: Streamlit's colours, where the theme leaves them out.
 STREAMLIT_COLOURS = {
@@ -159,11 +150,12 @@ PAGE = """\
 
 
 def sources() -> dict[str, Path]:
-    """The files the app runs from, by where the page mounts them: its scripts, and in data/
-    the precomputed results with their manifest and the package's API."""
+    """The files the app runs from, by where the page mounts them: its scripts and images, and
+    in data/ the precomputed results with their manifest and the package's API."""
     scripts = {path.name: path for path in sorted(APP.glob("*.py"))
                if path.name != Path(__file__).name and path.name not in LOCAL_ONLY}
-    return scripts | {f"data/{path.name}": path for path in sorted((APP / "data").iterdir())
+    images = {name: APP / name for name in IMAGES}
+    return scripts | images | {f"data/{path.name}": path for path in sorted((APP / "data").iterdir())
                       if path.suffix in (".csv", ".toml", ".json")}
 
 
@@ -282,7 +274,7 @@ def build(output: Path) -> dict[str, Path]:
     info.write_text(f'"""Written by build_site.py."""\n\nCOMMIT = {build_commit()!r}\n')
     files = files | {BUILD_INFO: info}
     html = page(files)
-    (output / FAVICON).write_text(FAVICON_SVG.format(colour=theme_colours()["light"]["primaryColor"]))
+    shutil.copyfile(APP / "icon.svg", output / FAVICON)
     for name in ["index", *pages()]:
         (output / f"{name}.html").write_text(html)
     return files
