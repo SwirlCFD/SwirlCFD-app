@@ -52,15 +52,24 @@ def test_getting_started_shows_the_equations_and_how_to_run_them():
                for code in julia)
 
 
-def test_the_sidebar_reports_a_bug_on_the_page_on_show():
-    at = start()
-    buttons = {button.proto.label: button.proto.url
-               for button in at.sidebar.get("link_button")}
-    assert set(buttons) == {"Report a bug", "Open an issue"}
-    body = parse_qs(urlsplit(buttons["Report a bug"]).query)["body"][0]
-    assert "- Page: Getting started" in body
-    assert buttons["Open an issue"].endswith("/issues/new/choose")
+def foot_links(at):
+    """The links in the line at the foot of the page."""
+    return dict(re.findall(r"\[([^]]+)\]\(([^)]+)\)", at.main.caption[-1].value))
 
+
+def test_the_foot_of_a_page_reports_a_bug_on_it():
+    at = start()
+    links = foot_links(at)
+    assert list(links) == ["Report a bug", "Open an issue", "SwirlCFD", "App source"]
+    assert "- Page: Getting started" in report_lines(at)
+    assert links["Open an issue"].endswith("/issues/new/choose")
+
+
+def test_the_pages_leave_the_sidebar_to_the_setup():
+    at = start()
+    assert not len(at.sidebar)
+    source = (APP / "streamlit_app.py").read_text()
+    assert 'position="top"' in source
 
 
 def test_getting_started_links_to_the_model_equations_page():
@@ -636,8 +645,7 @@ def options_shown(at):
 
 
 def report_lines(at):
-    button = at.sidebar.get("link_button")[0]
-    return parse_qs(urlsplit(button.proto.url).query)["body"][0].splitlines()
+    return parse_qs(urlsplit(foot_links(at)["Report a bug"]).query)["body"][0].splitlines()
 
 
 def test_the_default_setup_renders_its_equations():
