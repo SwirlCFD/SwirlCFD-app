@@ -134,6 +134,8 @@ release notes.
 
 ### Changed
 
+- Where a setup leaves an option one choice, the sidebar of the **Model equations** page says it
+  in a line, rather than in a menu that cannot be opened.
 - A **Setup** menu at the top of the **Model equations** page holds what was spread over the
   sidebar and the page: the setup's link, saving it, opening a file, and the way back to the
   defaults.
