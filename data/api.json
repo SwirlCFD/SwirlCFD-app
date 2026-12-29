@@ -173,13 +173,13 @@
       "fields": [
         {
           "name": "γ",
-          "type": "Float64",
+          "type": "T<:AbstractFloat",
           "note": ""
         }
       ],
       "methods": [
         {
-          "signature": "Blend(γ)",
+          "signature": "Blend(γ::Real)",
           "keywords": [],
           "doc": ""
         }
@@ -995,17 +995,17 @@
       "fields": [
         {
           "name": "U",
-          "type": "Matrix{Float64}",
+          "type": "M<:(AbstractMatrix)",
           "note": ""
         },
         {
           "name": "V",
-          "type": "Matrix{Float64}",
+          "type": "M<:(AbstractMatrix)",
           "note": ""
         },
         {
           "name": "P",
-          "type": "Matrix{Float64}",
+          "type": "M<:(AbstractMatrix)",
           "note": ""
         },
         {
@@ -1031,7 +1031,7 @@
       ],
       "methods": [
         {
-          "signature": "Fields(U::Matrix{Float64}, V::Matrix{Float64}, P::Matrix{Float64}, C::S, grid::G, T::T, B::B)",
+          "signature": "Fields(U::M, V::M, P::M, C::S, grid::G, T::T, B::B)",
           "keywords": [],
           "doc": ""
         },
@@ -1134,22 +1134,22 @@
         },
         {
           "name": "Lx",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
           "name": "Ly",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
           "name": "dx",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": "the cells' width along a uniform x, NaN along a stretched one"
         },
         {
           "name": "dy",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
@@ -1180,11 +1180,6 @@
           "doc": ""
         },
         {
-          "signature": "Grid(Nx::Int64, Ny::Int64, Lx::Float64, Ly::Float64, dx::Float64, dy::Float64, ends::E, xaxis::X, yaxis::Y, solids::S)",
-          "keywords": [],
-          "doc": ""
-        },
-        {
           "signature": "Grid(Nx::Int64, Ny::Int64, Lx::Real, Ly::Real, ends; x, y, solids)",
           "keywords": [
             "solids",
@@ -1205,6 +1200,11 @@
           "keywords": [
             "..."
           ],
+          "doc": ""
+        },
+        {
+          "signature": "Grid(Nx::Int64, Ny::Int64, Lx::T, Ly::T, dx::T, dy::T, ends::E, xaxis::X, yaxis::Y, solids::S)",
+          "keywords": [],
           "doc": ""
         },
         {
@@ -2103,7 +2103,7 @@
       "fields": [
         {
           "name": "grid",
-          "type": "Grid{@NamedTuple{west::SwirlCFD.Closed, east::SwirlCFD.Closed, south::SwirlCFD.Closed, north::SwirlCFD.Closed}, SwirlCFD.UniformAxis, SwirlCFD.UniformAxis}",
+          "type": "Grid{@NamedTuple{west::SwirlCFD.Closed, east::SwirlCFD.Closed, south::SwirlCFD.Closed, north::SwirlCFD.Closed}, SwirlCFD.UniformAxis{Float64}, SwirlCFD.UniformAxis{Float64}, SwirlCFD.NoSolids, Float64}",
           "note": ""
         },
         {
@@ -2119,7 +2119,7 @@
           "doc": ""
         },
         {
-          "signature": "MAC4(grid::Grid{@NamedTuple{west::SwirlCFD.Closed, east::SwirlCFD.Closed, south::SwirlCFD.Closed, north::SwirlCFD.Closed}, SwirlCFD.UniformAxis, SwirlCFD.UniformAxis}, ops::O)",
+          "signature": "MAC4(grid::Grid{@NamedTuple{west::SwirlCFD.Closed, east::SwirlCFD.Closed, south::SwirlCFD.Closed, north::SwirlCFD.Closed}, SwirlCFD.UniformAxis{Float64}, SwirlCFD.UniformAxis{Float64}, SwirlCFD.NoSolids, Float64}, ops::O)",
           "keywords": [],
           "doc": ""
         }
@@ -2381,6 +2381,40 @@
         {
           "signature": "NoSlip(wall_velocity::F)",
           "keywords": [],
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "OnDevice",
+      "kind": "type",
+      "doc": "    OnDevice(d, backend; precision = nothing)\n\nThe discretization `d`, a [`MAC2`](@ref) in 2D, run on a GPU: `backend` is a KernelAbstractions.jl\nbackend, such as `CUDABackend()` from CUDA.jl or `MetalBackend()` from Metal.jl. Use it as any other\ndiscretization once KernelAbstractions is loaded, which the GPU's package does.\n\n- `precision`: the type of the numbers, `Float64` or `Float32`; by default Float64 where the device\n  has it, and Float32 otherwise, as on Apple's GPUs. In Float32 a steady run's residual stops falling\n  near 10⁻⁷ U/dt, U being the velocity scale: give `simulate` a `tol` above that, or a `tend`.\n\nIt takes every boundary condition, convection scheme, spacing and time scheme of `MAC2`, for a fluid of\nconstant viscosity and density without scalars, solid blocks or immersed bodies. The state's arrays\nlive on the device; [`on_host`](@ref) copies them back.\n\n# Examples\n\n```julia\nusing SwirlCFD, Metal\ns = simulate(LidDrivenCavity(Re = 1000.0), OnDevice(MAC2(512), MetalBackend()), RK3CN(); tol = 1e-3)\non_host(s.state).U\n```",
+      "supertype": "Discretization",
+      "fields": [
+        {
+          "name": "d",
+          "type": "D<:MAC2",
+          "note": ""
+        },
+        {
+          "name": "backend",
+          "type": "B",
+          "note": ""
+        }
+      ],
+      "methods": [
+        {
+          "signature": "OnDevice(d::Discretization, backend; kw...)",
+          "keywords": [
+            "kw..."
+          ],
+          "doc": ""
+        },
+        {
+          "signature": "OnDevice(d::MAC2, backend; precision)",
+          "keywords": [
+            "precision"
+          ],
           "doc": ""
         }
       ]
@@ -3996,6 +4030,28 @@
       ]
     },
     {
+      "name": "leading_modes",
+      "kind": "function",
+      "doc": "    leading_modes(pb, d, state; nev = 2, ts = RK3CN(), dt = nothing, interval = nothing,\n                  krylov = 150, tol = 1e-6, verbose = false)\n\nThe least stable modes of the flow linearized about the steady `state` of the problem `pb` on the\ndiscretization `d`: small disturbances that grow or decay as e^{λt}, Re λ their growth rate and Im λ\ntheir angular frequency. The flow is linearly stable if every Re λ is negative; where the largest\ncrosses zero with Im λ ≠ 0, a Hopf bifurcation sets off an oscillation.\n\n- `state`: the steady state, from [`steady_state`](@ref);\n- `nev`: how many modes, a complex pair counting as one and given by its λ with Im λ ≥ 0;\n- `ts`: the time scheme, `RK3CN()` or `RK3()`, and `dt` its step, its default one if not given: the\n  λ are those of the discrete flow, with the scheme's error in time;\n- `interval`: the time over which the flow is followed for each vector of the Krylov space, by\n  default half the domain's shortest side L over the velocity scale, or L²/(50ν) if that is shorter,\n  so that no mode sought decays to rounding. A longer one takes fewer vectors and more steps;\n- `krylov`: the most vectors, each as large as the state;\n- `tol`: the largest residual of a λ, in its own units;\n- `verbose`: print the eigenvalues as they converge.\n\nTakes the problems that `steady_state` takes. A steady state that is not converged spoils the\nresult: solve for it to a `tol` well below the λ sought.\n\nReturns a `NamedTuple` of the eigenvalues `values`, by decreasing growth rate, their `residuals`, the\n`modes`, a `NamedTuple` each of the complex arrays `velocity`, `scalars` and `pressure` laid out as the\nstate's, and the time scheme's `steps`.\n\n# Examples\n\n```julia\npb, d = LidDrivenCavity(Re = 1000.0), MAC2(64)\ns = steady_state(pb, d)\nleading_modes(pb, d, s.state).values\n```",
+      "supertype": "",
+      "fields": [],
+      "methods": [
+        {
+          "signature": "leading_modes(pb::Problem, d::Discretization, state; nev, ts, dt, interval, krylov, tol, verbose)",
+          "keywords": [
+            "dt",
+            "interval",
+            "krylov",
+            "nev",
+            "tol",
+            "ts",
+            "verbose"
+          ],
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "manufactured_buoyancy",
       "kind": "function",
       "doc": "    manufactured_buoyancy(pb; buoyancy = Buoyancy(expansion = 2.0, gravity = (0.6, -0.8),\n                                                  reference = 0.3), kw...)\n\nA manufactured solution of the flow coupled with a scalar: `pb`, which has an exact solution,\ncarrying the scalar `c` of `manufactured_scalar(pb; kw...)`, which pushes the flow with `buoyancy`,\nand with the body force that keeps both exact.",
@@ -4180,6 +4236,20 @@
       ]
     },
     {
+      "name": "on_host",
+      "kind": "function",
+      "doc": "    on_host(state)\n\nThe state of a run on a device ([`OnDevice`](@ref)) with its arrays copied to the CPU, in Float64.",
+      "supertype": "",
+      "fields": [],
+      "methods": [
+        {
+          "signature": "on_host(st::Fields)",
+          "keywords": [],
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "simulate",
       "kind": "function",
       "doc": "    simulate(pb, d, ts = AB2(); tol = 1e-7, maxit = 400_000, dt = nothing, tend = nothing,\n             verbose = false, callback = nothing)\n\nRun the problem `pb` with the discretization `d` and the time scheme `ts`, to a steady state or,\nwith `tend`, as a transient that ends exactly at that time.\n\n- `tol`: a steady run stops when max|Δu|/dt, and the same for every scalar, is at most `tol`,\n  though not before the problem's `ramp_time`;\n- `maxit`: the most steps a steady run takes;\n- `dt`: the time step, by default the time scheme's own for this problem and discretization. With\n  `tend` it is reduced, if need be, to a whole number of steps;\n- `verbose`: print the residual every 1000 steps;\n- `callback`: called as `callback(state, t, it)` after every step, to record what the flow does on\n  the way. It must leave the state as it is.\n\nReturns a `NamedTuple` of the centreline profiles (`yu`, `u_cl`, `xv`, `v_cl`), the number of steps\n`iters`, the last `residual`, `dt`, the final time `t`, the largest divergence `divmax`, the\n`discretization` and the `state`.\n\n# Examples\n\n```julia\ns = simulate(LidDrivenCavity(Re = 1000.0), MAC2(128; scheme = VanLeer()), RK3CN(); tol = 1e-5)\ns.u_cl                # u along the vertical centreline, at the heights s.yu\n```",
@@ -4306,6 +4376,26 @@
             "tramp",
             "tscheme",
             "ulid",
+            "verbose"
+          ],
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "steady_state",
+      "kind": "function",
+      "doc": "    steady_state(pb, d; from = nothing, tol = 1e-9, maxit = 100, krylov = 500, verbose = false)\n\nThe steady state of the problem `pb` on the discretization `d`, by a Newton–Krylov method instead of\nsteps in time: the state that `simulate` would settle into, found with far fewer solves, and also\nwhere the flow is unstable and `simulate` would never settle. The boundary data and the forcing are\nthose at the end of the problem's `ramp_time`.\n\n- `from`: a state to start from, on the same grid, such as the steady state at a nearby Reynolds\n  number; by default the problem's initial state;\n- `tol`: the residual to reach, max|Δu|/dt and the same for every scalar over one step of `RK3CN`'s\n  default length, as `simulate` measures it;\n- `maxit`: the most Newton iterations;\n- `krylov`: the most vectors each iteration's linear solver (GMRES) keeps, each as large as the state.\n  It takes more of them the higher the Reynolds number and the finer the grid, and where it runs out\n  Newton's method converges slowly or not at all, of which a warning tells;\n- `verbose`: print the residual at every iteration.\n\nTakes a fluid of constant viscosity and density, with any scalars that are not phase fields or volume\nfractions, and no solid blocks. It runs on the CPU, not on a GPU ([`OnDevice`](@ref)). Where a problem\nhas several steady states, the one it finds depends on `from`.\n\nReturns a `NamedTuple` as `simulate` does: the centreline profiles (`yu`, `u_cl`, `xv`, `v_cl`), the\nnumber of iterations `iters`, the `steps` they took (each one convection term, viscous solve and\nprojection, a third of one of `RK3CN`'s), the last `residual`, which is above `tol` if it did not\nconverge, `divmax`, the `discretization` and the `state`.\n\n# Examples\n\n```julia\nd = MAC2(128)\na = steady_state(LidDrivenCavity(Re = 1000.0), d)\nb = steady_state(LidDrivenCavity(Re = 2000.0), d; from = a.state)\n```",
+      "supertype": "",
+      "fields": [],
+      "methods": [
+        {
+          "signature": "steady_state(pb::Problem, d::Discretization; from, tol, maxit, krylov, verbose)",
+          "keywords": [
+            "from",
+            "krylov",
+            "maxit",
+            "tol",
             "verbose"
           ],
           "doc": ""
