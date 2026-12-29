@@ -6,7 +6,7 @@ SwirlCFD = "dd2251d0-93a7-489a-a68a-c691db4cf20f"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 
 [sources]
-SwirlCFD = {url = "https://github.com/Yuvraj2710/SwirlCFD", rev = "master"}
+SwirlCFD = {url = "https://github.com/SwirlCFD/SwirlCFD", rev = "master"}
 
 [compat]
 julia = "1.11"

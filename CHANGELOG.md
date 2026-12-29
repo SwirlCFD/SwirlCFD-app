@@ -149,8 +149,12 @@ release notes.
 
 ### Changed
 
+- The app, the package and its verification are now together in the GitHub organization
+  [SwirlCFD](https://github.com/SwirlCFD): the app's repository is SwirlCFD/SwirlCFD-app, and it runs in
+  the browser at https://swirlcfd.github.io/SwirlCFD-app/. Links to the old repository lead to
+  the new one; the old site's address does not.
 - The validation cases and the convergence studies are now in
-  [SwirlCFD-Verification](https://github.com/Yuvraj2710/SwirlCFD-Verification): the pages link
+  [SwirlCFD-Verification](https://github.com/SwirlCFD/SwirlCFD-Verification): the pages link
   there, and the scripts of the results and of the run page's benchmarks take their helpers from
   it, at a fixed commit, rather than from the package.
 - The pages' links go along the top of the window, the validation gallery's in a menu, so that
@@ -170,9 +174,7 @@ release notes.
   the lid and the body, the scalars, the discretization and the grid away, each with a line
   that says what it holds.
 - The package is called SwirlCFD now, not IncompressibleCFD, and the app follows it: its
-  scripts load it with `using SwirlCFD`, its repository is Yuvraj2710/SwirlCFD-app and it runs
-  in the browser at https://yuvraj2710.github.io/SwirlCFD-app/. Setup files saved under the old
-  name still open.
+  scripts load it with `using SwirlCFD`, and setup files saved under the old name still open.
 - The **API reference** shows the package's docstrings, which every exported name now has,
   with their signatures, lists and examples; before, it showed the comments in the source.
 - A slow result keeps the package's version it ran while its script does not change: CI holds
@@ -262,5 +264,5 @@ verification and its validation; where the app runs locally, it runs the setup t
   enough others to hold every line a script may have, run on a coarse grid, and that the dump
   of the package's API (`data/api.json`) is current.
 
-[Unreleased]: https://github.com/Yuvraj2710/SwirlCFD-app/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Yuvraj2710/SwirlCFD-app/releases/tag/v0.1.0
+[Unreleased]: https://github.com/SwirlCFD/SwirlCFD-app/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SwirlCFD/SwirlCFD-app/releases/tag/v0.1.0

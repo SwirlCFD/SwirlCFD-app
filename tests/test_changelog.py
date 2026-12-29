@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
-REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD-app"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD-app"
 TEXT = (APP / "CHANGELOG.md").read_text()
 #: The headings of its sections, (name, date): Unreleased, then each version.
 HEADINGS = re.findall(r"^## \[(.+?)\](?: - (\S+))?$", TEXT, re.M)

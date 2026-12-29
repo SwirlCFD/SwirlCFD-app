@@ -13,7 +13,7 @@ import streamlit as st
 import validation as va
 from charts import GREY, ORANGE, TEAL, described, profile, provenance
 
-REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
 EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/lid_driven_cavity"
 
 #: The deviation from a reference at Re = 100, which no grid brings lower: the
