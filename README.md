@@ -175,7 +175,9 @@ julia --project=julia julia/dump_api.jl check    # fails if it is not current
 
 The solver does not run in the browser, so the results of the package's benchmarks are
 worked out beforehand, by the scripts in `julia/results/`, and committed in `data/` with
-the reference tables they are compared with. `data/manifest.toml` records which script
+the reference tables they are compared with. The benchmarks' helpers and reference tables come
+from [SwirlCFD-Verification](https://github.com/Yuvraj2710/SwirlCFD-Verification), cloned into
+`.verification/` at a fixed commit the first time a script runs. `data/manifest.toml` records which script
 wrote each, the SHA-256 of the script and of `common.jl`, which all share, and the
 package's version. The scripts in
 `julia/results/fast/` take seconds; those in `julia/results/slow/` take longer and are

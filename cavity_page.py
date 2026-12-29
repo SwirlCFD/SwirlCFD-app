@@ -14,7 +14,7 @@ import validation as va
 from charts import GREY, ORANGE, TEAL, described, profile, provenance
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
-EXAMPLE = f"{REPOSITORY}/tree/master/examples/lid_driven_cavity"
+EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/lid_driven_cavity"
 
 #: The deviation from a reference at Re = 100, which no grid brings lower: the
 #: accuracy of Ghia et al.'s table itself, as the package's example finds it.

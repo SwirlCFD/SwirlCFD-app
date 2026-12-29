@@ -1,5 +1,5 @@
-# The order in space against the package's manufactured solutions, as its studies/mms.jl and
-# studies/dgsem_mms.jl find it: the largest velocity and pressure errors (L∞, the pressure's mean
+# The order in space against the package's manufactured solutions, as SwirlCFD-Verification's
+# convergence/mms.jl and dgsem_mms.jl find it: the largest velocity and pressure errors (L∞, the pressure's mean
 # removed) of the steady flow, with RK3CN. The default solution at Re = 100 on MAC2 with central and
 # van Leer convection; the generic one, symmetric about no wall and with a pressure gradient across
 # them, at Re = 10 on MAC4, MAC2 and the DGSEM of degree 2, 3 and 4.

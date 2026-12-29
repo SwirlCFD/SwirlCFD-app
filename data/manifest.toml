@@ -1,549 +1,549 @@
 ["bingham_creeping.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_creeping.jl"
-sources_sha256 = "74918de79115ddbf1110b7a040a4f7d4e02c83f5466bd57cb76233c711210fe0"
+sources_sha256 = "2aeb462b15e6e493acaed7aa132c9a6ee2460e4c1d84fa06abfb9dc6e1ebc1eb"
 
 ["bingham_creeping_field.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_creeping.jl"
-sources_sha256 = "74918de79115ddbf1110b7a040a4f7d4e02c83f5466bd57cb76233c711210fe0"
+sources_sha256 = "2aeb462b15e6e493acaed7aa132c9a6ee2460e4c1d84fa06abfb9dc6e1ebc1eb"
 
 ["bingham_re1000.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_re1000.jl"
-sources_sha256 = "830ee48dd81df1f56f2b320029a49090a8d0f4fa7562b3b8a8d64afeff183407"
+sources_sha256 = "982d9122a7ddcc9126d9921585381949233ea05116f0bdd2bebf250e847d0ac5"
 
 ["bingham_re1000_field.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_re1000.jl"
-sources_sha256 = "830ee48dd81df1f56f2b320029a49090a8d0f4fa7562b3b8a8d64afeff183407"
+sources_sha256 = "982d9122a7ddcc9126d9921585381949233ea05116f0bdd2bebf250e847d0ac5"
 
 ["bingham_re1000_norms.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_re1000.jl"
-sources_sha256 = "830ee48dd81df1f56f2b320029a49090a8d0f4fa7562b3b8a8d64afeff183407"
+sources_sha256 = "982d9122a7ddcc9126d9921585381949233ea05116f0bdd2bebf250e847d0ac5"
 
 ["botella_re1000_u.csv"]
 package_version = "0.9.0"
 script = "slow/cavity_re1000.jl"
-sources_sha256 = "60dd7561acbdaf9d3acbf27cc7eeb61e7aed70fc9c8ee704661b7ada4279a477"
+sources_sha256 = "07c4f06be3209b7478d72c01c1735b2b40ee8718b679b6383ad7da670e04a4c3"
 
 ["botella_re1000_v.csv"]
 package_version = "0.9.0"
 script = "slow/cavity_re1000.jl"
-sources_sha256 = "60dd7561acbdaf9d3acbf27cc7eeb61e7aed70fc9c8ee704661b7ada4279a477"
+sources_sha256 = "07c4f06be3209b7478d72c01c1735b2b40ee8718b679b6383ad7da670e04a4c3"
 
 ["bradbury_plane_jet.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
-sources_sha256 = "569462edcd29cb70a6c1d99fc5c926644c3b082ea320d490d347d687f7009e8f"
+sources_sha256 = "a45cdc6138156b01d2172a7adf386d3b219956924fb14996f9ecc49e1a994741"
 
 ["capillary_wave.csv"]
 package_version = "0.9.0"
 script = "slow/capillary_wave.jl"
-sources_sha256 = "06ba1f888f3ea2f266d87613cf123d41cd1f1b965ffaae4f028a3da2ccfb13f3"
+sources_sha256 = "5b54cf27d1937242452e5ffc041bc49067fd494488521fe4b6944b80ebe2619d"
 
 ["capillary_wave_history.csv"]
 package_version = "0.9.0"
 script = "slow/capillary_wave.jl"
-sources_sha256 = "06ba1f888f3ea2f266d87613cf123d41cd1f1b965ffaae4f028a3da2ccfb13f3"
+sources_sha256 = "5b54cf27d1937242452e5ffc041bc49067fd494488521fe4b6944b80ebe2619d"
 
 ["cavity_re1000_errors.csv"]
 package_version = "0.9.0"
 script = "slow/cavity_re1000.jl"
-sources_sha256 = "60dd7561acbdaf9d3acbf27cc7eeb61e7aed70fc9c8ee704661b7ada4279a477"
+sources_sha256 = "07c4f06be3209b7478d72c01c1735b2b40ee8718b679b6383ad7da670e04a4c3"
 
 ["cavity_re1000_extrema.csv"]
 package_version = "0.9.0"
 script = "slow/cavity_re1000.jl"
-sources_sha256 = "60dd7561acbdaf9d3acbf27cc7eeb61e7aed70fc9c8ee704661b7ada4279a477"
+sources_sha256 = "07c4f06be3209b7478d72c01c1735b2b40ee8718b679b6383ad7da670e04a4c3"
 
 ["cavity_re1000_u.csv"]
 package_version = "0.9.0"
 script = "slow/cavity_re1000.jl"
-sources_sha256 = "60dd7561acbdaf9d3acbf27cc7eeb61e7aed70fc9c8ee704661b7ada4279a477"
+sources_sha256 = "07c4f06be3209b7478d72c01c1735b2b40ee8718b679b6383ad7da670e04a4c3"
 
 ["cavity_re1000_v.csv"]
 package_version = "0.9.0"
 script = "slow/cavity_re1000.jl"
-sources_sha256 = "60dd7561acbdaf9d3acbf27cc7eeb61e7aed70fc9c8ee704661b7ada4279a477"
+sources_sha256 = "07c4f06be3209b7478d72c01c1735b2b40ee8718b679b6383ad7da670e04a4c3"
 
 ["cavity_re100_deviations.csv"]
 package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
-sources_sha256 = "20fb21c9db9286bf897a5406d0af355ebd1dcaf3e9202c33499935adad581932"
+sources_sha256 = "f127d0b0933fbc9e770eaa7ae3b61228f45594bf1e35240ea344df6b7c821520"
 
 ["cavity_re100_u.csv"]
 package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
-sources_sha256 = "20fb21c9db9286bf897a5406d0af355ebd1dcaf3e9202c33499935adad581932"
+sources_sha256 = "f127d0b0933fbc9e770eaa7ae3b61228f45594bf1e35240ea344df6b7c821520"
 
 ["cavity_re100_v.csv"]
 package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
-sources_sha256 = "20fb21c9db9286bf897a5406d0af355ebd1dcaf3e9202c33499935adad581932"
+sources_sha256 = "f127d0b0933fbc9e770eaa7ae3b61228f45594bf1e35240ea344df6b7c821520"
 
 ["cylinder_channel.csv"]
 package_version = "0.9.0"
 script = "slow/cylinder_channel.jl"
-sources_sha256 = "47910cc59bbad152ad0e37be0f608f8e3c0867471f9fc05485ec219afa098788"
+sources_sha256 = "2401ac6d39c37ee1c7f98c38733be112f47f5c642e4b621ef041939be0e2f104"
 
 ["cylinder_channel_references.csv"]
 package_version = "0.9.0"
 script = "slow/cylinder_channel.jl"
-sources_sha256 = "47910cc59bbad152ad0e37be0f608f8e3c0867471f9fc05485ec219afa098788"
+sources_sha256 = "2401ac6d39c37ee1c7f98c38733be112f47f5c642e4b621ef041939be0e2f104"
 
 ["cylinder_channel_series.csv"]
 package_version = "0.9.0"
 script = "slow/cylinder_channel.jl"
-sources_sha256 = "47910cc59bbad152ad0e37be0f608f8e3c0867471f9fc05485ec219afa098788"
+sources_sha256 = "2401ac6d39c37ee1c7f98c38733be112f47f5c642e4b621ef041939be0e2f104"
 
 ["cylinder_channel_vorticity.csv"]
 package_version = "0.9.0"
 script = "slow/cylinder_channel.jl"
-sources_sha256 = "47910cc59bbad152ad0e37be0f608f8e3c0867471f9fc05485ec219afa098788"
+sources_sha256 = "2401ac6d39c37ee1c7f98c38733be112f47f5c642e4b621ef041939be0e2f104"
 
 ["dam_break_column.csv"]
 package_version = "0.9.0"
 script = "slow/dam_break.jl"
-sources_sha256 = "09f6c843d80353054a2f038add8b4a0d6a2199be72e0e124ef03b8bcd3b885a9"
+sources_sha256 = "a7df87fdc9814f0a433a7fc375692b8701893e94d77f96d757bb506b3b06a4db"
 
 ["dam_break_front.csv"]
 package_version = "0.9.0"
 script = "slow/dam_break.jl"
-sources_sha256 = "09f6c843d80353054a2f038add8b4a0d6a2199be72e0e124ef03b8bcd3b885a9"
+sources_sha256 = "a7df87fdc9814f0a433a7fc375692b8701893e94d77f96d757bb506b3b06a4db"
 
 ["dam_break_history.csv"]
 package_version = "0.9.0"
 script = "slow/dam_break.jl"
-sources_sha256 = "09f6c843d80353054a2f038add8b4a0d6a2199be72e0e124ef03b8bcd3b885a9"
+sources_sha256 = "a7df87fdc9814f0a433a7fc375692b8701893e94d77f96d757bb506b3b06a4db"
 
 ["driver_seegmiller_cf.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["driver_seegmiller_profiles.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["erturk_re800_x15.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["erturk_re800_x3.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["erturk_re800_x7.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["exact_solutions.csv"]
 package_version = "0.9.0"
 script = "slow/exact_solutions.jl"
-sources_sha256 = "c23ce815ed7e1b70dcf0e3fb223ddc80728f8f73729aed48090e1b0d0a9c2769"
+sources_sha256 = "ece7f410400126e78a1b4324faa5493369e522ad888bad9f0c9f53d6f87c9d9a"
 
 ["free_shear_flows.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
-sources_sha256 = "569462edcd29cb70a6c1d99fc5c926644c3b082ea320d490d347d687f7009e8f"
+sources_sha256 = "a45cdc6138156b01d2172a7adf386d3b219956924fb14996f9ecc49e1a994741"
 
 ["free_shear_flows_freestream.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
-sources_sha256 = "569462edcd29cb70a6c1d99fc5c926644c3b082ea320d490d347d687f7009e8f"
+sources_sha256 = "a45cdc6138156b01d2172a7adf386d3b219956924fb14996f9ecc49e1a994741"
 
 ["free_shear_flows_profiles.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
-sources_sha256 = "569462edcd29cb70a6c1d99fc5c926644c3b082ea320d490d347d687f7009e8f"
+sources_sha256 = "a45cdc6138156b01d2172a7adf386d3b219956924fb14996f9ecc49e1a994741"
 
 ["free_shear_flows_references.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
-sources_sha256 = "569462edcd29cb70a6c1d99fc5c926644c3b082ea320d490d347d687f7009e8f"
+sources_sha256 = "a45cdc6138156b01d2172a7adf386d3b219956924fb14996f9ecc49e1a994741"
 
 ["ghia_re100_u.csv"]
 package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
-sources_sha256 = "20fb21c9db9286bf897a5406d0af355ebd1dcaf3e9202c33499935adad581932"
+sources_sha256 = "f127d0b0933fbc9e770eaa7ae3b61228f45594bf1e35240ea344df6b7c821520"
 
 ["ghia_re100_v.csv"]
 package_version = "0.9.0"
 script = "fast/cavity_re100.jl"
-sources_sha256 = "20fb21c9db9286bf897a5406d0af355ebd1dcaf3e9202c33499935adad581932"
+sources_sha256 = "f127d0b0933fbc9e770eaa7ae3b61228f45594bf1e35240ea344df6b7c821520"
 
 ["heated_cavity.csv"]
 package_version = "0.9.0"
 script = "slow/heated_cavity.jl"
-sources_sha256 = "4529b3c0f9dffeff2baeea25bac20cbe97c3b7ca74a57763d524988d6743d9ce"
+sources_sha256 = "3fc89c123d30a1a01db75f9e974437ed6ee622cc396760751cc10c769bc2beb7"
 
 ["heated_cavity_dgsem.csv"]
 package_version = "0.9.0"
 script = "slow/heated_cavity_dgsem.jl"
-sources_sha256 = "07b7a94c98b9234216ce7e2f459e8aefbd9120637748eefc0e72a74a941e6fff"
+sources_sha256 = "035a781c7805c93f849f32c62a663d7ae9df04f94e8dd509a043151886c5c090"
 
 ["heated_cavity_references.csv"]
 package_version = "0.9.0"
 script = "slow/heated_cavity.jl"
-sources_sha256 = "4529b3c0f9dffeff2baeea25bac20cbe97c3b7ca74a57763d524988d6743d9ce"
+sources_sha256 = "3fc89c123d30a1a01db75f9e974437ed6ee622cc396760751cc10c769bc2beb7"
 
 ["heated_cavity_temperature.csv"]
 package_version = "0.9.0"
 script = "slow/heated_cavity.jl"
-sources_sha256 = "4529b3c0f9dffeff2baeea25bac20cbe97c3b7ca74a57763d524988d6743d9ce"
+sources_sha256 = "3fc89c123d30a1a01db75f9e974437ed6ee622cc396760751cc10c769bc2beb7"
 
 ["interface_advection.csv"]
 package_version = "0.9.0"
 script = "slow/interface_advection.jl"
-sources_sha256 = "dbcb6249897fb6b70a8b0f4d1b127f767c9583c5c24a6aa12182d2681a0e2f90"
+sources_sha256 = "f6ce7b42f804965a4e77f1542a4fd7c8355f2a08e9a5c43009390d9f6f53c6c8"
 
 ["interface_advection_segments.csv"]
 package_version = "0.9.0"
 script = "slow/interface_advection.jl"
-sources_sha256 = "dbcb6249897fb6b70a8b0f4d1b127f767c9583c5c24a6aa12182d2681a0e2f90"
+sources_sha256 = "f6ce7b42f804965a4e77f1542a4fd7c8355f2a08e9a5c43009390d9f6f53c6c8"
 
 ["lee_moser_retau1000.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"
-sources_sha256 = "9f3e7036c2f06cd657ba88e62bac875a623524eb7cc5852158cd5544757344dd"
+sources_sha256 = "8afa5a91055e9fdd52a8f6aaaeccedafde56642239edde4dfa700fd7ca9a2953"
 
 ["lee_moser_retau2000.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"
-sources_sha256 = "9f3e7036c2f06cd657ba88e62bac875a623524eb7cc5852158cd5544757344dd"
+sources_sha256 = "8afa5a91055e9fdd52a8f6aaaeccedafde56642239edde4dfa700fd7ca9a2953"
 
 ["lee_moser_retau5200.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"
-sources_sha256 = "9f3e7036c2f06cd657ba88e62bac875a623524eb7cc5852158cd5544757344dd"
+sources_sha256 = "8afa5a91055e9fdd52a8f6aaaeccedafde56642239edde4dfa700fd7ca9a2953"
 
 ["lee_moser_retau550.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["liepmann_laufer_mixing_layer.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"
-sources_sha256 = "569462edcd29cb70a6c1d99fc5c926644c3b082ea320d490d347d687f7009e8f"
+sources_sha256 = "a45cdc6138156b01d2172a7adf386d3b219956924fb14996f9ecc49e1a994741"
 
 ["martin_moyce_column.csv"]
 package_version = "0.9.0"
 script = "slow/dam_break.jl"
-sources_sha256 = "09f6c843d80353054a2f038add8b4a0d6a2199be72e0e124ef03b8bcd3b885a9"
+sources_sha256 = "a7df87fdc9814f0a433a7fc375692b8701893e94d77f96d757bb506b3b06a4db"
 
 ["martin_moyce_front.csv"]
 package_version = "0.9.0"
 script = "slow/dam_break.jl"
-sources_sha256 = "09f6c843d80353054a2f038add8b4a0d6a2199be72e0e124ef03b8bcd3b885a9"
+sources_sha256 = "a7df87fdc9814f0a433a7fc375692b8701893e94d77f96d757bb506b3b06a4db"
 
 ["mixed_convection.csv"]
 package_version = "0.9.0"
 script = "slow/mixed_convection.jl"
-sources_sha256 = "c43145e0e5a8c1b44db6fd866f6cc7d5411d345c1f806584c0538d90071168d8"
+sources_sha256 = "bd5d6875e512c19e969ee12a41a0d5dfc0b355b686e6e0dd33a72aa940eed698"
 
 ["mixed_convection_dgsem.csv"]
 package_version = "0.9.0"
 script = "slow/mixed_convection_dgsem.jl"
-sources_sha256 = "73eb3ce7fb23537497f76f4f8aaeeb460d73ecab6411ea66dc6d49c9f3da7c45"
+sources_sha256 = "ed08db521fcd5c8cf75515f7e9fb393b267b6f359353c643112cc4595b40190e"
 
 ["mixed_convection_references.csv"]
 package_version = "0.9.0"
 script = "slow/mixed_convection.jl"
-sources_sha256 = "c43145e0e5a8c1b44db6fd866f6cc7d5411d345c1f806584c0538d90071168d8"
+sources_sha256 = "bd5d6875e512c19e969ee12a41a0d5dfc0b355b686e6e0dd33a72aa940eed698"
 
 ["mms_phase_field.csv"]
 package_version = "0.9.0"
 script = "slow/mms_phase_field.jl"
-sources_sha256 = "e0d0ecfa604f790d4d6cdfa1a9fc5cce99e5f86f4f5d0cd37865bcb0e8abfc60"
+sources_sha256 = "325379f56c98b88c814cce8da4426af004287eaa29292c34b3862cdbb42aca51"
 
 ["mms_space.csv"]
 package_version = "0.9.0"
 script = "slow/mms_space.jl"
-sources_sha256 = "81f0fd2a4136f8e60027e9ab224c3fc1ea3faeb5948b679e3b14afe9f9a19ecb"
+sources_sha256 = "f2a169f4cf74bc2efaa15bbb63f79ed66dc15397bb7b5d5fd6cceddc857035e3"
 
 ["mms_time.csv"]
 package_version = "0.9.0"
 script = "slow/mms_time.jl"
-sources_sha256 = "71d9ad1b4e98cd3276990158365f967b6566690e8ff07ff641493deae518770a"
+sources_sha256 = "0ad4cfb929e3193e7c655391d87aa79e8716237a52b10a46ca5c017b7b856d65"
 
 ["mms_turbulence.csv"]
 package_version = "0.9.0"
 script = "fast/mms_turbulence.jl"
-sources_sha256 = "89eb006dec314148a5100f751d414df66c8b8d2fddbedaf6c217c216765e2812"
+sources_sha256 = "0f724b172fd4bf6c68413c5ec95a5b8390df76110c154796b711b16bd8e7f724"
 
 ["moser_kim_mansour_retau180.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["moser_kim_mansour_retau395.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["moser_kim_mansour_retau590.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["power_law.csv"]
 package_version = "0.9.0"
 script = "slow/power_law.jl"
-sources_sha256 = "576896b8f733f9a52bf9ac6b16b208a414c805a175064ff97b51123747c84aa6"
+sources_sha256 = "979beb65059ffd8d5b4a78f99e85ea4a7a59cec8a2f9ad461364074d1f84aa88"
 
 ["power_law_references.csv"]
 package_version = "0.9.0"
 script = "slow/power_law.jl"
-sources_sha256 = "576896b8f733f9a52bf9ac6b16b208a414c805a175064ff97b51123747c84aa6"
+sources_sha256 = "979beb65059ffd8d5b4a78f99e85ea4a7a59cec8a2f9ad461364074d1f84aa88"
 
 ["power_law_viscosity.csv"]
 package_version = "0.9.0"
 script = "slow/power_law.jl"
-sources_sha256 = "576896b8f733f9a52bf9ac6b16b208a414c805a175064ff97b51123747c84aa6"
+sources_sha256 = "979beb65059ffd8d5b4a78f99e85ea4a7a59cec8a2f9ad461364074d1f84aa88"
 
 ["prosperetti1981.csv"]
 package_version = "0.9.0"
 script = "slow/capillary_wave.jl"
-sources_sha256 = "06ba1f888f3ea2f266d87613cf123d41cd1f1b965ffaae4f028a3da2ccfb13f3"
+sources_sha256 = "5b54cf27d1937242452e5ffc041bc49067fd494488521fe4b6944b80ebe2619d"
 
 ["rayleigh_benard_box.csv"]
 package_version = "0.9.0"
 script = "slow/rayleigh_benard_box.jl"
-sources_sha256 = "cf7e4ea845a21f97c06f197a3a514508ca88ee3ac6af0380e8ceaf277c4d8abf"
+sources_sha256 = "967789fde42bf9baebab407d2ee6cb3fea24374b4ca7288140c694854308c246"
 
 ["rayleigh_benard_box_references.csv"]
 package_version = "0.9.0"
 script = "slow/rayleigh_benard_box.jl"
-sources_sha256 = "cf7e4ea845a21f97c06f197a3a514508ca88ee3ac6af0380e8ceaf277c4d8abf"
+sources_sha256 = "967789fde42bf9baebab407d2ee6cb3fea24374b4ca7288140c694854308c246"
 
 ["rayleigh_benard_onset.csv"]
 package_version = "0.9.0"
 script = "fast/rayleigh_benard_onset.jl"
-sources_sha256 = "2ff82b6b9c9f1946c75361b61d2bdfd72bdca81b61649239aaf602a4eca81332"
+sources_sha256 = "0e1c3cb0215c80f078d88939b3bd4fdceaed7009c008ad89b0875d6697312e43"
 
 ["rayleigh_taylor_field.csv"]
 package_version = "0.9.0"
 script = "slow/rayleigh_taylor.jl"
-sources_sha256 = "53c206d627b0551f12e0db02453b4c2931c781102ca13c8ba25d13291a054cc2"
+sources_sha256 = "ea13a0ea506a9b399521739549bc983aff8c4d54b49cdc0fd755ebbae42c3601"
 
 ["rayleigh_taylor_fronts.csv"]
 package_version = "0.9.0"
 script = "slow/rayleigh_taylor.jl"
-sources_sha256 = "53c206d627b0551f12e0db02453b4c2931c781102ca13c8ba25d13291a054cc2"
+sources_sha256 = "ea13a0ea506a9b399521739549bc983aff8c4d54b49cdc0fd755ebbae42c3601"
 
 ["rayleigh_taylor_growth.csv"]
 package_version = "0.9.0"
 script = "slow/rayleigh_taylor.jl"
-sources_sha256 = "53c206d627b0551f12e0db02453b4c2931c781102ca13c8ba25d13291a054cc2"
+sources_sha256 = "ea13a0ea506a9b399521739549bc983aff8c4d54b49cdc0fd755ebbae42c3601"
 
 ["rayleigh_taylor_wave.csv"]
 package_version = "0.9.0"
 script = "slow/rayleigh_taylor.jl"
-sources_sha256 = "53c206d627b0551f12e0db02453b4c2931c781102ca13c8ba25d13291a054cc2"
+sources_sha256 = "ea13a0ea506a9b399521739549bc983aff8c4d54b49cdc0fd755ebbae42c3601"
 
 ["rising_bubble.csv"]
 package_version = "0.9.0"
 script = "slow/rising_bubble.jl"
-sources_sha256 = "e034c6bde0f85af0785777847e342aa67f695574d38217898e1da5d8b7538bda"
+sources_sha256 = "7eed99a17ab1b4e48b731da175ffc643f0f0cfc664916d69786584eb36380447"
 
 ["rising_bubble_history.csv"]
 package_version = "0.9.0"
 script = "slow/rising_bubble.jl"
-sources_sha256 = "e034c6bde0f85af0785777847e342aa67f695574d38217898e1da5d8b7538bda"
+sources_sha256 = "7eed99a17ab1b4e48b731da175ffc643f0f0cfc664916d69786584eb36380447"
 
 ["rising_bubble_references.csv"]
 package_version = "0.9.0"
 script = "slow/rising_bubble.jl"
-sources_sha256 = "e034c6bde0f85af0785777847e342aa67f695574d38217898e1da5d8b7538bda"
+sources_sha256 = "7eed99a17ab1b4e48b731da175ffc643f0f0cfc664916d69786584eb36380447"
 
 ["static_drop.csv"]
 package_version = "0.9.0"
 script = "slow/static_drop.jl"
-sources_sha256 = "b4e71818e9661a9947c2652942a7796ebc2b9539b9614e315e23b8f30bd62215"
+sources_sha256 = "482ddb9315b440ac1d980cc5364b0649b8583d1eed16141d7d2a3201537ed53d"
 
 ["static_drop_pressure.csv"]
 package_version = "0.9.0"
 script = "slow/static_drop.jl"
-sources_sha256 = "b4e71818e9661a9947c2652942a7796ebc2b9539b9614e315e23b8f30bd62215"
+sources_sha256 = "482ddb9315b440ac1d980cc5364b0649b8583d1eed16141d7d2a3201537ed53d"
 
 ["step_re800_dgsem_points.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800_dgsem.jl"
-sources_sha256 = "c6b7975472e8d8ef3258fa6e226f40be6d6e594be09821ff09cc171643a0872a"
+sources_sha256 = "9bcf8549b6c6cc5c75898fdb3ed8f605869ba815558bf9a398c42018c546b67a"
 
 ["step_re800_points.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_profile_deviations.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_references.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_streamfunction.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_x15_u.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_x15_v.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_x3_u.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_x3_v.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_x7_u.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["step_re800_x7_v.csv"]
 package_version = "0.9.0"
 script = "slow/step_re800.jl"
-sources_sha256 = "7c46caa7af1bcdb03aa0675adf6091679301117269ee8069a6721814bfe315e2"
+sources_sha256 = "7ec6aae6610c42713c2a3c621257b5c417dfbe5f120fe785412722a42f60a487"
 
 ["syrakos2013_bn2.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_creeping.jl"
-sources_sha256 = "74918de79115ddbf1110b7a040a4f7d4e02c83f5466bd57cb76233c711210fe0"
+sources_sha256 = "2aeb462b15e6e493acaed7aa132c9a6ee2460e4c1d84fa06abfb9dc6e1ebc1eb"
 
 ["syrakos2014_re1000_bn10.csv"]
 package_version = "0.9.0"
 script = "slow/bingham_re1000.jl"
-sources_sha256 = "830ee48dd81df1f56f2b320029a49090a8d0f4fa7562b3b8a8d64afeff183407"
+sources_sha256 = "982d9122a7ddcc9126d9921585381949233ea05116f0bdd2bebf250e847d0ac5"
 
 ["tall_cavity.csv"]
 package_version = "0.9.0"
 script = "slow/tall_cavity.jl"
-sources_sha256 = "27dcc47781b7aa9a245b28273b87594a695e8ce2595854c5ab10aeee921815ea"
+sources_sha256 = "68cbde85042b7ae0fbb2158eedcd0fe48dcd9cdf5ce716b836ff5b4f7d4a888a"
 
 ["tall_cavity_history.csv"]
 package_version = "0.9.0"
 script = "slow/tall_cavity.jl"
-sources_sha256 = "27dcc47781b7aa9a245b28273b87594a695e8ce2595854c5ab10aeee921815ea"
+sources_sha256 = "68cbde85042b7ae0fbb2158eedcd0fe48dcd9cdf5ce716b836ff5b4f7d4a888a"
 
 ["tall_cavity_references.csv"]
 package_version = "0.9.0"
 script = "slow/tall_cavity.jl"
-sources_sha256 = "27dcc47781b7aa9a245b28273b87594a695e8ce2595854c5ab10aeee921815ea"
+sources_sha256 = "68cbde85042b7ae0fbb2158eedcd0fe48dcd9cdf5ce716b836ff5b4f7d4a888a"
 
 ["turbulent_channel_low_re.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["turbulent_channel_low_re_profiles.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["turbulent_channel_low_re_references.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
-sources_sha256 = "f4cdf1068f05288b0433e4ee55e16dfdcba38a10f672913b849a1334a04fbd02"
+sources_sha256 = "4b9a40bb33f3083a7268f263a9d0abc5bba808fb104323c1b8b6a38c5a515210"
 
 ["turbulent_channel_wall.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"
-sources_sha256 = "9f3e7036c2f06cd657ba88e62bac875a623524eb7cc5852158cd5544757344dd"
+sources_sha256 = "8afa5a91055e9fdd52a8f6aaaeccedafde56642239edde4dfa700fd7ca9a2953"
 
 ["turbulent_channel_wall_profiles.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"
-sources_sha256 = "9f3e7036c2f06cd657ba88e62bac875a623524eb7cc5852158cd5544757344dd"
+sources_sha256 = "8afa5a91055e9fdd52a8f6aaaeccedafde56642239edde4dfa700fd7ca9a2953"
 
 ["turbulent_channel_wall_references.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_channel.jl"
-sources_sha256 = "9f3e7036c2f06cd657ba88e62bac875a623524eb7cc5852158cd5544757344dd"
+sources_sha256 = "8afa5a91055e9fdd52a8f6aaaeccedafde56642239edde4dfa700fd7ca9a2953"
 
 ["turbulent_step.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["turbulent_step_cf.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["turbulent_step_peaks.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["turbulent_step_profiles.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["turbulent_step_references.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_step.jl"
-sources_sha256 = "d3e7c2a51b6964e805ba1139947984edc1ca9c588464a05986a0189b580dd487"
+sources_sha256 = "8bd6befd03a2be9a77d7b8612677b541edb75b264ab502618d7b9c085aca7536"
 
 ["turbulent_tall_cavity.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_tall_cavity.jl"
-sources_sha256 = "4b9b0181d8bd2a1c538ff11b70231a0a66ffca208bd12c57899de27a6870bf0b"
+sources_sha256 = "5424ac983d47eae2832b4350be654a6f97ee46df55c45da8483c9fb16d744da8"
 
 ["turbulent_tall_cavity_heights.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_tall_cavity.jl"
-sources_sha256 = "4b9b0181d8bd2a1c538ff11b70231a0a66ffca208bd12c57899de27a6870bf0b"
+sources_sha256 = "5424ac983d47eae2832b4350be654a6f97ee46df55c45da8483c9fb16d744da8"
 
 ["turbulent_tall_cavity_measured_peaks.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_tall_cavity.jl"
-sources_sha256 = "4b9b0181d8bd2a1c538ff11b70231a0a66ffca208bd12c57899de27a6870bf0b"
+sources_sha256 = "5424ac983d47eae2832b4350be654a6f97ee46df55c45da8483c9fb16d744da8"
 
 ["turbulent_tall_cavity_nusselt.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_tall_cavity.jl"
-sources_sha256 = "4b9b0181d8bd2a1c538ff11b70231a0a66ffca208bd12c57899de27a6870bf0b"
+sources_sha256 = "5424ac983d47eae2832b4350be654a6f97ee46df55c45da8483c9fb16d744da8"
 
 ["turbulent_tall_cavity_profiles.csv"]
 package_version = "0.9.0"
 script = "slow/turbulent_tall_cavity.jl"
-sources_sha256 = "4b9b0181d8bd2a1c538ff11b70231a0a66ffca208bd12c57899de27a6870bf0b"
+sources_sha256 = "5424ac983d47eae2832b4350be654a6f97ee46df55c45da8483c9fb16d744da8"
 
 ["turning_cylinder.csv"]
 package_version = "0.9.0"
 script = "slow/turning_cylinder.jl"
-sources_sha256 = "7ae3332f8cacfcebeac412b50cecf944b99d6f43d7e4020a65dfc6cd4b08da97"
+sources_sha256 = "5abb69a074e02ed6f7b83459fd27b993db6bab7d1be39bc63c0e4f4003298b4e"
 
 ["unsteady_interfaces.csv"]
 package_version = "0.9.0"
 script = "slow/unsteady_flows.jl"
-sources_sha256 = "d8ce00598206a7362dac32b23ff81032e723986ab557bb7633947da26102f545"
+sources_sha256 = "6545f6ecde8018612392f042ff6ddc032550e82487a47842d87082f6df6ac865"
 
 ["unsteady_vorticity.csv"]
 package_version = "0.9.0"
 script = "slow/unsteady_flows.jl"
-sources_sha256 = "d8ce00598206a7362dac32b23ff81032e723986ab557bb7633947da26102f545"
+sources_sha256 = "6545f6ecde8018612392f042ff6ddc032550e82487a47842d87082f6df6ac865"

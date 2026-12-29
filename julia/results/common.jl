@@ -6,8 +6,17 @@ const RESULTS = @__DIR__
 #: The committed results, and the manifest saying what wrote each.
 const DATA = joinpath(APP, "data")
 const MANIFEST = "manifest.toml"
-#: The package's examples, with their reference data and helpers.
-const EXAMPLES = joinpath(pkgdir(SwirlCFD), "examples")
+#: The package's examples, with their reference data and helpers: the cases of SwirlCFD-Verification at
+#: a fixed commit, julia_script.py's VERIFICATION, cloned the first time into a folder git ignores.
+const VERIFICATION = "dafb9bf3a5793aad3a3a2df3988512c096a81f9b"
+const EXAMPLES = joinpath(APP, ".verification", VERIFICATION, "validation")
+if !isdir(EXAMPLES)
+    clone = mktempdir()
+    run(`git clone --quiet https://github.com/Yuvraj2710/SwirlCFD-Verification $clone`)
+    run(`git -C $clone checkout --quiet $VERIFICATION`)
+    mkpath(joinpath(APP, ".verification"))
+    mv(clone, dirname(EXAMPLES); force = true)
+end
 
 # The scripts of the results: the fast ones CI runs again, the slow ones it runs no more.
 scripts(speed) = sort([joinpath(speed, f) for f in readdir(joinpath(RESULTS, speed)) if endswith(f, ".jl")])

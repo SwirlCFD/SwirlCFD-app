@@ -15,7 +15,7 @@ from validation import shown_error as error, shown_orders as listed
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 VERIFICATION = f"{REPOSITORY}#verification"
-EXACT = f"{REPOSITORY}/tree/master/examples/exact_solutions"
+EXACT = f"{REPOSITORY}-Verification/tree/main/validation/exact_solutions"
 PALETTE = ["#1a9aa1", "#e07b39", "#5b6abf", "#8a9a9c", "#b5487a", "#3f8f4f", "#c49a2c"]
 
 
