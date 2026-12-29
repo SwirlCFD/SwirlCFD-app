@@ -8,8 +8,9 @@ flow. It runs in the browser at **https://yuvraj2710.github.io/SwirlCFD-app/**;
 the first visit takes a while, as the browser loads Python.
 
 The **Getting started** page explains what the package solves and how to install and run
-it. The **Model equations** page sets out the equations the package solves for a setup
-picked in the sidebar, a lid-driven cavity with a condition on each side, of a constant or
+it. The **Model equations** page sets out the equations the package solves for a flow
+picked by name and changed in the sidebar, or on a drawing of the cavity, and marks what each
+choice changed: a lid-driven cavity with a condition on each side, of a constant or
 varying viscosity and density, that may carry one or two scalars, each passive or buoyant,
 or be turbulent, closed by the k-ε model with wall functions or a model that resolves the
 viscous sublayer: a low-Reynolds-number k-ε model, a k-ω model or Spalart–Allmaras, or hold
@@ -22,8 +23,9 @@ Rayleigh–Taylor instability and the dam break, on uniform or stretched cells o
 discretized by MAC2, with central,
 blended or TVD-limited convection, by MAC4 or by the DGSEM, and stepped in time by Euler,
 AB2, RK3 or RK3CN, with each symbol's Julia keyword, field or method, and downloads them
-as LaTeX, as a PDF that the browser makes, or as the Julia script that runs the setup, and
-saves the setup as a JSON file that it opens again; each Julia name of its symbols opens
+as LaTeX, as a PDF that the browser makes, or as the Julia script that runs the setup with
+the visitor's own Re, Ra, Pr and cells, and saves the setup as a link or a JSON file that it
+opens again; each Julia name of its symbols opens
 its entry in the **API reference**, which shows each name the package exports, with its
 documentation, the signatures and keywords of its methods and a type's fields, and
 searches them. The
@@ -40,7 +42,7 @@ step** page sets the eddies of Gartling's (1990) step at Re = 800, on MAC2 and t
 against his and three independent studies, and its profiles against Erturk (2008). The
 **Cylinder in a channel** page sets the drag, the lift, the pressure difference and the
 Strouhal number of Schäfer & Turek's (1996) three cases, the cylinder an immersed body,
-against FEATFLOW's reference values. The
+against FEATFLOW's reference values, and plays a cycle of its vortices. The
 **Natural and mixed convection** page sets the differentially heated cavity against de
 Vahl Davis (1983), Hortmann et al. (1990) and Le Quéré (1991), the onset of
 Rayleigh–Bénard convection against the linear theory and the box heated from below against
@@ -66,7 +68,7 @@ against the values the benchmark's groups publish, the Rayleigh–Taylor instabi
 wave's growth rate against linear theory and the bubble and spike it ends in, Martin & Moyce's
 (1952) collapsing water column against their measurements, and two shapes, Rider &
 Kothe's (1998) single vortex and Zalesak's (1979) slotted disk, carried by flows that
-bring them back. The solver is Julia, which does not run in the browser: the gallery shows results worked out beforehand (see
+bring them back; the bubbles and the column play in time. The solver is Julia, which does not run in the browser: the gallery shows results worked out beforehand (see
 Precomputed results). Where the app runs locally, the **Run a simulation** page runs the
 setup of the model equations page with the package, on a coarse grid, through juliacall,
 charts its residual after each step, sets the cavity's centreline profiles against their
