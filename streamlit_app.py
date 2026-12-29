@@ -45,8 +45,10 @@ div:has(> [data-testid="stMarkdownContainer"] > .katex-display),
 [data-testid="stMarkdownContainer"] table { display: block; max-width: 100%; overflow-x: auto; }
 </style>""")
 
+# The pages go along the top, the gallery's in a menu, and leave the sidebar to the page; on a
+# narrow screen Streamlit moves them back into it. Pages under no heading stand in the bar.
 page = st.navigation({
-    "The package": [
+    "": [
         st.Page("getting_started_page.py", title="Getting started", icon=":material/school:",
                 default=True),
         st.Page("equations_page.py", title="Model equations", icon=":material/function:",
@@ -74,20 +76,14 @@ page = st.navigation({
         st.Page("two_phase_page.py", title="Two-phase flows", icon=":material/bubble_chart:",
                 url_path="two-phase-flows"),
     ],
-})
+}, position="top")
 # A page that has a setup puts its link here as it runs; another page leaves none behind.
 st.session_state.pop("report_setup", None)
 page.run()
 
-st.sidebar.divider()
-# A row that wraps, rather than columns, which squash on a narrow screen.
-with st.sidebar.container(horizontal=True):
-    st.link_button(
-        "Report a bug", icon=":material/bug_report:",
-        url=feedback.bug_report_url(page.title, feedback.app_commit(),
-                                    st.session_state.get("report_setup")),
-        help="Opens a bug report on GitHub, filled in with this page.")
-    st.link_button(
-        "Open an issue", icon=":material/add_comment:", url=feedback.CHOOSE_ISSUE,
-        help="An idea for the app, or a question: opens a new issue on GitHub.")
-st.sidebar.caption(f"[SwirlCFD]({REPOSITORY}) · [App source]({APP_REPOSITORY})")
+# One line at the foot of every page; the bug report comes filled in with the page
+report = feedback.bug_report_url(page.title, feedback.app_commit(),
+                                 st.session_state.get("report_setup"))
+st.divider()
+st.caption(f"[Report a bug]({report}) · [Open an issue]({feedback.CHOOSE_ISSUE}) · "
+           f"[SwirlCFD]({REPOSITORY}) · [App source]({APP_REPOSITORY})")
