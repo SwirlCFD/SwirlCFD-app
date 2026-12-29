@@ -697,7 +697,8 @@ def choose(at, name, value):
 
 
 def pick(at, flow):
-    """The page once a flow is picked in the sidebar's menu."""
+    """The page once a flow is picked in the sidebar's menus, its kind first."""
+    at.sidebar.selectbox(key="kind").select(flow.split(": ")[0]).run()
     return at.sidebar.selectbox(key="flow").select(flow).run()
 
 
@@ -916,6 +917,23 @@ def test_the_menu_names_the_flow_on_show():
     at.sidebar.selectbox(key="flow").select(None).run()
     assert not at.exception
     assert equations(at) == expected_equations(me.Options(viscosity="bingham", time_scheme="ab2"))
+
+
+def test_a_kind_starts_from_its_first_problem_and_lists_the_others():
+    at = equations_page()
+    assert at.sidebar.selectbox(key="kind").options == [
+        "Laminar", "Heat", "Scalar", "Turbulent", "Two-phase"]
+    at.sidebar.selectbox(key="kind").select("Turbulent").run()
+    assert not at.exception
+    assert at.sidebar.selectbox(key="flow").options == [
+        "Channel", "Backward-facing step", "Tall heated cavity"]
+    assert at.sidebar.selectbox(key="flow").value == "Turbulent: Channel"
+    assert equations(at) == expected_equations(me.FLOWS["Turbulent: Channel"])
+    # A cavity of the visitor's own keeps its kind, and is none of its problems
+    at = choose(equations_page(), "viscosity", "k_epsilon")
+    assert not at.exception
+    assert at.sidebar.selectbox(key="kind").value == "Turbulent"
+    assert at.sidebar.selectbox(key="flow").value is None
 
 
 SECOND_SCALAR_OPTIONS = {"second_scalar_south", "second_scalar_east", "second_scalar_north",
