@@ -342,46 +342,55 @@ OPTION_NAMES = tuple(f.name for f in fields(Options))
 #: The options that apply to the package's problems as to the cavity: the discretization.
 _NUMERICAL = ("discretization", "convection", "time_scheme", "x_spacing", "y_spacing")
 
-#: Setups to start from, each a flow the package solves, by what the sidebar shows.
-EXAMPLES = {
-    "Lid-driven cavity": Options(),
-    "Lid-driven cavity, lid ramped up from rest": Options(ramp=True),
-    "Channel from an inflow to an outflow": Options(east="outflow", north="no_slip",
-                                                    west="inflow"),
-    "Cylinder in a channel": Options(problem="cylinder_channel"),
-    "Turning cylinder in a cavity of walls at rest": Options(north="no_slip", body="turning"),
-    "Couette flow, periodic along x": Options(east="periodic", west="periodic"),
-    "Layer over a moving wall, periodic along x": Options(south="moving", east="periodic",
-                                                          north="free_slip", west="periodic"),
-    "Lid-driven cavity carrying a scalar between two walls": Options(
-        scalar=True, scalar_east="neumann", scalar_west="neumann"),
-    "Channel heated from one wall": Options(
-        east="outflow", north="no_slip", west="inflow", scalar=True, scalar_east="neumann",
-        scalar_north="neumann"),
-    "Mixed convection in a lid-driven cavity": Options(
-        scalar=True, scalar_east="neumann", scalar_west="neumann", buoyancy=True),
-    "Cavity heated from the side": Options(
+#: The flows to start from, by what the sidebar's menu shows, which finds them by their kind
+#: too: the package's own problems, and setups of the cavity.
+FLOWS = {
+    "Laminar: Lid-driven cavity": Options(),
+    "Laminar: Lid sped up from rest": Options(ramp=True),
+    "Laminar: Backward-facing step": Options(problem="step"),
+    "Laminar: Channel": Options(east="outflow", north="no_slip", west="inflow"),
+    "Laminar: Cylinder in a channel": Options(problem="cylinder_channel"),
+    "Laminar: Turning cylinder": Options(north="no_slip", body="turning"),
+    "Laminar: Couette flow": Options(east="periodic", west="periodic"),
+    "Laminar: Layer over a moving wall": Options(south="moving", east="periodic",
+                                                 north="free_slip", west="periodic"),
+    "Laminar: Bingham plastic in a cavity": Options(viscosity="bingham"),
+    "Laminar: Power-law fluid in a cavity": Options(viscosity="power_law"),
+    "Heat: Differentially heated cavity": Options(problem="heated_cavity"),
+    "Heat: Rayleigh–Bénard convection": Options(problem="rayleigh_benard"),
+    "Heat: Cavity heated from the side": Options(
         north="no_slip", scalar=True, scalar_south="neumann", scalar_north="neumann",
         buoyancy=True),
-    "Temperature and concentration in a cavity heated from the side": Options(
+    "Heat: Layer heated from below": Options(
+        east="periodic", north="no_slip", west="periodic", scalar=True, scalar_east="periodic",
+        scalar_west="periodic", initial=True, buoyancy=True),
+    "Heat: Cavity with a hot lid": Options(
+        scalar=True, scalar_east="neumann", scalar_west="neumann", buoyancy=True),
+    "Heat: Channel heated from one wall": Options(
+        east="outflow", north="no_slip", west="inflow", scalar=True, scalar_east="neumann",
+        scalar_north="neumann"),
+    "Heat: Temperature and concentration": Options(
         north="no_slip", scalar=True, scalar_south="neumann", scalar_north="neumann",
         buoyancy=True, second_scalar=True, second_scalar_south="neumann",
         second_scalar_north="neumann", second_scalar_buoyancy=True),
-    "Layer heated from below, periodic along x": Options(
-        east="periodic", north="no_slip", west="periodic", scalar=True, scalar_east="periodic",
-        scalar_west="periodic", initial=True, buoyancy=True),
-    "Turbulent tall cavity heated from the side": Options(
-        problem="heated_cavity", ends="conducting", viscosity="launder_sharma",
-        x_spacing="both", y_spacing="both"),
-    "Static drop of two fluids, held by its surface tension": Options(
-        problem="static_drop", two_fluids=True),
-    "Rising bubble": Options(problem="rising_bubble"),
-    "Dam break": Options(problem="dam_break", interface="vof", convection="van_leer"),
-    "Bingham plastic in a lid-driven cavity": Options(viscosity="bingham"),
-    "Power-law fluid in a lid-driven cavity": Options(viscosity="power_law"),
-    "Lid-driven cavity of a density the scalar carries": Options(
+    "Scalar: Passive, in a cavity": Options(
+        scalar=True, scalar_east="neumann", scalar_west="neumann"),
+    "Scalar: Setting the density": Options(
         scalar=True, scalar_south="neumann", scalar_east="neumann", scalar_north="neumann",
         scalar_west="neumann", initial=True, density="scalar"),
+    "Turbulent: Channel": Options(problem="turbulent_channel", viscosity="k_epsilon"),
+    "Turbulent: Backward-facing step": Options(
+        problem="turbulent_step", viscosity="k_epsilon", time_scheme="rk3"),
+    "Turbulent: Tall heated cavity": Options(
+        problem="heated_cavity", ends="conducting", viscosity="launder_sharma",
+        x_spacing="both", y_spacing="both"),
+    "Two-phase: Static drop": Options(problem="static_drop"),
+    "Two-phase: Drop of another fluid": Options(problem="static_drop", two_fluids=True),
+    "Two-phase: Capillary wave": Options(problem="capillary_wave"),
+    "Two-phase: Rising bubble": Options(problem="rising_bubble"),
+    "Two-phase: Rayleigh–Taylor instability": Options(problem="rayleigh_taylor"),
+    "Two-phase: Dam break": Options(problem="dam_break", interface="vof",
+                                    convection="van_leer"),
 }
 
 
@@ -526,6 +535,19 @@ def normalise(options: Options) -> Options:
             # for each option took most of the time of a page's run and of its tests
             object.__setattr__(found, name, value)
     return found
+
+
+def flow(options: Options) -> Optional[str]:
+    """The flow of FLOWS that a setup is, however it is discretized: the one of its options,
+    or else the first of its problem. The cavity, whose sides are the visitor's, may be none."""
+    def physical(setup):
+        kept = {name: getattr(Options(), name) for name in _NUMERICAL}
+        return normalise(replace(setup, **kept))
+    wanted = physical(options)
+    same = [name for name, setup in FLOWS.items() if physical(setup) == wanted]
+    if not same and wanted.problem != "cavity":
+        same = [name for name, setup in FLOWS.items() if setup.problem == wanted.problem]
+    return same[0] if same else None
 
 
 # ── the setup in an address ──────────────────────────────────────────────────

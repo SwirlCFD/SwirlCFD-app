@@ -134,6 +134,9 @@ release notes.
 
 ### Changed
 
+- One menu, **Flow**, in place of the example and problem menus of the **Model equations** page:
+  the package's problems and setups of the cavity, by kind, searched by typing. It names the
+  flow on show, and picking one starts the setup afresh. Links and setup files still open.
 - The sidebar of the **Model equations** page keeps the problem and the fluid in view, and folds
   the boundary conditions, the scalars, the discretization and the grid away, each with a line
   that says what it holds.
