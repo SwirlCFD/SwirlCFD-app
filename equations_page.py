@@ -163,10 +163,34 @@ def _options(names: tuple[str, ...], options: me.Options) -> None:
             _option(name, allowed, getattr(options, name))
 
 
+def _remember_number(name: str) -> None:
+    st.session_state["numbers"][name] = st.session_state[f"number_{name}"]
+
+
+def _numbers(options: me.Options) -> None:
+    """The widgets of the numbers the setup's script takes."""
+    given = me.set_numbers(options, st.session_state["numbers"])
+    for name, number in me.numbers(options).items():
+        key = f"number_{name}"
+        st.session_state[key] = given.get(name, number.default)
+        common = dict(key=key, on_change=_remember_number, args=(name,))
+        if name == "cells":
+            st.select_slider("Cells along each direction", me.CELL_CHOICES, **common,
+                             help="On the cavity; the package's problems take their grids from "
+                                  "it, by their shapes, and the DGSEM an eighth as many "
+                                  "elements, of degree 4.")
+        else:
+            st.number_input(number.label, number.low, number.high,
+                            step=max(number.default / 10, 0.1), format="%g", **common,
+                            help=f"From {number.low:g} to {number.high:g}. A flow at a large "
+                                 "one may never settle, or need finer cells.")
+
+
 def _load_flow() -> None:
     """Start from the flow picked. Clearing the menu changes nothing."""
     if (picked := st.session_state["flow"]) is not None:
         st.session_state["setup"] = asdict(me.FLOWS[picked])
+        st.session_state["numbers"] = {}
         st.session_state.pop("file_error", None)
 
 
@@ -177,7 +201,9 @@ def _open_file(key: str) -> None:
     if upload is None:
         return
     try:
-        st.session_state["setup"] = asdict(me.from_config(upload.getvalue()))
+        opened = me.from_config(upload.getvalue())
+        st.session_state["numbers"] = me.config_numbers(upload.getvalue())
+        st.session_state["setup"] = asdict(opened)
         st.session_state.pop("file_error", None)
     except ValueError as error:
         st.session_state["file_error"] = f"{upload.name}: {error}"
@@ -186,6 +212,7 @@ def _open_file(key: str) -> None:
 
 def _reset() -> None:
     st.session_state["setup"] = {}
+    st.session_state["numbers"] = {}
     st.session_state.pop("file_error", None)
 
 
@@ -203,6 +230,8 @@ def setup() -> me.Options:
     starts at the setup its address names, and the address follows the sidebar."""
     if "setup" not in st.session_state:
         st.session_state["setup"] = me.from_query(st.query_params.to_dict())
+        # The setup takes those that are its numbers, whatever else the address holds
+        st.session_state["numbers"] = st.query_params.to_dict()
     pick_flow()
     options = me.normalise(me.Options(**st.session_state["setup"]))
     chosen = me.outline(options)
@@ -219,7 +248,12 @@ def setup() -> me.Options:
                     with st.expander(heading, key=f"fold_{heading}"):
                         _options(names, options)
                     st.caption(chosen[heading])
-    query = me.to_query(options)
+        if me.numbers(options):
+            with st.container(gap="xsmall"):
+                with st.expander("Numbers", key="fold_Numbers"):
+                    _numbers(options)
+                st.caption(me.numbers_outline(options, st.session_state["numbers"]))
+    query = me.to_query(options, st.session_state["numbers"])
     if st.query_params.to_dict() != query:
         st.query_params.from_dict(query)
     return options
@@ -227,18 +261,18 @@ def setup() -> me.Options:
 
 def page_link(options: me.Options) -> str:
     """The address of the page at this setup."""
-    query = me.to_query(options)
+    query = me.to_query(options, st.session_state["numbers"])
     return (st.context.url or "") + (f"?{urlencode(query)}" if query else "")
 
 
-def setup_menu(options: me.Options) -> None:
+def setup_menu(options: me.Options, numbers: dict) -> None:
     """What a visitor does with the setup as a whole: share it, save it, open another, or go
     back to the defaults."""
     with st.popover("Setup", icon=":material/tune:"):
         st.caption("This link opens the page at the setup it shows now, as the page's own "
                    "address does.")
         st.code(page_link(options), language=None)
-        st.download_button("Save as a file", me.to_config(options), file_name="setup.json",
+        st.download_button("Save as a file", me.to_config(options, numbers), file_name="setup.json",
                            mime="application/json", icon=":material/download:",
                            key="download_json", width="stretch")
         key = f"setup_file_{st.session_state.get('uploads', 0)}"
@@ -246,7 +280,7 @@ def setup_menu(options: me.Options) -> None:
                          on_change=_open_file, args=(key,),
                          help="A setup saved from this menu with \"Save as a file\".")
         st.button("Reset to defaults", icon=":material/restart_alt:", key="reset_setup",
-                  on_click=_reset, disabled=options == me.Options(), width="stretch")
+                  on_click=_reset, disabled=options == me.Options() and not numbers, width="stretch")
 
 
 @st.cache_data(show_spinner="Making the PDF…")
@@ -301,6 +335,8 @@ def pdf_download(options: me.Options) -> None:
 
 
 options = setup()
+numbers = me.set_numbers(options, st.session_state["numbers"])
+script = js.script(options, numbers=numbers)
 # The sidebar's bug report names the setup on show
 st.session_state["report_setup"] = page_link(options)
 
@@ -315,12 +351,12 @@ if reasons := me.unsupported(options):
 # What a visitor takes away, at the top rather than at the end of a long page. A row
 # that wraps, rather than columns, which squash on a narrow screen.
 with st.container(horizontal=True, vertical_alignment="center"):
-    setup_menu(options)
+    setup_menu(options, numbers)
     st.download_button("Equations as LaTeX", me.latex_document(options),
                        file_name="model_equations.tex", mime="application/x-tex",
                        icon=":material/download:", key="download_tex")
     pdf_download(options)
-    st.download_button("Julia script", js.script(options), file_name="setup.jl",
+    st.download_button("Julia script", script, file_name="setup.jl",
                        mime="text/x-julia", icon=":material/code:", key="download_jl")
 if "file_error" in st.session_state:
     st.error(st.session_state["file_error"], icon=":material/error:")
@@ -360,4 +396,4 @@ with script_tab:
     st.caption("The setup as SwirlCFD builds and runs it. The values are examples "
                "to change; the script runs in the app's Julia project, or wherever the package "
                "is installed.")
-    st.code(js.script(options), language="julia")
+    st.code(script, language="julia")

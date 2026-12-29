@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- The numbers of a setup on the **Model equations** page: Re, Ra, Pr and the cells, where the
+  setup takes them, which its Julia script, its link and its file follow, and the run page's
+  script too. A turbulent flow keeps its own, for which its script's time steps are worked out.
 - The DGSEM with a variable viscosity, a variable density and elements of unequal sizes on the
   **Model equations** page: how it builds the stress, splits the pressure term and lays out
   its elements, and their scripts.

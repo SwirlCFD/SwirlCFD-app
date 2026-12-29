@@ -359,8 +359,10 @@ if not live_run.available():
 
 if "setup" not in st.session_state:
     st.session_state["setup"] = me.from_query(st.query_params.to_dict())
+    st.session_state["numbers"] = st.query_params.to_dict()
 options = me.normalise(me.Options(**st.session_state["setup"]))
-query = me.to_query(options)
+numbers = me.set_numbers(options, st.session_state["numbers"])
+query = me.to_query(options, numbers)
 st.session_state["report_setup"] = (st.context.url or "") + (f"?{urlencode(query)}" if query else "")
 
 st.markdown(f"**The setup.** {me.summary(options)}")
@@ -381,7 +383,7 @@ steady = right.radio("Run", ["To a steady state", "Up to a time"], horizontal=Tr
 tend = None if steady else right.number_input("Up to the time", min_value=0.01, value=1.0,
                                               step=0.5, key="run_tend")
 
-written = js.script(options, cells=cells, tend=tend)
+written = js.script(options, cells=cells, tend=tend, numbers=numbers)
 # The script in a monospaced font; a new setup, number of cells or time writes it again
 st.html("<style>[class*='st-key-run_script'] textarea "
         "{ font-family: 'Source Code Pro', monospace; font-size: 0.85rem; }</style>")

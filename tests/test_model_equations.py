@@ -2646,3 +2646,42 @@ def test_the_flows_are_setups_of_their_own_and_take_in_every_problem():
     # A variant of a problem still goes by its name, and one of the cavity by none
     assert me.flow(me.Options(problem="step", inlet=True)) == "Laminar: Backward-facing step"
     assert me.flow(me.Options(south="moving")) is None
+
+
+def test_a_setup_takes_the_numbers_its_script_reads():
+    assert set(me.numbers(me.Options())) == {"re", "cells"}
+    # A viscosity that varies is not Re's, and a turbulent flow keeps its numbers
+    assert set(me.numbers(me.Options(viscosity="bingham"))) == {"cells"}
+    assert set(me.numbers(me.Options(problem="heated_cavity"))) == {"ra", "pr", "cells"}
+    for problem in me.TURBULENT_PROBLEMS:
+        assert me.numbers(me.Options(problem=problem)) == {}
+    given = {"re": "400", "cells": "128", "ra": "1e6", "east": "outflow"}
+    assert me.set_numbers(me.Options(), given) == {"re": 400.0, "cells": 128}
+    # A default goes unsaid, and what is no number of the setup's range is left out
+    for value in ("100", "0", "-5", "nan", "inf", "fast", None):
+        assert me.set_numbers(me.Options(), {"re": value}) == {}
+    assert me.set_numbers(me.Options(), {"cells": "65"}) == {}
+    assert me.numbers_outline(me.Options(), given) == "Re = 400, 128 cells"
+
+
+def test_an_address_and_a_file_keep_the_numbers():
+    options, given = me.Options(problem="heated_cavity"), {"ra": 1e6, "cells": 128}
+    query = me.to_query(options, given)
+    assert query == {"problem": "heated_cavity", "ra": "1000000.0", "cells": "128"}
+    assert me.set_numbers(options, query) == given
+    text = me.to_config(options, given)
+    assert me.from_config(text) == options and me.config_numbers(text) == given
+    # Without numbers both are what they were before there were any
+    assert "numbers" not in me.to_config(options)
+    assert me.config_numbers(me.to_config(options)) == {}
+
+
+@pytest.mark.parametrize("numbers, problem", [
+    ({"ra": 1e5}, "takes no number called 'ra'"), ({"re": "400"}, "is not a number"),
+    ({"re": True}, "is not a number"), ({"re": -1}, "is from 1 to 10000"),
+    ({"cells": 65}, "The cells are one of 16, 32, 64, 128, 256"), ([400], "numbers by name"),
+])
+def test_a_file_of_other_numbers_says_what_is_wrong(numbers, problem):
+    config = json.loads(me.to_config(me.Options())) | {"numbers": numbers}
+    with pytest.raises(ValueError, match=re.escape(problem)):
+        me.config_numbers(json.dumps(config))
