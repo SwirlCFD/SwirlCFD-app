@@ -916,7 +916,7 @@
         },
         {
           "name": "max_coefficient",
-          "type": "Float64",
+          "type": "T<:AbstractFloat",
           "note": ""
         }
       ],
@@ -930,12 +930,7 @@
           "doc": ""
         },
         {
-          "signature": "DynamicSmagorinsky(averaged, max_coefficient)",
-          "keywords": [],
-          "doc": ""
-        },
-        {
-          "signature": "DynamicSmagorinsky(averaged::Tuple{Bool, Bool, Bool}, max_coefficient::Float64)",
+          "signature": "DynamicSmagorinsky(averaged::Tuple{Bool, Bool, Bool}, max_coefficient::T)",
           "keywords": [],
           "doc": ""
         }
@@ -1065,22 +1060,22 @@
       "fields": [
         {
           "name": "U",
-          "type": "Array{Float64, 3}",
+          "type": "A<:(AbstractArray{<:Real, 3})",
           "note": ""
         },
         {
           "name": "V",
-          "type": "Array{Float64, 3}",
+          "type": "A<:(AbstractArray{<:Real, 3})",
           "note": ""
         },
         {
           "name": "W",
-          "type": "Array{Float64, 3}",
+          "type": "A<:(AbstractArray{<:Real, 3})",
           "note": ""
         },
         {
           "name": "P",
-          "type": "Array{Float64, 3}",
+          "type": "A<:(AbstractArray{<:Real, 3})",
           "note": ""
         },
         {
@@ -1091,7 +1086,7 @@
       ],
       "methods": [
         {
-          "signature": "Fields3(U::Array{Float64, 3}, V::Array{Float64, 3}, W::Array{Float64, 3}, P::Array{Float64, 3}, grid::G)",
+          "signature": "Fields3(U::A, V::A, W::A, P::A, grid::G)",
           "keywords": [],
           "doc": ""
         },
@@ -1239,32 +1234,32 @@
         },
         {
           "name": "Lx",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
           "name": "Ly",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
           "name": "Lz",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
           "name": "dx",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": "the cells' width along a uniform direction, NaN along a stretched one"
         },
         {
           "name": "dy",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
           "name": "dz",
-          "type": "Float64",
+          "type": "T<:Real",
           "note": ""
         },
         {
@@ -1291,11 +1286,6 @@
       "methods": [
         {
           "signature": "Grid3(N::Int64)",
-          "keywords": [],
-          "doc": ""
-        },
-        {
-          "signature": "Grid3(Nx::Int64, Ny::Int64, Nz::Int64, Lx::Float64, Ly::Float64, Lz::Float64, dx::Float64, dy::Float64, dz::Float64, ends::E, xaxis::X, yaxis::Y, zaxis::Z)",
           "keywords": [],
           "doc": ""
         },
@@ -1327,6 +1317,11 @@
           "keywords": [
             "..."
           ],
+          "doc": ""
+        },
+        {
+          "signature": "Grid3(Nx::Int64, Ny::Int64, Nz::Int64, Lx::T, Ly::T, Lz::T, dx::T, dy::T, dz::T, ends::E, xaxis::X, yaxis::Y, zaxis::Z)",
+          "keywords": [],
           "doc": ""
         },
         {
@@ -2388,7 +2383,7 @@
     {
       "name": "OnDevice",
       "kind": "type",
-      "doc": "    OnDevice(d, backend; precision = nothing)\n\nThe discretization `d`, a [`MAC2`](@ref) in 2D, run on a GPU: `backend` is a KernelAbstractions.jl\nbackend, such as `CUDABackend()` from CUDA.jl or `MetalBackend()` from Metal.jl. Use it as any other\ndiscretization once KernelAbstractions is loaded, which the GPU's package does.\n\n- `precision`: the type of the numbers, `Float64` or `Float32`; by default Float64 where the device\n  has it, and Float32 otherwise, as on Apple's GPUs. In Float32 a steady run's residual stops falling\n  near 10⁻⁷ U/dt, U being the velocity scale: give `simulate` a `tol` above that, or a `tend`.\n\nIt takes every boundary condition, convection scheme, spacing and time scheme of `MAC2`, for a fluid of\nconstant viscosity and density, with scalars and their buoyancy, but without solid blocks or immersed\nbodies. The state's arrays live on the device; [`on_host`](@ref) copies them back.\n\nA problem's [`SwirlCFD.forcing`](@ref) is evaluated on the device if it can run there: the problem\nmust be a plain value (`isbits(pb)`), and the function must neither allocate nor, on a device without\nFloat64, compute with Float64 numbers; `x`, `y` and `t` come as Float32 there. Otherwise it is\nevaluated on the CPU and copied at every substep, which is slower. The same goes for a scalar's\nsource, whose function must be a plain value too.\n\n# Examples\n\n```julia\nusing SwirlCFD, Metal\ns = simulate(LidDrivenCavity(Re = 1000.0), OnDevice(MAC2(512), MetalBackend()), RK3CN(); tol = 1e-3)\non_host(s.state).U\n```",
+      "doc": "    OnDevice(d, backend; precision = nothing)\n\nThe discretization `d`, a [`MAC2`](@ref) in 2D or 3D, run on a GPU: `backend` is a KernelAbstractions.jl\nbackend, such as `CUDABackend()` from CUDA.jl or `MetalBackend()` from Metal.jl. Use it as any other\ndiscretization once KernelAbstractions is loaded, which the GPU's package does.\n\n- `precision`: the type of the numbers, `Float64` or `Float32`; by default Float64 where the device\n  has it, and Float32 otherwise, as on Apple's GPUs. In Float32 a steady run's residual stops falling\n  near 10⁻⁷ U/dt, U being the velocity scale: give `simulate` a `tol` above that, or a `tend`.\n\nIt takes every boundary condition, convection scheme, spacing and time scheme of `MAC2`, for a fluid of\nconstant density, in 2D also of constant viscosity, with scalars and their buoyancy, but without solid\nblocks or immersed bodies. In 3D it takes every [`LESModel`](@ref). The state's arrays live on the device; [`on_host`](@ref) copies them back.\n\nA problem's [`SwirlCFD.forcing`](@ref) is evaluated on the device if it can run there: the problem\nmust be a plain value (`isbits(pb)`), and the function must neither allocate nor, on a device without\nFloat64, compute with Float64 numbers; `x`, `y` and `t` come as Float32 there. Otherwise it is\nevaluated on the CPU and copied at every substep, which is slower. The same goes for a scalar's\nsource, whose function must be a plain value too.\n\n# Examples\n\n```julia\nusing SwirlCFD, Metal\ns = simulate(LidDrivenCavity(Re = 1000.0), OnDevice(MAC2(512), MetalBackend()), RK3CN(); tol = 1e-3)\non_host(s.state).U\n```",
       "supertype": "Discretization",
       "fields": [
         {
@@ -2969,7 +2964,7 @@
       "fields": [
         {
           "name": "constant",
-          "type": "Float64",
+          "type": "T<:AbstractFloat",
           "note": ""
         },
         {
@@ -2988,7 +2983,7 @@
           "doc": ""
         },
         {
-          "signature": "Smagorinsky(constant::Float64, damping::F)",
+          "signature": "Smagorinsky(constant::T, damping::F)",
           "keywords": [],
           "doc": ""
         }
@@ -3607,7 +3602,7 @@
       "fields": [
         {
           "name": "constant",
-          "type": "Float64",
+          "type": "T<:AbstractFloat",
           "note": ""
         }
       ],
@@ -3620,12 +3615,7 @@
           "doc": ""
         },
         {
-          "signature": "Vreman(constant)",
-          "keywords": [],
-          "doc": ""
-        },
-        {
-          "signature": "Vreman(constant::Float64)",
+          "signature": "Vreman(constant::T)",
           "keywords": [],
           "doc": ""
         }
@@ -3639,7 +3629,7 @@
       "fields": [
         {
           "name": "constant",
-          "type": "Float64",
+          "type": "T<:AbstractFloat",
           "note": ""
         }
       ],
@@ -3652,12 +3642,7 @@
           "doc": ""
         },
         {
-          "signature": "WALE(constant)",
-          "keywords": [],
-          "doc": ""
-        },
-        {
-          "signature": "WALE(constant::Float64)",
+          "signature": "WALE(constant::T)",
           "keywords": [],
           "doc": ""
         }
@@ -4244,6 +4229,11 @@
       "methods": [
         {
           "signature": "on_host(st::Fields)",
+          "keywords": [],
+          "doc": ""
+        },
+        {
+          "signature": "on_host(st::Fields3)",
           "keywords": [],
           "doc": ""
         }
