@@ -134,6 +134,9 @@ release notes.
 
 ### Changed
 
+- The sidebar of the **Model equations** page keeps the problem and the fluid in view, and folds
+  the boundary conditions, the scalars, the discretization and the grid away, each with a line
+  that says what it holds.
 - The package is called SwirlCFD now, not IncompressibleCFD, and the app follows it: its
   scripts load it with `using SwirlCFD`, its repository is Yuvraj2710/SwirlCFD-app and it runs
   in the browser at https://yuvraj2710.github.io/SwirlCFD-app/. Setup files saved under the old

@@ -657,6 +657,35 @@ def test_each_condition_renders_its_equations(choices):
     assert equations(at) == expected_equations(me.normalise(me.Options(**choices)))
 
 
+def folded(at):
+    """The sidebar's folded sections, each with its options and the line under it."""
+    lines = [caption.value for caption in at.sidebar.caption]
+    return {section.label: ({widget.key.removeprefix("option_")
+                             for widget in [*section.selectbox, *section.toggle]}, line)
+            for section, line in zip(at.sidebar.expander, lines)}
+
+
+def test_the_sidebar_folds_all_but_the_problem_and_the_fluid():
+    at = equations_page()
+    assert [heading.value for heading in at.sidebar.subheader] == ["Problem", "Fluid"]
+    assert not any(section.proto.expanded for section in at.sidebar.expander)
+    sections = folded(at)
+    assert list(sections) == ["Boundary conditions", "Scalars", "Discretization", "Grid"]
+    assert options_shown(at) - set.union(*(names for names, _ in sections.values())) == {
+        "problem", "viscosity", "density"}
+    assert {heading: line for heading, (_, line) in sections.items()} == me.outline(me.Options())
+
+
+def test_the_line_under_a_folded_section_follows_its_choices():
+    at = choose(equations_page(), "discretization", "dgsem")
+    choose(at, "time_scheme", "ab2")
+    assert folded(at)["Discretization"][1] == "DGSEM, AB2"
+    # A problem of the package sets its sides and its scalar, which leave the sidebar
+    choose(at, "problem", "step")
+    assert list(folded(at)) == ["Discretization", "Grid"]
+    assert folded(at)["Discretization"][1] == "DGSEM, AB2"
+
+
 def test_periodic_sides_come_in_opposite_pairs_in_the_sidebar():
     at = equations_page()
     north = at.sidebar.selectbox(key="option_north")
@@ -755,13 +784,12 @@ SECOND_SCALAR_OPTIONS = {"second_scalar_south", "second_scalar_east", "second_sc
                          "second_scalar_west", "second_scalar_buoyancy"}
 
 
-def test_a_second_scalar_shows_its_options_under_a_heading_of_its_own():
+def test_a_second_scalar_shows_its_options_with_the_first():
     at = equations_page()
     assert "second_scalar" not in options_shown(at)
     at.sidebar.toggle(key="option_scalar").set_value(True).run()
     assert "second_scalar" in options_shown(at)
     assert not SECOND_SCALAR_OPTIONS & options_shown(at)
-    assert "Second scalar" in [heading.value for heading in at.sidebar.subheader]
     at.sidebar.toggle(key="option_second_scalar").set_value(True).run()
     assert SECOND_SCALAR_OPTIONS <= options_shown(at)
     at.sidebar.toggle(key="option_second_scalar_buoyancy").set_value(True).run()
@@ -774,7 +802,6 @@ def test_a_second_scalar_shows_its_options_under_a_heading_of_its_own():
     # The second goes with the first
     at.sidebar.toggle(key="option_scalar").set_value(False).run()
     assert not ({"second_scalar"} | SECOND_SCALAR_OPTIONS) & options_shown(at)
-    assert "Second scalar" not in [heading.value for heading in at.sidebar.subheader]
 
 
 @pytest.mark.parametrize("model", ["prescribed", "power_law", "bingham", "carreau", "k_epsilon",

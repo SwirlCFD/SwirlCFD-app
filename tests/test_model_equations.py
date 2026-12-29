@@ -2601,3 +2601,35 @@ def test_rk3cn_takes_the_package_s_step_on_the_channel_s_cells_clustered_at_its_
         assert "the package's example of the channel, `dt = 0.05`" in stepping.after
     kepsilon = me.normalise(me.Options(problem="turbulent_channel", viscosity="k_epsilon"))
     assert "`dt = 0.05`" not in section(kepsilon, "Time stepping").after
+
+
+@pytest.mark.parametrize("choices, section, expected", [
+    ({}, "Boundary conditions", "South, east and west at rest; north moving"),
+    ({"ramp": True, "body": "turning"}, "Boundary conditions",
+     "South, east and west at rest; north moving; the lid sped up from rest; a turning cylinder"),
+    ({"east": "periodic", "south": "free_slip"}, "Boundary conditions",
+     "South free-slip; east and west periodic; north moving"),
+    ({}, "Scalars", "None"),
+    ({"scalar": True}, "Scalars", "c, passive"),
+    ({"scalar": True, "buoyancy": True, "second_scalar": True}, "Scalars", "c and T, c buoyant"),
+    ({"scalar": True, "buoyancy": True, "second_scalar": True, "second_scalar_buoyancy": True},
+     "Scalars", "c and T, c and T buoyant"),
+    ({}, "Discretization", "MAC2, RK3CN"),
+    ({"convection": "van_leer", "time_scheme": "rk3"}, "Discretization", "MAC2, VanLeer, RK3"),
+    ({}, "Grid", "Uniform"),
+    ({"x_spacing": "west"}, "Grid", "x: clustered toward the west side; y: uniform"),
+])
+def test_the_outline_says_each_section_in_a_few_words(choices, section, expected):
+    assert me.outline(me.Options(**choices))[section] == expected
+
+
+def test_the_choices_for_an_option_depend_only_on_those_before_it():
+    # So that the sidebar may show the options in an order of its own
+    setups = list(me.EXAMPLES.values()) + [
+        me.normalise(me.Options(problem=problem, viscosity=viscosity, x_spacing="west"))
+        for problem in me.PROBLEMS for viscosity in me.VISCOSITIES]
+    for options in setups:
+        before = {}
+        for name in me.OPTION_NAMES:
+            assert me.choices(name, options) == me.choices(name, me.Options(**before)), name
+            before[name] = getattr(options, name)
