@@ -604,6 +604,12 @@ def pick(at, flow):
     return at.sidebar.selectbox(key="flow").select(flow).run()
 
 
+def settled(at):
+    """The options the setup leaves one choice, by their label, as the sidebar says them."""
+    return dict(re.fullmatch(r"(.*): \*\*(.*)\*\*", line.value).groups()
+                for line in at.sidebar.markdown)
+
+
 def texts(at):
     return [element.value for element in at.main.markdown]
 
@@ -691,13 +697,19 @@ def test_the_line_under_a_folded_section_follows_its_choices():
     assert folded(at)["Discretization"][1] == "MAC2, RK3CN"
 
 
+def offered(options):
+    """The options that apply to a setup and leave a choice to make."""
+    return {name for name in me.OPTION_NAMES if name != "problem"
+            and len(me.choices(name, options) or ()) > 1}
+
+
 def test_periodic_sides_come_in_opposite_pairs_in_the_sidebar():
     at = equations_page()
     north = at.sidebar.selectbox(key="option_north")
-    assert me.CONDITIONS["periodic"] not in north.options and not north.disabled
+    assert me.CONDITIONS["periodic"] not in north.options and not settled(at)
     choose(at, "south", "periodic")
-    north = at.sidebar.selectbox(key="option_north")
-    assert north.value == "periodic" and north.disabled
+    assert "north" not in options_shown(at)
+    assert settled(at) == {"North side, y = Ly": "Periodic"}
 
 
 def test_the_ramp_shows_only_with_the_lid():
@@ -727,8 +739,8 @@ def test_the_scalar_is_periodic_with_the_flow_in_the_sidebar():
     at = equations_page()
     at.sidebar.toggle(key="option_scalar").set_value(True).run()
     choose(at, "east", "periodic")
-    west = at.sidebar.selectbox(key="option_scalar_west")
-    assert west.value == "periodic" and west.disabled
+    assert "scalar_west" not in options_shown(at)
+    assert settled(at)["Scalar on the west side"] == "Periodic"
 
 
 def test_the_buoyancy_adds_its_force_to_the_momentum_balance():
@@ -748,17 +760,21 @@ def test_the_buoyancy_adds_its_force_to_the_momentum_balance():
 def test_a_problem_of_the_package_leaves_only_the_discretization_to_pick(problem, own):
     at = equations_page(problem=problem)
     assert not at.exception
-    assert options_shown(at) == {*own, "discretization", "convection", "time_scheme",
-                                 "x_spacing", "y_spacing"}
+    applying = {*own, "discretization", "convection", "time_scheme", "x_spacing", "y_spacing"}
+    options = me.normalise(me.Options(problem=problem))
+    assert {name for name in me.OPTION_NAMES
+            if me.choices(name, options) is not None} - {"problem"} == applying
+    assert options_shown(at) == offered(options)
+    assert len(settled(at)) == len(applying - offered(options))
     assert equations(at) == expected_equations(me.Options(problem=problem))
     assert at.query_params["problem"] == problem
     if own == {"viscosity"}:
         # The k-ε model, the step's only one; the channel takes the low-Reynolds-number ones
         # too
-        viscosity = at.sidebar.selectbox(key="option_viscosity")
-        assert viscosity.value == "k_epsilon"
-        assert viscosity.disabled == (problem == "turbulent_step")
-        if problem == "turbulent_channel":
+        if problem == "turbulent_step":
+            assert settled(at)["Viscosity"] == me.VISCOSITIES["k_epsilon"]
+        else:
+            assert at.sidebar.selectbox(key="option_viscosity").value == "k_epsilon"
             choose(at, "viscosity", "chien")
             assert not at.exception
             assert equations(at) == expected_equations(me.Options(problem=problem,
@@ -828,8 +844,7 @@ def test_each_viscosity_model_renders_its_equations(model):
 
 def test_a_turbulence_model_goes_with_a_scalar_and_keeps_the_density_constant():
     at = choose(equations_page(), "viscosity", "k_epsilon")
-    density = at.sidebar.selectbox(key="option_density")
-    assert density.value == "constant" and density.disabled
+    assert settled(at)["Density"] == "Constant"
     at.sidebar.toggle(key="option_scalar").set_value(True).run()
     viscosity = at.sidebar.selectbox(key="option_viscosity")
     assert not at.exception
@@ -846,8 +861,7 @@ def test_the_density_follows_the_scalar_where_it_does_not_push():
     assert not at.exception
     assert equations(at) == expected_equations(me.Options(scalar=True, density="scalar"))
     at.sidebar.toggle(key="option_buoyancy").set_value(True).run()
-    density = at.sidebar.selectbox(key="option_density")
-    assert density.value == "constant" and density.disabled
+    assert settled(at)["Density"] == "Constant"
 
 
 def test_stretched_cells_add_the_grid():
@@ -926,7 +940,7 @@ def test_a_scalar_setup_opens_from_its_address():
 def test_a_choice_ruled_out_comes_back_when_it_is_allowed_again():
     at = choose(equations_page(), "north", "free_slip")
     choose(at, "south", "periodic")
-    assert at.sidebar.selectbox(key="option_north").value == "periodic"
+    assert settled(at) == {"North side, y = Ly": "Periodic"}
     choose(at, "south", "no_slip")
     assert at.sidebar.selectbox(key="option_north").value == "free_slip"
 
@@ -1100,7 +1114,8 @@ def test_a_flow_of_the_menu_sets_up_the_sidebar(name):
     assert dict(at.query_params) == me.to_query(options)
     # A problem of the package sets its sides, which the sidebar leaves out
     for side in me.SIDES if options.problem == "cavity" else ():
-        assert at.sidebar.selectbox(key=f"option_{side}").value == options.condition(side)
+        if side in offered(options):
+            assert at.sidebar.selectbox(key=f"option_{side}").value == options.condition(side)
     assert at.sidebar.selectbox(key="flow").value == name
 
 

@@ -142,15 +142,18 @@ def _remember(name: str) -> None:
 
 
 def _option(name: str, allowed: dict, value) -> None:
-    """The widget of an option, at its value in the setup."""
+    """The widget of an option, at its value in the setup; or, where the setup leaves it one
+    choice, a line that says which."""
+    if len(allowed) == 1:
+        st.markdown(f"{LABELS[name]}: **{allowed[value]}**", help=HELP.get(name))
+        return
     key = f"option_{name}"
     st.session_state[key] = value
     common = dict(key=key, help=HELP.get(name), on_change=_remember, args=(name,))
     if allowed is me.BOOLEAN:
         st.toggle(LABELS[name], **common)
     else:
-        st.selectbox(LABELS[name], list(allowed), format_func=allowed.get,
-                     disabled=len(allowed) == 1, **common)
+        st.selectbox(LABELS[name], list(allowed), format_func=allowed.get, **common)
 
 
 def _options(names: tuple[str, ...], options: me.Options) -> None:
