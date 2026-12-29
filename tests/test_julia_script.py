@@ -691,3 +691,26 @@ def test_the_dgsem_takes_each_model_of_the_fluid():
         code = js.script(me.Options(discretization="dgsem", **changes))
         assert "disc = DGSEM(8, 8, 4)" in code and "simulate(pb, disc" in code
         assert "beyond the discretization" not in code
+
+
+@pytest.mark.parametrize("choices, numbers, expected", [
+    ({}, {"re": 400, "cells": 128}, ["LidDrivenCavity(Re = 400.0,", "MAC2(128, 128)"]),
+    ({"east": "outflow", "west": "inflow"}, {"re": 40}, ["pb = Setup(LidDrivenCavity(Re = 40.0,"]),
+    ({"problem": "step"}, {"re": 200}, ["BackwardFacingStep(Re = 200.0,"]),
+    ({"problem": "heated_cavity"}, {"ra": 1e6, "pr": 7}, ["Ra = 1000000.0, Pr = 7.0,"]),
+    ({"problem": "rayleigh_benard"}, {"ra": 2500}, ["RayleighBenard(Ra = 2500.0, Pr = 0.71,"]),
+    ({"problem": "rayleigh_taylor"}, {"re": 500}, ["reynolds = 500.0,"]),
+    ({"discretization": "dgsem"}, {"cells": 16}, ["DGSEM(2, 2, 4)"]),
+])
+def test_the_script_takes_the_numbers_given(choices, numbers, expected):
+    options = me.Options(**choices)
+    script = js.script(options, numbers=numbers)
+    assert all(text in script for text in expected)
+    assert script != js.script(options)
+
+
+def test_every_number_a_setup_takes_changes_its_script():
+    for name, options in me.FLOWS.items():
+        for number, kind in me.numbers(options).items():
+            value = 128 if number == "cells" else kind.default / 2
+            assert js.script(options, numbers={number: value}) != js.script(options), (name, number)

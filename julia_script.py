@@ -250,18 +250,21 @@ def _turbulent_dt(o: me.Options) -> str:
     return _TURBULENT_DT[_flow(o)][narrowest][o.time_scheme]
 
 
-def _cavity(o: me.Options) -> str:
+def _cavity(o: me.Options, given: dict) -> str:
     tramp = "1.0" if o.ramp else "0.0"
-    return f"LidDrivenCavity(Re = 100.0, ulid = 1.0, tramp = {tramp}, Lx = 1.0, Ly = 1.0)"
+    return f"LidDrivenCavity(Re = {given.get('re', 100.0)}, ulid = 1.0, tramp = {tramp}, Lx = 1.0, Ly = 1.0)"
 
 
-def _package_problem(o: me.Options, cells: int) -> list[str]:
-    """The lines that build one of the package's problems, at its type's defaults."""
+def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
+    """The lines that build one of the package's problems, at its type's defaults but for the
+    numbers given."""
+    ra, pr = given.get("ra"), given.get("pr", 0.71)
     if o.problem == "step":
         return ["# The step: Re, the length L of the channel behind it, and that of the inlet "
                 "channel ahead",
                 "# of it, or 0.0 for none",
-                f"pb = BackwardFacingStep(Re = 800.0, L = 30.0, inlet = {_INLET if o.inlet else 0.0})"]
+                f"pb = BackwardFacingStep(Re = {given.get('re', 800.0)}, L = 30.0, "
+                f"inlet = {_INLET if o.inlet else 0.0})"]
     if o.problem == "cylinder_channel":
         return ["# Schäfer & Turek's cylinder in a channel: case 1, 2 or 3",
                 f"pb = CylinderInChannel(case = {o.case})"]
@@ -281,7 +284,7 @@ def _package_problem(o: me.Options, cells: int) -> list[str]:
                 "Tu = 0.01,",
                 "                           ratio = 10.0, model = KEpsilon())"]
     if o.immiscible:
-        return _phase_problem(o, cells)
+        return _phase_problem(o, cells, given)
     ends = ", ends = :conducting" if o.ends == "conducting" else ""
     if o.turbulent_convection:
         return ["# " + line for line in _wrap(
@@ -292,15 +295,15 @@ def _package_problem(o: me.Options, cells: int) -> list[str]:
                 f"pb = WithViscosity(pb, {me.TURBULENCE_TYPES[o.viscosity]}())"]
     if o.problem == "heated_cavity":
         return ["# The cavity: Ra, Pr and its height H, in units of its width",
-                f"pb = DifferentiallyHeatedCavity(Ra = 1e5, Pr = 0.71, H = 1.0{ends})"]
+                f"pb = DifferentiallyHeatedCavity(Ra = {ra or '1e5'}, Pr = {pr}, H = 1.0{ends})"]
     return ["# The layer: Ra, Pr, its length L, in units of its height, whether it is periodic "
             "along x,",
             "# and the amplitude of the perturbation the temperature starts with",
-            f"pb = RayleighBenard(Ra = 1e4, Pr = 0.71, L = 1.0, "
+            f"pb = RayleighBenard(Ra = {ra or '1e4'}, Pr = {pr}, L = 1.0, "
             f"periodic = {'true' if o.periodic else 'false'}, perturbation = 0.01)"]
 
 
-def _phase_problem(o: me.Options, cells: int) -> list[str]:
+def _phase_problem(o: me.Options, cells: int, given: dict) -> list[str]:
     """The lines that build one of the package's problems of two fluids: of a phase field, its
     interface two cells wide, as the package's examples have it, or of a volume fraction or a
     conservative level set, and the rest at its type's defaults."""
@@ -351,8 +354,8 @@ def _phase_problem(o: me.Options, cells: int) -> list[str]:
     return ["# The instability: the Atwood number, the Reynolds number, the wave's amplitude, "
             "the surface",
             "# tension, the interface's width, two cells, and the mobility",
-            "pb = RayleighTaylor(atwood = 0.5, reynolds = 3000.0, amplitude = 0.1, tension = "
-            f"1e-3,\n                    {width}, mobility = 1e-4)"]
+            f"pb = RayleighTaylor(atwood = 0.5, reynolds = {given.get('re', 3000.0)}, "
+            f"amplitude = 0.1, tension = 1e-3,\n                    {width}, mobility = 1e-4)"]
 
 
 #: How far a run of two fluids' flow that does not settle goes: the capillary wave 25 of its
@@ -415,13 +418,13 @@ def _cells(o: me.Options, cells: int) -> tuple[int, int]:
     return across * round(30.0 + (_INLET if o.inlet else 0.0)), across
 
 
-def _problem(o: me.Options, cells: int) -> list[str]:
+def _problem(o: me.Options, cells: int, given: dict) -> list[str]:
     """The lines that build the problem pb, wrapped by its scalar and models."""
     if o.problem != "cavity":
-        return _package_problem(o, cells)
+        return _package_problem(o, cells, given)
     if o.cavity_walls:
         lines = ["# The cavity: Re, the lid speed ulid, its ramp time tramp and the size Lx × Ly",
-                 f"pb = {_cavity(o)}"]
+                 f"pb = {_cavity(o, given)}"]
     else:
         lines = [
             "# A problem of its own: the cavity's Re, ulid, tramp, Lx and Ly, with other sides",
@@ -435,7 +438,7 @@ def _problem(o: me.Options, cells: int) -> list[str]:
             "SwirlCFD.boundary_conditions(pb::Setup) = (",
             *[f"    {side} = {_side(o, side)}," for side in me.SIDES],
             ")",
-            f"pb = Setup({_cavity(o)})",
+            f"pb = Setup({_cavity(o, given)})",
         ]
     if o.scalar:
         extra = (["source = (x, y, t) -> 0.0"] if o.source else []) + (
@@ -592,10 +595,14 @@ def _maxit(o: me.Options, dt: str) -> int | None:
     return math.ceil(steps / unit) * unit
 
 
-def script(options: me.Options, cells: int = CELLS, tend: float | None = None) -> str:
-    """The Julia script of a setup: build it on cells × cells cells, run it to a steady
-    state, or up to the time tend, and report the run."""
+def script(options: me.Options, cells: int | None = None, tend: float | None = None,
+           numbers: dict | None = None) -> str:
+    """The Julia script of a setup: build it with the numbers given (me.numbers), on
+    cells × cells cells, or those of the numbers, run it to a steady state, or up to the time
+    tend, and report the run."""
     o = me.normalise(options)
+    given = me.set_numbers(o, numbers or {})
+    cells = cells or given.get("cells", CELLS)
     scheme = _SCHEMES[o.time_scheme]
     # A turbulence model gives the explicit schemes no default step
     explicit = o.turbulent and o.time_scheme != "rk3cn"
@@ -607,7 +614,7 @@ def script(options: me.Options, cells: int = CELLS, tend: float | None = None) -
         "# SwirlCFD app sets out the equations this script solves.",
         "using SwirlCFD",
         "",
-        *_problem(o, cells),
+        *_problem(o, cells, given),
         "",
         *["# " + line for line in _wrap(
             "This setup is beyond the discretization: " + " ".join(me.unsupported(o)), 90)

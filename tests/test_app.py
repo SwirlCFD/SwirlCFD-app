@@ -689,10 +689,11 @@ def test_the_sidebar_folds_all_but_the_problem_and_the_fluid():
     assert [heading.value for heading in at.sidebar.subheader] == ["Fluid"]
     assert not any(section.proto.expanded for section in at.sidebar.expander)
     sections = folded(at)
-    assert list(sections) == ["Boundary conditions", "Scalars", "Discretization", "Grid"]
+    assert list(sections) == ["Boundary conditions", "Scalars", "Discretization", "Grid", "Numbers"]
     assert options_shown(at) - set.union(*(names for names, _ in sections.values())) == {
         "viscosity", "density"}
-    assert {heading: line for heading, (_, line) in sections.items()} == me.outline(me.Options())
+    assert {heading: line for heading, (_, line) in sections.items()} == me.outline(me.Options()) | {
+        "Numbers": "Re = 100, 64 cells"}
 
 
 def test_the_line_under_a_folded_section_follows_its_choices():
@@ -701,7 +702,7 @@ def test_the_line_under_a_folded_section_follows_its_choices():
     assert folded(at)["Discretization"][1] == "DGSEM, AB2"
     # A problem of the package sets its sides and its scalar, which leave the sidebar
     pick(at, "Laminar: Backward-facing step")
-    assert list(folded(at)) == ["Discretization", "Grid"]
+    assert list(folded(at)) == ["Discretization", "Grid", "Numbers"]
     assert folded(at)["Discretization"][1] == "MAC2, RK3CN"
 
 
@@ -1125,6 +1126,46 @@ def test_a_flow_of_the_menu_sets_up_the_sidebar(name):
         if side in offered(options):
             assert at.sidebar.selectbox(key=f"option_{side}").value == options.condition(side)
     assert at.sidebar.selectbox(key="flow").value == name
+
+
+def test_the_script_the_link_and_the_file_follow_the_numbers():
+    at = equations_page()
+    at.sidebar.number_input(key="number_re").set_value(400.0).run()
+    at.sidebar.select_slider(key="number_cells").set_value(128).run()
+    assert not at.exception
+    given = {"re": 400.0, "cells": 128}
+    script = js.script(me.Options(), numbers=given)
+    assert script.strip() in [code.value.strip() for code in at.main.code]
+    assert dict(at.query_params) == {"re": "400.0", "cells": "128"}
+    assert at.main.code[0].value.endswith("?re=400.0&cells=128")
+    assert "Re = 400, 128 cells" in [caption.value for caption in at.sidebar.caption]
+    # The run page takes them, on cells of its own
+    run = run_page(at)
+    if run.text_area:
+        assert "Re = 400.0" in run.text_area[0].value
+    at.switch_page("equations_page.py").run()
+    assert at.sidebar.number_input(key="number_re").value == 400.0
+    # Another flow starts afresh, and so does a reset
+    pick(at, "Laminar: Backward-facing step")
+    assert at.sidebar.number_input(key="number_re").value == 800.0
+    at.sidebar.number_input(key="number_re").set_value(200.0).run()
+    at.main.button(key="reset_setup").click().run()
+    assert not at.query_params
+
+
+def test_a_link_and_a_file_open_at_their_numbers():
+    at = equations_page(problem="heated_cavity", ra="1e6")
+    assert at.sidebar.number_input(key="number_ra").value == 1e6
+    config = me.to_config(me.Options(), {"re": 250.0})
+    uploader(at).set_value(("setup.json", config.encode(), "application/json"))
+    at.run()
+    assert not at.exception and not at.main.error
+    assert at.sidebar.number_input(key="number_re").value == 250.0
+
+
+def test_a_turbulent_flow_keeps_its_numbers():
+    at = pick(equations_page(), "Turbulent: Channel")
+    assert not at.sidebar.number_input and "Numbers" not in folded(at)
 
 
 def test_a_bug_report_from_the_page_names_its_setup_and_no_other_page_keeps_it():

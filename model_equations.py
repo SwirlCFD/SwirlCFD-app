@@ -550,6 +550,69 @@ def flow(options: Options) -> Optional[str]:
     return same[0] if same else None
 
 
+# ── the numbers of a setup ───────────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class Number:
+    """A number of a setup's script the visitor may set: what it is, its value unless set, and
+    the least and the most it takes."""
+    label: str
+    default: float
+    low: float
+    high: float
+
+
+#: The cells along each direction to choose from: even, as MAC2 needs, and whole numbers of
+#: the DGSEM's elements.
+CELL_CHOICES = (16, 32, 64, 128, 256)
+_CELLS = Number("Cells", 64, CELL_CHOICES[0], CELL_CHOICES[-1])
+_PRANDTL = Number("Pr", 0.71, 0.01, 100.0)
+_PROBLEM_NUMBERS = {
+    "step": {"re": Number("Re", 800.0, 1.0, 3000.0)},
+    "heated_cavity": {"ra": Number("Ra", 1e5, 1.0, 1e8), "pr": _PRANDTL},
+    "rayleigh_benard": {"ra": Number("Ra", 1e4, 1.0, 1e6), "pr": _PRANDTL},
+    "rayleigh_taylor": {"re": Number("Re", 3000.0, 1.0, 1e4)},
+}
+
+
+def numbers(options: Options) -> dict[str, Number]:
+    """The numbers a visitor may set for a setup, by name. A turbulent flow keeps its own: its
+    script's time steps and cells at the walls are worked out for them. Re sets the cavity's
+    viscosity only where that is constant."""
+    o = normalise(options)
+    if o.turbulent:
+        return {}
+    found = dict(_PROBLEM_NUMBERS.get(o.problem, {}))
+    if o.problem == "cavity" and o.viscosity == "constant":
+        found["re"] = Number("Re", 100.0, 1.0, 1e4)
+    return found | {"cells": _CELLS}
+
+
+def set_numbers(options: Options, given: dict) -> dict[str, float]:
+    """Those of the numbers given that the setup takes, less those at their defaults and those
+    out of their range."""
+    found = {}
+    for name, number in numbers(options).items():
+        try:
+            value = float(given[name])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if name == "cells" and value not in CELL_CHOICES:
+            continue
+        if number.low <= value <= number.high and value != number.default:
+            found[name] = int(value) if name == "cells" else value
+    return found
+
+
+def numbers_outline(options: Options, given: dict) -> str:
+    """The numbers of a setup in a few words."""
+    values = {name: number.default for name, number in numbers(options).items()}
+    values |= set_numbers(options, given)
+    return ", ".join(f"{value} cells" if name == "cells" else
+                     f"{numbers(options)[name].label} = {value:g}"
+                     for name, value in values.items())
+
+
 # ── the setup in an address ──────────────────────────────────────────────────
 
 _TRUE, _FALSE = "yes", "no"
@@ -564,16 +627,17 @@ _ALL_VALUES = {"problem": PROBLEMS} | {side: CONDITIONS for side in SIDES} | {
     f"second_scalar_{side}": SCALAR_CONDITIONS for side in SIDES}
 
 
-def to_query(options: Options) -> dict[str, str]:
-    """The query parameters of an address that opens at options: the choices that
-    differ from the defaults, so that the default setup has an address without any."""
+def to_query(options: Options, given: dict | None = None) -> dict[str, str]:
+    """The query parameters of an address that opens at options, and at the numbers given: the
+    choices and numbers that differ from the defaults, so that the default setup has an address
+    without any."""
     options, defaults = normalise(options), Options()
     query = {}
     for name in OPTION_NAMES:
         value = getattr(options, name)
         if value != getattr(defaults, name):
             query[name] = (_TRUE if value else _FALSE) if isinstance(value, bool) else value
-    return query
+    return query | {name: repr(value) for name, value in set_numbers(options, given or {}).items()}
 
 
 def from_query(query: dict[str, str]) -> dict:
@@ -601,12 +665,15 @@ OLD_CONFIG_KIND = "IncompressibleCFD model equations setup"
 CONFIG_VERSION = 1
 
 
-def to_config(options: Options) -> str:
+def to_config(options: Options, given: dict | None = None) -> str:
     """The setup as a JSON file: every choice by name, those that do not apply at their
-    defaults, so that the file names the setup whatever the page's defaults become."""
+    defaults, so that the file names the setup whatever the page's defaults become; and the
+    numbers given, where they are not the setup's own."""
     options = normalise(options)
+    own = set_numbers(options, given or {})
     return json.dumps({"kind": CONFIG_KIND, "version": CONFIG_VERSION,
-                       "setup": {name: getattr(options, name) for name in OPTION_NAMES}},
+                       "setup": {name: getattr(options, name) for name in OPTION_NAMES}}
+                      | ({"numbers": own} if own else {}),
                       indent=2, ensure_ascii=False) + "\n"
 
 
@@ -639,6 +706,27 @@ def from_config(text: str | bytes) -> Options:
             raise ValueError(f"The choice {name!r} is one of "
                              + ", ".join(map(repr, _ALL_VALUES[name])) + f", not {value!r}.")
     return normalise(Options(**setup))
+
+
+def config_numbers(text: str | bytes) -> dict[str, float]:
+    """The numbers of a setup file, which from_config opens, or a ValueError for one the setup
+    does not take."""
+    options, given = from_config(text), json.loads(text).get("numbers", {})
+    if not isinstance(given, dict):
+        raise ValueError('The "numbers" of the file are not numbers by name.')
+    taken = numbers(options)
+    for name, value in given.items():
+        if name not in taken:
+            raise ValueError(f"The setup takes no number called {name!r}.")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"The number {name!r} is not a number: {value!r}.")
+        if name == "cells" and value not in CELL_CHOICES:
+            raise ValueError("The cells are one of " + ", ".join(map(str, CELL_CHOICES))
+                             + f", not {value!r}.")
+        if not taken[name].low <= value <= taken[name].high:
+            raise ValueError(f"The number {name!r} is from {taken[name].low:g} to "
+                             f"{taken[name].high:g}, not {value!r}.")
+    return set_numbers(options, given)
 
 
 def all_options(**fixed) -> Iterator[Options]:
