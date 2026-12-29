@@ -155,8 +155,9 @@ release notes.
 - Where a setup leaves an option one choice, the sidebar of the **Model equations** page says it
   in a line, rather than in a menu that cannot be opened.
 - A **Setup** menu at the top of the **Model equations** page holds what was spread over the
-  sidebar and the page: the setup's link, saving it, opening a file, and the way back to the
-  defaults.
+  sidebar and the page: the setup's link, saving it and opening a file.
+- The button that resets a setup to the defaults, **Reset**, is in the sidebar, under the menus
+  of flows.
 - Two menus, **Flow** and **Problem**, in place of the example and problem menus of the **Model
   equations** page: the kind of flow, laminar, with heat or a scalar, turbulent or two-phase,
   and then the package's problems and setups of the cavity of that kind. They name the flow on
