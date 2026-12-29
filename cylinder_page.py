@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 import validation as va
-from charts import GREY, ORANGE, PAPER, TEAL, VIOLET, described, provenance
+from charts import GREY, ORANGE, PAPER, TEAL, VIOLET, described, played, provenance
 
 EXAMPLE = "https://github.com/Yuvraj2710/SwirlCFD/tree/master/examples/cylinder_channel"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
@@ -77,17 +77,15 @@ def against_time(case: int, name: str, label: str, grids: tuple, summary: str,
     described(chart.properties(title=label, height=320), summary, frame)
 
 
-def vortices() -> None:
-    """Case 2's vorticity at t = 12, drawn to scale."""
-    field = va.read("cylinder_channel_vorticity.csv")
-    found = pd.DataFrame({name: field.column(name) for name in field.header})
+def vorticity_map(found: pd.DataFrame, length: float, title: str) -> alt.LayerChart:
+    """The vorticity at nodes 0.01 apart in the channel's first length, drawn to scale."""
     # The nodes are 3 pixels apart, and each block reaches 2 either side of its own, on the
     # pixels' edges, to leave no seams
     pixels = 3 / 0.01
     half = 2 / pixels
     drawn = found.assign(x1=found["x"] - half, x2=found["x"] + half,
                          y1=found["y"] - half, y2=found["y"] + half)
-    x = alt.X("x1:Q", title="x", scale=alt.Scale(domain=[0, 2.2], nice=False),
+    x = alt.X("x1:Q", title="x", scale=alt.Scale(domain=[0, length], nice=False),
               axis=alt.Axis(values=[0, 0.5, 1, 1.5, 2]))
     y = alt.Y("y1:Q", title="y", scale=alt.Scale(domain=[0, 0.41], nice=False),
               axis=alt.Axis(values=[0, 0.2, 0.4]))
@@ -98,19 +96,45 @@ def vortices() -> None:
     angle = np.linspace(0, 2 * np.pi, 73)
     circle = pd.DataFrame({"x1": 0.2 + 0.05 * np.cos(angle), "y1": 0.2 + 0.05 * np.sin(angle),
                            "k": range(73)})
-    chart = (alt.Chart(drawn).mark_rect().encode(
+    chart = (alt.Chart(drawn).mark_rect(clip=True).encode(
                  x=x, x2="x2:Q", y=y, y2="y2:Q", color=colour,
                  tooltip=[alt.Tooltip("x:Q", format=".2f"), alt.Tooltip("y:Q", format=".2f"),
                           alt.Tooltip("vorticity:Q", title="ω", format=".1f")])
              + alt.Chart(circle).mark_line(filled=True, fill=GREY, color=GREY).encode(
                  x=x, y=y, order="k:Q"))
-    described(chart.properties(title="Case 2: the vorticity at t = 12", width=2.2 * pixels,
-                               height=0.41 * pixels, autosize=alt.AutoSizeParams(type="pad")),
+    return chart.properties(title=title, width=length * pixels, height=0.41 * pixels,
+                            autosize=alt.AutoSizeParams(type="pad"))
+
+
+def vortices() -> None:
+    """Case 2's vorticity at t = 12."""
+    field = va.read("cylinder_channel_vorticity.csv")
+    found = pd.DataFrame({name: field.column(name) for name in field.header})
+    described(vorticity_map(found, 2.2, "Case 2: the vorticity at t = 12"),
               "The vorticity ω = ∂v/∂x − ∂u/∂y at t = 12, on 40 cells across the cylinder, the "
               "grey disk: vortices of either sign leave its two sides in turn and drift down the "
               "channel. Beyond ±30, next to the cylinder and the walls, the colours stay at "
               "their ends.",
               found.rename(columns={"vorticity": "ω"}), width="content")
+
+
+def shedding() -> None:
+    """A cycle of case 2's vorticity, played in time."""
+    field = va.read("unsteady_vorticity.csv")
+    found = pd.DataFrame({name: field.column(name) for name in field.header})
+    frames = len(field.header) - 2
+    summary = (f"The vorticity near the cylinder over one cycle of period T, in {frames} "
+               "snapshots, on 20 cells across the cylinder: a vortex leaves its upper side, "
+               "and half a cycle later one of the other sign leaves its lower side.")
+
+    def draw(k: int) -> None:
+        now = found[["x", "y"]].assign(vorticity=found[f"w{k}"])
+        st.altair_chart(vorticity_map(now, 1.5, "Case 2: the vorticity over a cycle")
+                        .properties(description=summary), width="content", key="chart_shedding")
+
+    played("shedding", "t/T", [round(k / frames, 2) for k in range(frames)], draw)
+    st.caption(summary)
+    provenance("unsteady_vorticity.csv")
 
 
 def reference(case: int, quantity: str) -> float:
@@ -176,6 +200,7 @@ st.markdown(
     f"lift's within {within(2, 'cl_min', 'cl_max')}. The drag swings "
     "twice in each cycle, once for the vortex from each side. The lift's swing is what needs the "
     "cells: on 20 across, its maximum is a third short.")
+shedding()
 
 st.header("Case 3: the inflow rising and falling")
 st.markdown(

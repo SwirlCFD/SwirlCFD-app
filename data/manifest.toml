@@ -537,3 +537,13 @@ sources_sha256 = "4b9b0181d8bd2a1c538ff11b70231a0a66ffca208bd12c57899de27a6870bf
 package_version = "0.9.0"
 script = "slow/turning_cylinder.jl"
 sources_sha256 = "7ae3332f8cacfcebeac412b50cecf944b99d6f43d7e4020a65dfc6cd4b08da97"
+
+["unsteady_interfaces.csv"]
+package_version = "0.9.0"
+script = "slow/unsteady_flows.jl"
+sources_sha256 = "d8ce00598206a7362dac32b23ff81032e723986ab557bb7633947da26102f545"
+
+["unsteady_vorticity.csv"]
+package_version = "0.9.0"
+script = "slow/unsteady_flows.jl"
+sources_sha256 = "d8ce00598206a7362dac32b23ff81032e723986ab557bb7633947da26102f545"
