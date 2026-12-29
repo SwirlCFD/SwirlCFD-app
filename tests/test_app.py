@@ -644,7 +644,7 @@ def test_the_default_setup_renders_its_equations():
     assert titles == [section.title for section in me.sections(options)]
     assert equations(at) == expected_equations(options)
     assert [button.proto.label for button in at.get("download_button")] == [
-        "Equations as LaTeX", "Setup as JSON", "Julia script"]
+        "Save as a file", "Equations as LaTeX", "Julia script"]
     assert at.button(key="make_pdf").label == "Equations as PDF"
 
 
@@ -861,7 +861,7 @@ def test_stretched_cells_add_the_grid():
 
 
 def uploader(at):
-    return at.sidebar.get("file_uploader")[0]
+    return at.main.get("file_uploader")[0]
 
 
 def test_a_setup_file_opens_the_setup_it_names():
@@ -869,7 +869,7 @@ def test_a_setup_file_opens_the_setup_it_names():
     at = equations_page()
     uploader(at).set_value(("setup.json", me.to_config(options).encode(), "application/json"))
     at.run()
-    assert not at.exception and not at.sidebar.error
+    assert not at.exception and not at.main.error
     assert equations(at) == expected_equations(options)
     assert at.query_params["north"] == "no_slip"
     # The uploader clears, so that it names no setup the visitor then changes
@@ -881,10 +881,10 @@ def test_a_file_that_is_not_a_setup_says_so_and_keeps_the_setup():
     uploader(at).set_value(("notes.json", b'{"kind": "notes"}', "application/json"))
     at.run()
     assert not at.exception
-    assert at.sidebar.error[0].value.startswith("notes.json: The file is not a setup file")
+    assert at.main.error[0].value.startswith("notes.json: The file is not a setup file")
     assert equations(at) == expected_equations(me.Options(east="outflow"))
-    at.sidebar.button(key="reset_setup").click().run()
-    assert not at.sidebar.error
+    at.main.button(key="reset_setup").click().run()
+    assert not at.main.error
 
 
 @pytest.mark.parametrize("scheme", ["blend", "superbee"])
@@ -993,7 +993,7 @@ def test_one_button_makes_the_pdf_and_another_downloads_it(monkeypatch):
     assert not at.exception
     assert made == [me.Options()]
     labels = [button.proto.label for button in at.get("download_button")]
-    assert labels == ["Equations as LaTeX", "Download the PDF", "Setup as JSON", "Julia script"]
+    assert labels == ["Save as a file", "Equations as LaTeX", "Download the PDF", "Julia script"]
     # Another setup has no PDF yet
     choose(at, "east", "outflow")
     assert at.button(key="make_pdf")
@@ -1042,7 +1042,7 @@ def test_the_site_installs_matplotlib_when_a_pdf_is_asked_for(monkeypatch):
     at.run()
     assert not at.exception
     labels = [button.proto.label for button in at.get("download_button")]
-    assert labels == ["Equations as LaTeX", "Download the PDF", "Setup as JSON", "Julia script"]
+    assert labels == ["Save as a file", "Equations as LaTeX", "Download the PDF", "Julia script"]
 
 
 @pytest.mark.parametrize("failure, expected", [
@@ -1080,15 +1080,15 @@ def test_the_address_and_the_share_link_follow_the_sidebar():
 
 def test_reset_brings_back_the_defaults():
     at = equations_page()
-    assert at.sidebar.button(key="reset_setup").disabled
+    assert at.main.button(key="reset_setup").disabled
     choose(at, "east", "outflow")
     at.sidebar.toggle(key="option_ramp").set_value(True).run()
-    assert not at.sidebar.button(key="reset_setup").disabled
-    at.sidebar.button(key="reset_setup").click().run()
+    assert not at.main.button(key="reset_setup").disabled
+    at.main.button(key="reset_setup").click().run()
     assert not at.exception
     assert equations(at) == expected_equations(me.Options())
     assert not at.query_params
-    assert at.sidebar.button(key="reset_setup").disabled
+    assert at.main.button(key="reset_setup").disabled
 
 
 @pytest.mark.parametrize("name", list(me.FLOWS))
