@@ -1128,6 +1128,32 @@ def test_a_flow_of_the_menu_sets_up_the_sidebar(name):
     assert at.sidebar.selectbox(key="flow").value == name
 
 
+def marks(at):
+    """How many equations of the page are marked as changed."""
+    return sum(text.startswith(":green-badge") for text in texts(at))
+
+
+def test_a_choice_marks_what_it_changes_until_the_next():
+    at = equations_page()
+    assert not marks(at)
+    at.sidebar.toggle(key="option_scalar").set_value(True).run()
+    first = me.changes(me.Options(), me.Options(scalar=True))
+    assert marks(at) == len(first.equations) > 0
+    assert f"Your last choice: {first}." in [caption.value for caption in at.main.caption]
+    # A run that changes no choice keeps the marks, which a toggle hides
+    at.main.toggle(key="show_assumptions").set_value(True).run()
+    assert marks(at) == len(first.equations)
+    at.main.toggle(key="show_changes").set_value(False).run()
+    assert not marks(at)
+    at.main.toggle(key="show_changes").set_value(True).run()
+    choose(at, "time_scheme", "ab2")
+    second = me.changes(me.Options(scalar=True), me.Options(scalar=True, time_scheme="ab2"))
+    assert marks(at) == len(second.equations) > 0
+    # Another flow is a start, not a change
+    pick(at, "Laminar: Backward-facing step")
+    assert not at.exception and not marks(at)
+
+
 def test_the_script_the_link_and_the_file_follow_the_numbers():
     at = equations_page()
     at.sidebar.number_input(key="number_re").set_value(400.0).run()

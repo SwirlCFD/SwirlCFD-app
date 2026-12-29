@@ -186,12 +186,29 @@ def _numbers(options: me.Options) -> None:
                                  "one may never settle, or need finer cells.")
 
 
+def _start_afresh() -> None:
+    """Leave no setup to compare the next with: one started from is not a change to the last."""
+    st.session_state.pop("shown_setup", None)
+    st.session_state.pop("setup_before", None)
+
+
+def what_changed(options: me.Options) -> me.Changes | None:
+    """What the visitor's last choice changed in the equations, until the next one."""
+    shown = st.session_state.get("shown_setup")
+    if shown is not None and shown != options:
+        st.session_state["setup_before"] = shown
+    st.session_state["shown_setup"] = options
+    before = st.session_state.get("setup_before")
+    return None if before is None else me.changes(before, options)
+
+
 def _load_flow() -> None:
     """Start from the flow picked. Clearing the menu changes nothing."""
     if (picked := st.session_state["flow"]) is not None:
         st.session_state["setup"] = asdict(me.FLOWS[picked])
         st.session_state["numbers"] = {}
         st.session_state.pop("file_error", None)
+        _start_afresh()
 
 
 def _open_file(key: str) -> None:
@@ -204,6 +221,7 @@ def _open_file(key: str) -> None:
         opened = me.from_config(upload.getvalue())
         st.session_state["numbers"] = me.config_numbers(upload.getvalue())
         st.session_state["setup"] = asdict(opened)
+        _start_afresh()
         st.session_state.pop("file_error", None)
     except ValueError as error:
         st.session_state["file_error"] = f"{upload.name}: {error}"
@@ -211,6 +229,7 @@ def _open_file(key: str) -> None:
 
 
 def _reset() -> None:
+    _start_afresh()
     st.session_state["setup"] = {}
     st.session_state["numbers"] = {}
     st.session_state.pop("file_error", None)
@@ -334,7 +353,11 @@ def pdf_download(options: me.Options) -> None:
                        type="primary")
 
 
+#: Marks what the last choice changed, in words and an icon, not by its colour alone.
+MARK = ":green-badge[:material/edit: Changed]"
+
 options = setup()
+changed = what_changed(options)
 numbers = me.set_numbers(options, st.session_state["numbers"])
 script = js.script(options, numbers=numbers)
 # The sidebar's bug report names the setup on show
@@ -372,15 +395,24 @@ with equations_tab:
         show_source = st.toggle("Show LaTeX source", value=False, key="show_source",
                                 help="Put the LaTeX of each equation under it, to copy.")
 
+        show_changes = st.toggle("Mark what changed", value=True, key="show_changes",
+                                 help="Mark the equations and symbols that your last choice "
+                                      "in the sidebar brought or changed.")
+    marked = changed if changed is not None and show_changes else None
+    if marked is not None:
+        st.caption(f"Your last choice: {marked}.")
+
     if show_assumptions:
         st.subheader("Assumptions")
         st.markdown("\n".join(f"- {text}" for text in me.assumptions(options)))
 
-    for section, numbers in me.numbered(options):
+    for section, equation_numbers in me.numbered(options):
         st.subheader(section.title)
         if describe and section.text:
             st.markdown(section.text)
-        for equation, number in zip(section.equations, numbers):
+        for equation, number in zip(section.equations, equation_numbers):
+            if marked and equation in marked.equations:
+                st.markdown(MARK)
             st.latex(me.tagged(equation, number))
             if show_source:
                 st.code(equation, language="latex")
@@ -390,7 +422,8 @@ with equations_tab:
 with symbols_tab:
     st.caption("Each symbol of the equations, with the Julia keyword, field or method that "
                "sets it; each exported name opens its entry in the API reference.")
-    st.markdown(me.symbol_table(options, link=api.link))
+    st.markdown(me.symbol_table(options, link=api.link, mark=MARK,
+                                marked=marked.symbols if marked else frozenset()))
 
 with script_tab:
     st.caption("The setup as SwirlCFD builds and runs it. The values are examples "

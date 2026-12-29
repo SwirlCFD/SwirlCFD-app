@@ -3771,6 +3771,40 @@ def tagged(equation: str, number: int) -> str:
     return rf"{equation} \tag{{{number}}}"
 
 
+@dataclass(frozen=True)
+class Changes:
+    """What a setup's page has that another's, the one before it, had not: its equations and
+    its symbols, by their LaTeX; and how many of each are gone."""
+    equations: frozenset[str]
+    symbols: frozenset[str]
+    equations_gone: int
+    symbols_gone: int
+
+    def __bool__(self) -> bool:
+        return bool(self.equations or self.symbols or self.equations_gone or self.symbols_gone)
+
+    def __str__(self) -> str:
+        found = []
+        for name, new, gone in (("equation", self.equations, self.equations_gone),
+                                ("symbol", self.symbols, self.symbols_gone)):
+            if new:
+                found.append(f"{len(new)} {name}{'s' * (len(new) > 1)} new or different")
+            if gone:
+                found.append(f"{gone} {name}{'s' * (gone > 1)} gone")
+        return ", ".join(found) or "the same equations and symbols"
+
+
+def changes(before: Options, after: Options) -> Changes:
+    """What the choices that lead from one setup to another change in the equations. A symbol
+    whose meaning, or whose Julia name, is another is new too."""
+    old, new = ({equation for section in sections(options) for equation in section.equations}
+                for options in (before, after))
+    had, has = ({symbol.tex: symbol for symbol in symbols(options)} for options in (before, after))
+    return Changes(frozenset(new - old),
+                   frozenset(tex for tex, symbol in has.items() if had.get(tex) != symbol),
+                   len(old - new), len(had.keys() - has.keys()))
+
+
 def used_in(options: Options) -> dict[str, list[int]]:
     """The numbers of the equations each symbol is used in, by its TeX: those of the
     sections that declare it."""
@@ -3817,9 +3851,10 @@ def julia_name(reference: str) -> str:
     return reference if name == PACKAGE else f"{name}({field})"
 
 
-def symbol_table(options: Options, link: Callable[[str], str | None] | None = None) -> str:
+def symbol_table(options: Options, link: Callable[[str], str | None] | None = None,
+                 marked: frozenset[str] = frozenset(), mark: str = "") -> str:
     """The symbols as a Markdown table. With link, each Julia name links to the address link
-    gives for its reference, where it gives one."""
+    gives for its reference, where it gives one. The symbols marked have the mark after them."""
     o = normalise(options)
     rows = ["| Symbol | Meaning | Julia | Used in |", "|---|---|---|---|"]
     where = used_in(o)
@@ -3828,7 +3863,8 @@ def symbol_table(options: Options, link: Callable[[str], str | None] | None = No
         address = link(symbol.julia) if link and symbol.julia else None
         if address:
             julia = f"[{julia}]({address})"
-        rows.append(f"| ${symbol.tex}$ | {symbol.meaning} | {julia} | "
+        after = f" {mark}" if symbol.tex in marked else ""
+        rows.append(f"| ${symbol.tex}${after} | {symbol.meaning} | {julia} | "
                     f"{numbers_text(where[symbol.tex])} |")
     return "\n".join(rows)
 
