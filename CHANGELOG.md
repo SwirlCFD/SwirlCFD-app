@@ -134,6 +134,9 @@ release notes.
 
 ### Changed
 
+- A **Setup** menu at the top of the **Model equations** page holds what was spread over the
+  sidebar and the page: the setup's link, saving it, opening a file, and the way back to the
+  defaults.
 - One menu, **Flow**, in place of the example and problem menus of the **Model equations** page:
   the package's problems and setups of the cavity, by kind, searched by typing. It names the
   flow on show, and picking one starts the setup afresh. Links and setup files still open.

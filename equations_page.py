@@ -186,22 +186,13 @@ def _reset() -> None:
     st.session_state.pop("file_error", None)
 
 
-def start_from() -> None:
-    """The top of the sidebar: a flow to start from, a file, and a way back to the defaults."""
-    current = me.normalise(me.Options(**st.session_state["setup"]))
+def pick_flow() -> None:
+    """The top of the sidebar: a flow to start from."""
     # The menu names the flow on show, and none once the visitor makes the cavity another
-    st.session_state["flow"] = me.flow(current)
+    st.session_state["flow"] = me.flow(me.Options(**st.session_state["setup"]))
     st.sidebar.selectbox("Flow", list(me.FLOWS), index=None, key="flow",
                          placeholder="A flow of your own", on_change=_load_flow,
                          help=HELP["flow"])
-    key = f"setup_file_{st.session_state.get('uploads', 0)}"
-    st.sidebar.file_uploader("Open a setup file", type="json", key=key,
-                             on_change=_open_file, args=(key,),
-                             help="A setup saved from this page with \"Setup as JSON\".")
-    if "file_error" in st.session_state:
-        st.sidebar.error(st.session_state["file_error"], icon=":material/error:")
-    st.sidebar.button("Reset to defaults", icon=":material/restart_alt:", key="reset_setup",
-                      on_click=_reset, disabled=current == me.Options(), width="stretch")
 
 
 def setup() -> me.Options:
@@ -209,7 +200,7 @@ def setup() -> me.Options:
     starts at the setup its address names, and the address follows the sidebar."""
     if "setup" not in st.session_state:
         st.session_state["setup"] = me.from_query(st.query_params.to_dict())
-    start_from()
+    pick_flow()
     options = me.normalise(me.Options(**st.session_state["setup"]))
     chosen = me.outline(options)
     with st.sidebar:
@@ -237,12 +228,22 @@ def page_link(options: me.Options) -> str:
     return (st.context.url or "") + (f"?{urlencode(query)}" if query else "")
 
 
-def share(options: me.Options) -> None:
-    """A link to the page at this setup, to copy."""
-    with st.popover("Share this setup", icon=":material/link:"):
-        st.caption("The address of the page follows the sidebar: this link opens it at "
-                   "the setup it shows now.")
+def setup_menu(options: me.Options) -> None:
+    """What a visitor does with the setup as a whole: share it, save it, open another, or go
+    back to the defaults."""
+    with st.popover("Setup", icon=":material/tune:"):
+        st.caption("This link opens the page at the setup it shows now, as the page's own "
+                   "address does.")
         st.code(page_link(options), language=None)
+        st.download_button("Save as a file", me.to_config(options), file_name="setup.json",
+                           mime="application/json", icon=":material/download:",
+                           key="download_json", width="stretch")
+        key = f"setup_file_{st.session_state.get('uploads', 0)}"
+        st.file_uploader("Open a setup file", type="json", key=key,
+                         on_change=_open_file, args=(key,),
+                         help="A setup saved from this menu with \"Save as a file\".")
+        st.button("Reset to defaults", icon=":material/restart_alt:", key="reset_setup",
+                  on_click=_reset, disabled=options == me.Options(), width="stretch")
 
 
 @st.cache_data(show_spinner="Making the PDF…")
@@ -311,16 +312,15 @@ if reasons := me.unsupported(options):
 # What a visitor takes away, at the top rather than at the end of a long page. A row
 # that wraps, rather than columns, which squash on a narrow screen.
 with st.container(horizontal=True, vertical_alignment="center"):
-    share(options)
+    setup_menu(options)
     st.download_button("Equations as LaTeX", me.latex_document(options),
                        file_name="model_equations.tex", mime="application/x-tex",
                        icon=":material/download:", key="download_tex")
     pdf_download(options)
-    st.download_button("Setup as JSON", me.to_config(options), file_name="setup.json",
-                       mime="application/json", icon=":material/data_object:",
-                       key="download_json")
     st.download_button("Julia script", js.script(options), file_name="setup.jl",
                        mime="text/x-julia", icon=":material/code:", key="download_jl")
+if "file_error" in st.session_state:
+    st.error(st.session_state["file_error"], icon=":material/error:")
 
 equations_tab, symbols_tab, script_tab = st.tabs(
     [":material/function: Equations", ":material/table: Symbols", ":material/code: Julia script"])
