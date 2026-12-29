@@ -13,6 +13,8 @@ release notes.
 
 ### Added
 
+- Marks on the equations and symbols of the **Model equations** page that the last choice in
+  the sidebar brought or changed, with a line that counts them and those gone.
 - The numbers of a setup on the **Model equations** page: Re, Ra, Pr and the cells, where the
   setup takes them, which its Julia script, its link and its file follow, and the run page's
   script too. A turbulent flow keeps its own, for which its script's time steps are worked out.

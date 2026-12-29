@@ -2685,3 +2685,26 @@ def test_a_file_of_other_numbers_says_what_is_wrong(numbers, problem):
     config = json.loads(me.to_config(me.Options())) | {"numbers": numbers}
     with pytest.raises(ValueError, match=re.escape(problem)):
         me.config_numbers(json.dumps(config))
+
+
+def test_the_changes_are_the_equations_and_symbols_the_other_setup_had_not():
+    plain, carrying = me.Options(), me.Options(scalar=True)
+    found = me.changes(plain, carrying)
+    equations = [{equation for section in me.sections(options) for equation in section.equations}
+                 for options in (plain, carrying)]
+    assert found.equations == equations[1] - equations[0] and found.equations
+    assert found.symbols and found.symbols <= {symbol.tex for symbol in me.symbols(carrying)}
+    # The way back: what was new is gone
+    back = me.changes(carrying, plain)
+    assert back.equations_gone == len(found.equations)
+    assert "gone" in str(back)
+    assert not me.changes(plain, plain)
+    assert str(me.changes(plain, plain)) == "the same equations and symbols"
+
+
+def test_a_change_marks_the_symbols_in_the_table():
+    options = me.Options(scalar=True)
+    marked = me.changes(me.Options(), options).symbols
+    rows = me.symbol_table(options, marked=marked, mark="NEW").splitlines()[2:]
+    assert [" NEW |" in row for row in rows] == [s.tex in marked for s in me.symbols(options)]
+    assert "NEW" not in me.symbol_table(options)
