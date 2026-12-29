@@ -545,6 +545,28 @@ BENCHMARK_QUANTITIES = {
 }
 
 
+#: The commit of SwirlCFD-Verification whose helpers analyse the benchmarks, as in
+#: julia/results/common.jl.
+VERIFICATION = "dafb9bf3a5793aad3a3a2df3988512c096a81f9b"
+
+
+def _case_helpers(case: str) -> list[str]:
+    """The lines that load a case's helpers from SwirlCFD-Verification."""
+    return [
+        "# The case's helpers, from https://github.com/Yuvraj2710/SwirlCFD-Verification",
+        "using Downloads",
+        f'case, commit = "{case}",',
+        f'               "{VERIFICATION}"',
+        'url = "https://raw.githubusercontent.com/Yuvraj2710/SwirlCFD-Verification/$commit/validation"',
+        "folder = mktempdir()",
+        "mkpath(joinpath(folder, case))",
+        'for file in ("common.jl", "dgsem.jl", "$case/helpers.jl")',
+        '    Downloads.download("$url/$file", joinpath(folder, file))',
+        "end",
+        'include(joinpath(folder, case, "helpers.jl"))',
+    ]
+
+
 def benchmark_script(benchmark: str, cells: int, ra: float | None = None) -> str:
     """The Julia script of one of the gallery's benchmarks, on a grid of `cells` cells
     across: the heated cavity at the Rayleigh number ra, or the backward-facing step at
@@ -560,8 +582,7 @@ def benchmark_script(benchmark: str, cells: int, ra: float | None = None) -> str
             "# the package's example, MAC2 with central convection and RK3CN from rest to a residual",
             "# of 1e-7, analysed by the example's helpers",
             "using SwirlCFD",
-            'include(joinpath(pkgdir(SwirlCFD), "examples", "differentially_heated_cavity",',
-            '                 "helpers.jl"))',
+            *_case_helpers("differentially_heated_cavity"),
             f"s = solve({rayleigh}, {cells})",
             f"r = analyse(s, {rayleigh})",
         ]
@@ -573,8 +594,7 @@ def benchmark_script(benchmark: str, cells: int, ra: float | None = None) -> str
             "# the package's example, MAC2 with central convection and RK3CN from rest to a residual",
             "# of 1e-6, analysed by the example's helpers",
             "using SwirlCFD",
-            'include(joinpath(pkgdir(SwirlCFD), "examples", "backward_facing_step", '
-            '"helpers.jl"))',
+            *_case_helpers("backward_facing_step"),
             f"s = simulate(BackwardFacingStep(L = 30.0), MAC2({30 * cells}, {cells}), RK3CN(); "
             "tol = 1e-6)",
             "r = analyse(s)",

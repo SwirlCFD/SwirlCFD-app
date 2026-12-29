@@ -17,7 +17,7 @@ from charts import GREY, ORANGE, TEAL, described, profile, provenance
 from validation import STEP_CENTRES as CENTRES, STEP_POINTS as POINTS
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
-EXAMPLE = f"{REPOSITORY}/tree/master/examples/backward_facing_step"
+EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/backward_facing_step"
 
 STATIONS = (3, 7, 15)
 

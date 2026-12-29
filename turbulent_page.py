@@ -18,11 +18,11 @@ from charts import (GREY, ORANGE, TALL, authors, compare, compare_profiles, desc
                     movable, provenance, styles, visible)
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
-EXAMPLE = f"{REPOSITORY}/tree/master/examples/turbulent_channel"
-STEP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/turbulent_backward_step"
+EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_channel"
+STEP_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_backward_step"
 TMR = "https://turbmodels.larc.nasa.gov/backstep_val.html"
-SHEAR_EXAMPLE = f"{REPOSITORY}/tree/master/examples/free_shear_flows"
-CAVITY_EXAMPLE = f"{REPOSITORY}/tree/master/examples/turbulent_tall_cavity"
+SHEAR_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/free_shear_flows"
+CAVITY_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_tall_cavity"
 ERCOFTAC = "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case079"
 LICENCE = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 #: The tall cavity's Rayleigh numbers, as its tables name them.

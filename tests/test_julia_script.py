@@ -538,8 +538,11 @@ def test_the_heated_cavity_s_benchmark_makes_the_gallery_s_calls():
     source = (SLOW / "heated_cavity.jl").read_text()
     code = js.benchmark_script("heated_cavity", 16, 1e5)
     assert 'include(joinpath(EXAMPLES, "differentially_heated_cavity", "helpers.jl"))' in source
-    assert ('include(joinpath(pkgdir(SwirlCFD), "examples", "differentially_heated_cavity",\n'
-            '                 "helpers.jl"))\n') in code
+    assert 'case, commit = "differentially_heated_cavity",\n' in code
+    # the helpers are those the results' scripts take, at the same commit
+    common = (SLOW.parent / "common.jl").read_text()
+    assert f'const VERIFICATION = "{js.VERIFICATION}"\n' in common
+    assert f'"{js.VERIFICATION}"\n' in code
     assert "s = solve(Ra, N)" in source and "r = analyse(s, Ra)" in source
     assert "s = solve(1e5, 16)\nr = analyse(s, 1e5)\n" in code
     names = {name: field for field, name in re.findall(r':(\w+) => "(\w+)"', source)}

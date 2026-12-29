@@ -1,4 +1,4 @@
-# The order in space around an immersed body, as the package's study studies/turning_cylinder.jl finds it: a
+# The order in space around an immersed body, as SwirlCFD-Verification's convergence/turning_cylinder.jl finds it: a
 # cylinder of radius 0.2 at the centre of the unit box, at rest or turning at 2, in a fluid that turns
 # rigidly at 1 far from it, u_θ = A r + B/r, a steady solution of the Navier-Stokes equations whose torque
 # on the cylinder is -4πνB. MAC2 to its steady state with RK3CN on 32 to 512 cells: the largest errors of

@@ -21,12 +21,12 @@ from charts import (GREY, ORANGE, PAPER, TEAL, VIOLET, compare, described, movab
                     provenance, styles, visible)
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
-DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
-WAVE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/capillary_wave"
-BUBBLE_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rising_bubble"
-TAYLOR_EXAMPLE = f"{REPOSITORY}/tree/master/examples/rayleigh_taylor"
-ADVECTION_EXAMPLE = f"{REPOSITORY}/tree/master/examples/interface_advection"
-DAM_EXAMPLE = f"{REPOSITORY}/tree/master/examples/dam_break"
+DROP_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/static_drop"
+WAVE_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/capillary_wave"
+BUBBLE_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/rising_bubble"
+TAYLOR_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/rayleigh_taylor"
+ADVECTION_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/interface_advection"
+DAM_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/dam_break"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
             "bubble.html")
 #: The bubbles' charts: each quantity's column in the history, its title, and the benchmark's

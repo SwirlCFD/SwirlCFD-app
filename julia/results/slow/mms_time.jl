@@ -1,5 +1,5 @@
 # The order in time of each time scheme against the package's transient manufactured solution, whose
-# forcing varies in time, as its studies/mms.jl and studies/dgsem_mms.jl find it: to T = 0.5 in
+# forcing varies in time, as SwirlCFD-Verification's convergence/mms.jl and dgsem_mms.jl find it: to T = 0.5 in
 # steps T/n, from the scheme's default step down, against a run in steps 16 times smaller on the
 # same discretization, so that the error in space cancels. The errors are the largest of the first
 # velocity component (L∞). RK3CN is also run on a grid twice as fine, where its steps are half as

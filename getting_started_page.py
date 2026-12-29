@@ -4,6 +4,7 @@ import streamlit as st
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 README = f"{REPOSITORY}#readme"
+VERIFICATION = f"{REPOSITORY}-Verification"
 ROADMAP = f"{REPOSITORY}/blob/master/ROADMAP.md"
 
 st.title("Getting started")
@@ -52,5 +53,5 @@ st.markdown("The model equations page sets out the equations of a setup you pick
             "Julia keyword, field or method that sets each symbol.")
 st.page_link("equations_page.py", label="Model equations", icon=":material/function:")
 st.markdown(
-    f"The package's [README]({README}) has the details and the validation cases, and "
-    f"its [roadmap]({ROADMAP}) sets out what comes next.")
+    f"The package's [README]({README}) has the details, [SwirlCFD-Verification]({VERIFICATION}) "
+    f"the validation cases, and its [roadmap]({ROADMAP}) sets out what comes next.")
