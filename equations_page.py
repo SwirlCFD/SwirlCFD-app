@@ -263,6 +263,8 @@ def setup() -> me.Options:
         # The setup takes those that are its numbers, whatever else the address holds
         st.session_state["numbers"] = st.query_params.to_dict()
     pick_flow()
+    # Filled at the end, once the setup is known
+    below_menus = st.sidebar.container()
     options = me.normalise(me.Options(**st.session_state["setup"]))
     chosen = me.outline(options)
     with st.sidebar:
@@ -284,6 +286,10 @@ def setup() -> me.Options:
                     _numbers(options)
                 st.caption(me.numbers_outline(options, st.session_state["numbers"]))
     query = me.to_query(options, st.session_state["numbers"])
+    below_menus.button("Reset", icon=":material/restart_alt:", key="reset_setup", on_click=_reset,
+                       disabled=not query, width="stretch",
+                       help="Back to the lid-driven cavity, with every option and number at its "
+                            "default.")
     if st.query_params.to_dict() != query:
         st.query_params.from_dict(query)
     return options
@@ -315,8 +321,8 @@ def page_link(options: me.Options) -> str:
 
 
 def setup_menu(options: me.Options, numbers: dict) -> None:
-    """What a visitor does with the setup as a whole: share it, save it, open another, or go
-    back to the defaults."""
+    """What a visitor does with the setup as a whole: share it, save it or open
+    another."""
     with st.popover("Setup", icon=":material/tune:"):
         st.caption("This link opens the page at the setup it shows now, as the page's own "
                    "address does.")
@@ -328,8 +334,6 @@ def setup_menu(options: me.Options, numbers: dict) -> None:
         st.file_uploader("Open a setup file", type="json", key=key,
                          on_change=_open_file, args=(key,),
                          help="A setup saved from this menu with \"Save as a file\".")
-        st.button("Reset to defaults", icon=":material/restart_alt:", key="reset_setup",
-                  on_click=_reset, disabled=options == me.Options() and not numbers, width="stretch")
 
 
 @st.cache_data(show_spinner="Making the PDF…")

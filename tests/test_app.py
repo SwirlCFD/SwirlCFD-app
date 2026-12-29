@@ -1024,7 +1024,7 @@ def test_a_file_that_is_not_a_setup_says_so_and_keeps_the_setup():
     assert not at.exception
     assert at.main.error[0].value.startswith("notes.json: The file is not a setup file")
     assert equations(at) == expected_equations(me.Options(east="outflow"))
-    at.main.button(key="reset_setup").click().run()
+    at.sidebar.button(key="reset_setup").click().run()
     assert not at.main.error
 
 
@@ -1221,15 +1221,15 @@ def test_the_address_and_the_share_link_follow_the_sidebar():
 
 def test_reset_brings_back_the_defaults():
     at = equations_page()
-    assert at.main.button(key="reset_setup").disabled
+    assert at.sidebar.button(key="reset_setup").disabled
     choose(at, "east", "outflow")
     at.sidebar.toggle(key="option_ramp").set_value(True).run()
-    assert not at.main.button(key="reset_setup").disabled
-    at.main.button(key="reset_setup").click().run()
+    assert not at.sidebar.button(key="reset_setup").disabled
+    at.sidebar.button(key="reset_setup").click().run()
     assert not at.exception
     assert equations(at) == expected_equations(me.Options())
     assert not at.query_params
-    assert at.main.button(key="reset_setup").disabled
+    assert at.sidebar.button(key="reset_setup").disabled
 
 
 @pytest.mark.parametrize("name", list(me.FLOWS))
@@ -1293,7 +1293,7 @@ def test_the_script_the_link_and_the_file_follow_the_numbers():
     pick(at, "Laminar: Backward-facing step")
     assert at.sidebar.number_input(key="number_re").value == 800.0
     at.sidebar.number_input(key="number_re").set_value(200.0).run()
-    at.main.button(key="reset_setup").click().run()
+    at.sidebar.button(key="reset_setup").click().run()
     assert not at.query_params
 
 
