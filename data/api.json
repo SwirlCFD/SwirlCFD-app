@@ -1,6 +1,6 @@
 {
   "package": "SwirlCFD",
-  "version": "0.9.0",
+  "version": "0.10.0-alpha",
   "names": [
     {
       "name": "AB2",
@@ -2388,7 +2388,7 @@
     {
       "name": "OnDevice",
       "kind": "type",
-      "doc": "    OnDevice(d, backend; precision = nothing)\n\nThe discretization `d`, a [`MAC2`](@ref) in 2D, run on a GPU: `backend` is a KernelAbstractions.jl\nbackend, such as `CUDABackend()` from CUDA.jl or `MetalBackend()` from Metal.jl. Use it as any other\ndiscretization once KernelAbstractions is loaded, which the GPU's package does.\n\n- `precision`: the type of the numbers, `Float64` or `Float32`; by default Float64 where the device\n  has it, and Float32 otherwise, as on Apple's GPUs. In Float32 a steady run's residual stops falling\n  near 10⁻⁷ U/dt, U being the velocity scale: give `simulate` a `tol` above that, or a `tend`.\n\nIt takes every boundary condition, convection scheme, spacing and time scheme of `MAC2`, for a fluid of\nconstant viscosity and density without scalars, solid blocks or immersed bodies. The state's arrays\nlive on the device; [`on_host`](@ref) copies them back.\n\n# Examples\n\n```julia\nusing SwirlCFD, Metal\ns = simulate(LidDrivenCavity(Re = 1000.0), OnDevice(MAC2(512), MetalBackend()), RK3CN(); tol = 1e-3)\non_host(s.state).U\n```",
+      "doc": "    OnDevice(d, backend; precision = nothing)\n\nThe discretization `d`, a [`MAC2`](@ref) in 2D, run on a GPU: `backend` is a KernelAbstractions.jl\nbackend, such as `CUDABackend()` from CUDA.jl or `MetalBackend()` from Metal.jl. Use it as any other\ndiscretization once KernelAbstractions is loaded, which the GPU's package does.\n\n- `precision`: the type of the numbers, `Float64` or `Float32`; by default Float64 where the device\n  has it, and Float32 otherwise, as on Apple's GPUs. In Float32 a steady run's residual stops falling\n  near 10⁻⁷ U/dt, U being the velocity scale: give `simulate` a `tol` above that, or a `tend`.\n\nIt takes every boundary condition, convection scheme, spacing and time scheme of `MAC2`, for a fluid of\nconstant viscosity and density, with scalars and their buoyancy, but without solid blocks or immersed\nbodies. The state's arrays live on the device; [`on_host`](@ref) copies them back.\n\nA problem's [`SwirlCFD.forcing`](@ref) is evaluated on the device if it can run there: the problem\nmust be a plain value (`isbits(pb)`), and the function must neither allocate nor, on a device without\nFloat64, compute with Float64 numbers; `x`, `y` and `t` come as Float32 there. Otherwise it is\nevaluated on the CPU and copied at every substep, which is slower. The same goes for a scalar's\nsource, whose function must be a plain value too.\n\n# Examples\n\n```julia\nusing SwirlCFD, Metal\ns = simulate(LidDrivenCavity(Re = 1000.0), OnDevice(MAC2(512), MetalBackend()), RK3CN(); tol = 1e-3)\non_host(s.state).U\n```",
       "supertype": "Discretization",
       "fields": [
         {
