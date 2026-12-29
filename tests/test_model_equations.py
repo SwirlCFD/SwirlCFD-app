@@ -2604,11 +2604,10 @@ def test_rk3cn_takes_the_package_s_step_on_the_channel_s_cells_clustered_at_its_
 
 
 @pytest.mark.parametrize("choices, section, expected", [
-    ({}, "Boundary conditions", "South, east and west at rest; north moving"),
-    ({"ramp": True, "body": "turning"}, "Boundary conditions",
-     "South, east and west at rest; north moving; the lid sped up from rest; a turning cylinder"),
-    ({"east": "periodic", "south": "free_slip"}, "Boundary conditions",
-     "South free-slip; east and west periodic; north moving"),
+    ({}, "Lid and body", "Lid at full speed; no body"),
+    ({"ramp": True, "body": "turning"}, "Lid and body",
+     "Lid sped up from rest; a turning cylinder"),
+    ({"north": "no_slip"}, "Lid and body", "No body"),
     ({}, "Scalars", "None"),
     ({"scalar": True}, "Scalars", "c, passive"),
     ({"scalar": True, "buoyancy": True, "second_scalar": True}, "Scalars", "c and T, c buoyant"),

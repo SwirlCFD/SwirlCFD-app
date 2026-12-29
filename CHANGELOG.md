@@ -13,6 +13,9 @@ release notes.
 
 ### Added
 
+- A drawing of the cavity on the **Model equations** page, with its walls, inflows, outflows and
+  body, and a button at each side that opens the conditions on it, in place of the menus of the
+  sidebar.
 - Models and grids side by side on one chart in the validation gallery: the turbulent
   channel's, the free shear flows' and the tall cavity's models, and the turbulent step's and
   the capillary wave's grids. Its profiles can be moved and zoomed, and a click on a name in a
@@ -155,7 +158,7 @@ release notes.
   the package's problems and setups of the cavity, by kind, searched by typing. It names the
   flow on show, and picking one starts the setup afresh. Links and setup files still open.
 - The sidebar of the **Model equations** page keeps the problem and the fluid in view, and folds
-  the boundary conditions, the scalars, the discretization and the grid away, each with a line
+  the lid and the body, the scalars, the discretization and the grid away, each with a line
   that says what it holds.
 - The package is called SwirlCFD now, not IncompressibleCFD, and the app follows it: its
   scripts load it with `using SwirlCFD`, its repository is Yuvraj2710/SwirlCFD-app and it runs

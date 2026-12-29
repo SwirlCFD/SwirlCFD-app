@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 import streamlit as st
 
 import api
+import domain
 import julia_script as js
 import model_equations as me
 
@@ -23,11 +24,9 @@ IN_VIEW = (
     ("Fluid", ("viscosity", "density")),
 )
 FOLDED = (
-    ("Boundary conditions", ("south", "east", "north", "west", "ramp", "body")),
-    ("Scalars", ("scalar", "scalar_south", "scalar_east", "scalar_north", "scalar_west",
-                 "source", "initial", "buoyancy",
-                 "second_scalar", "second_scalar_south", "second_scalar_east",
-                 "second_scalar_north", "second_scalar_west", "second_scalar_buoyancy")),
+    ("Lid and body", ("ramp", "body")),
+    ("Scalars", ("scalar", "source", "initial", "buoyancy",
+                 "second_scalar", "second_scalar_buoyancy")),
     ("Discretization", ("discretization", "convection", "time_scheme")),
     ("Grid", ("x_spacing", "y_spacing")),
 )
@@ -278,6 +277,25 @@ def setup() -> me.Options:
     return options
 
 
+def domain_picker(options: me.Options) -> None:
+    """The cavity drawn, with a button at each side that opens the conditions on it."""
+    def side(name: str) -> None:
+        with st.popover(name.capitalize(), key=f"side_{name}"):
+            _options((name, f"scalar_{name}", f"second_scalar_{name}"), options)
+
+    with st.container(key="domain", horizontal_alignment="center", gap="xsmall"):
+        side("north")
+        with st.container(horizontal=True, horizontal_alignment="center",
+                          vertical_alignment="center", gap="xsmall"):
+            side("west")
+            # An image does not take the page's colours, so the words get the theme's
+            ink = {"light": "#1b2a2e", "dark": "#e2ecec"}.get(st.context.theme.type)
+            st.image(domain.drawing(options, *([ink] if ink else [])), width=domain.SIZE)
+            side("east")
+        side("south")
+        st.caption("Open a side to set the conditions on it.", width="content")
+
+
 def page_link(options: me.Options) -> str:
     """The address of the page at this setup."""
     query = me.to_query(options, st.session_state["numbers"])
@@ -364,7 +382,7 @@ script = js.script(options, numbers=numbers)
 st.session_state["report_setup"] = page_link(options)
 
 st.title("Model equations")
-st.caption("Pick a setup in the sidebar. The page sets out the equations the package solves "
+st.caption("Pick a setup in the sidebar, and the cavity's sides on its drawing. The page sets out the equations the package solves "
            "for it, and the symbols with the Julia keyword, field or method that sets each.")
 st.markdown(me.summary(options))
 if reasons := me.unsupported(options):
@@ -383,6 +401,9 @@ with st.container(horizontal=True, vertical_alignment="center"):
                        mime="text/x-julia", icon=":material/code:", key="download_jl")
 if "file_error" in st.session_state:
     st.error(st.session_state["file_error"], icon=":material/error:")
+
+if options.problem == "cavity":
+    domain_picker(options)
 
 equations_tab, symbols_tab, script_tab = st.tabs(
     [":material/function: Equations", ":material/table: Symbols", ":material/code: Julia script"])
