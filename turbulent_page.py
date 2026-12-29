@@ -14,7 +14,8 @@ import pandas as pd
 import streamlit as st
 
 import validation as va
-from charts import GREY, ORANGE, TEAL, described, profile, provenance
+from charts import (GREY, ORANGE, TALL, authors, compare, compare_profiles, described, encodings,
+                    movable, provenance, styles, visible)
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 EXAMPLE = f"{REPOSITORY}/tree/master/examples/turbulent_channel"
@@ -36,17 +37,23 @@ SHEAR_FLOWS = {"mixing layer": ("liepmann_laufer_mixing_layer.csv", "u_U1", 0.00
                "plane jet": ("bradbury_plane_jet.csv", "u_Uc", 0.0, "U/U_c")}
 #: The grids of the models that resolve the sublayer, cells across the channel.
 GRIDS = (64, 128, 256)
+#: The look of each model's curves, wherever the page draws it: Chien's shares the k-ε model's,
+#: which no chart has beside it.
+LOOKS = styles(va.CHANNEL_MODELS.values())
+LOOKS["k-ε"] = LOOKS["Chien"]
 
 
 def wall_chart(curves: list[tuple[str, list, list, str]], quantity: str, title: str,
                summary: str) -> None:
     """Profiles against y⁺ on a logarithmic axis: each curve's label, its y⁺ and values, and
-    its mark: a line, the points of a reference, or a dashed guide."""
-    labels = [label for label, *_ in curves]
-    colours = {"line": TEAL, "points": ORANGE, "guide": GREY}
-    colour = alt.Color("curve:N", title=None, sort=labels, legend=alt.Legend(orient="bottom"),
-                       scale=alt.Scale(domain=labels,
-                                       range=[colours[mark] for *_, mark in curves]))
+    its mark: a line, which LOOKS gives its look, the points of a reference, or a dashed
+    guide."""
+    looks = {"points": (ORANGE, [1, 0]), "guide": (GREY, [4, 4])}
+    colour, dash, shape = encodings(
+        {label: LOOKS[label.split(",")[0]] if mark == "line" else looks[mark]
+         for label, *_, mark in curves}, {label for label, *_, mark in curves if mark == "points"})
+    # The cells of a curve on its own show as points, which would hide one another's
+    cells = sum(mark == "line" for *_, mark in curves) == 1
     frames = [pd.DataFrame({"y⁺": y, quantity: values, "curve": label})
               for label, y, values, _ in curves]
     lowest = min(min(frame["y⁺"]) for frame in frames)
@@ -57,11 +64,13 @@ def wall_chart(curves: list[tuple[str, list, list, str]], quantity: str, title: 
     layers = []
     for frame, (*_, mark) in zip(frames, curves):
         base = alt.Chart(frame).encode(x=x, y=y, color=colour, tooltip=tooltip)
-        layers.append(base.mark_point(filled=True, size=50, opacity=1) if mark == "points" else
-                      base.mark_line(strokeDash=[4, 4]) if mark == "guide" else
-                      base.mark_line(point=True))
+        layers.append(visible(
+            base.mark_point(filled=True, size=50, opacity=1).encode(shape=shape)
+            if mark == "points" else
+            base.mark_line(point=cells and mark == "line").encode(strokeDash=dash)))
     table = pd.concat(frames).rename(columns={"curve": "Curve"})
-    described(alt.layer(*layers).properties(title=title), summary, table)
+    described(movable(alt.layer(*layers), "curve").properties(title=title, height=TALL),
+              summary, table)
 
 
 def shown_re(re_tau: float) -> str:
@@ -91,7 +100,7 @@ def wall_functions() -> None:
             ys = [10 ** (1 + k * (math.log10(re_tau) - 1) / 40) for k in range(41)]
             wall_chart([("k-ε, y⁺_p ≈ 50", [row["y_plus"] for row in found],
                          [row["U_plus"] for row in found], "line"),
-                        (va.source(dns), dns.column("y_plus"), dns.column("U_plus"), "points"),
+                        (authors(va.source(dns)), dns.column("y_plus"), dns.column("U_plus"), "points"),
                         ("log law", ys, [va.log_law(y) for y in ys], "guide")],
                        "U⁺", f"U⁺ at {shown_re(re_tau)}",
                        f"U⁺ against y⁺ on a logarithmic axis at Re_τ = {re_tau}: the k-ε model's "
@@ -154,36 +163,32 @@ def resolved() -> None:
         "$\\mathrm{Re}_\\tau$ on $N_y$ = 64, 128 and 256 cells, with RK3CN and $\\Delta t = "
         "0.05$ until the residuals fall below $10^{-8}$. The profiles on 256 cells, from the "
         "wall to the centreline:")
-    model = st.selectbox("Model", list(va.CHANNEL_MODELS), format_func=va.CHANNEL_MODELS.get,
-                         key="channel_model")
-    name = va.CHANNEL_MODELS[model]
+    models = compare("Models to compare", va.CHANNEL_MODELS, "channel_model", "Chien")
     cases = references.column("Re_tau")
     for tab, re_tau in zip(st.tabs([shown_re(r) for r in cases]), cases):
         with tab:
-            found = va.rows(profiles, Re_tau=re_tau, model=model)
+            found = {model: va.rows(profiles, Re_tau=re_tau, model=model) for model in models}
             dns = va.read(va.CHANNEL_DNS[re_tau])
-            ys = [row["y_plus"] for row in found]
-            left, right = st.columns(2)
-            with left:
-                wall_chart([(f"{name}, 256 cells", ys, [row["U_plus"] for row in found], "line"),
-                            (va.source(dns), dns.column("y_plus"), dns.column("U_plus"),
-                             "points")],
-                           "U⁺", f"U⁺ at {shown_re(re_tau)}",
-                           f"U⁺ against y⁺ on a logarithmic axis at Re_τ = {re_tau}: {name} on "
-                           f"{len(found)} cells from the wall to the centreline, and the "
-                           f"{len(dns.rows)} points of {va.source(dns)}.")
-            with right:
-                if math.isnan(found[0]["k_plus"]):
-                    st.info(f"{name} carries no turbulent kinetic energy, only $\\tilde\\nu$.",
-                            icon=":material/info:")
-                else:
-                    wall_chart([(f"{name}, 256 cells", ys, [row["k_plus"] for row in found],
-                                 "line"),
-                                (va.source(dns), dns.column("y_plus"), dns.column("k_plus"),
+            for column, quantity in zip(st.columns(2), ("U", "k")):
+                key = f"{quantity}_plus"
+                drawn = {va.CHANNEL_MODELS[model]: rows for model, rows in found.items()
+                         if not math.isnan(rows[0][key])}
+                with column:
+                    if len(drawn) < len(found):
+                        st.info(f"{va.CHANNEL_MODELS['Spalart-Allmaras']} carries no turbulent "
+                                "kinetic energy, only $\\tilde\\nu$.", icon=":material/info:")
+                    if not drawn:
+                        continue
+                    wall_chart([*((f"{name}, 256 cells", [row["y_plus"] for row in rows],
+                                   [row[key] for row in rows], "line")
+                                  for name, rows in drawn.items()),
+                                (authors(va.source(dns)), dns.column("y_plus"), dns.column(key),
                                  "points")],
-                               "k⁺", f"k⁺ at {shown_re(re_tau)}",
-                               f"k⁺ against y⁺ on a logarithmic axis at Re_τ = {re_tau}: {name} "
-                               f"on {len(found)} cells from the wall to the centreline, and the "
+                               f"{quantity}⁺", f"{quantity}⁺ at {shown_re(re_tau)}",
+                               f"{quantity}⁺ against y⁺ on a logarithmic axis at Re_τ = {re_tau}: "
+                               + ", ".join(f"{name} on {len(rows)} cells"
+                                           for name, rows in drawn.items())
+                               + " from the wall to the centreline, and the "
                                f"{len(dns.rows)} points of {va.source(dns)}.")
     rows = []
     for re_tau in cases:
@@ -294,74 +299,75 @@ def step_grids() -> None:
 
 
 def step_profiles() -> None:
-    """A grid's profiles of u and −u'v' at the measured stations, its skin friction and its
-    peaks of −u'v', against the measured."""
+    """The grids' profiles of u and −u'v' at the measured stations, their skin friction and
+    their peaks of −u'v', against the measured."""
     runs = va.read("turbulent_step.csv")
     profiles = va.read("turbulent_step_profiles.csv")
     measured = va.read("driver_seegmiller_profiles.csv")
     levels = runs.column("level")
-    level = st.selectbox("Grid", levels, index=len(levels) - 1, key="step_level",
-                         format_func=lambda n: f"Level {n}, {va.value(runs, 'Nx', level=n)} × "
-                                               f"{va.value(runs, 'Ny', level=n)} cells")
-    label = f"k-ε, level {level}"
+    picked = compare("Grids to compare", {
+        n: f"Level {n}, {va.value(runs, 'Nx', level=n)} × {va.value(runs, 'Ny', level=n)} cells"
+        for n in levels}, "step_level", levels[-1])
+    labels = {n: f"k-ε, level {n}" for n in levels}
+    look = styles(labels.values())
     cited = va.source(measured)
     stations = sorted({row["x_H"] for row in va.rows(profiles)})
     for tab, x in zip(st.tabs([f"x/H = {x:g}" for x in stations]), stations):
         with tab:
-            found = va.rows(profiles, level=level, x_H=x)
+            found = {labels[n]: va.rows(profiles, level=n, x_H=x) for n in picked}
             points = va.rows(measured, x_H=x)
-            ys = [row["y_H"] for row in found]
-            left, right = st.columns(2)
-            with left:
-                profile("u/U_ref", "y/H", (ys, [row["u"] for row in found]),
-                        ([row["y_H"] for row in points], [row["u_Uref"] for row in points]),
-                        label, cited, f"x/H = {x:g}", upright=True)
-            with right:
-                profile("−u'v'/U_ref²", "y/H", (ys, [row["uv"] for row in found]),
-                        ([row["y_H"] for row in points], [-row["uv_Uref2"] for row in points]),
-                        label, cited, f"x/H = {x:g}", upright=True)
+            for column, quantity, key, taken in zip(
+                    st.columns(2), ("u/U_ref", "−u'v'/U_ref²"), ("u", "uv"),
+                    ([row["u_Uref"] for row in points], [-row["uv_Uref2"] for row in points])):
+                with column:
+                    compare_profiles(quantity, "y/H", {
+                        label: ([row["y_H"] for row in rows], [row[key] for row in rows])
+                        for label, rows in found.items()}, ([row["y_H"] for row in points], taken),
+                        cited, f"x/H = {x:g}", upright=True, look=look)
     friction = va.read("turbulent_step_cf.csv")
     measured_cf = va.read("driver_seegmiller_cf.csv")
-    found = va.rows(friction, level=level)
-    model = pd.DataFrame({"x/H": [row["x_H"] for row in found],
-                          "C_f": [row["cf"] for row in found], "curve": label})
+    model = pd.concat([pd.DataFrame({"x/H": [row["x_H"] for row in va.rows(friction, level=n)],
+                                     "C_f": [row["cf"] for row in va.rows(friction, level=n)],
+                                     "curve": labels[n]}) for n in picked])
     points = pd.DataFrame({"x/H": measured_cf.column("x_H"), "C_f": measured_cf.column("cf"),
                            "low": [c - e for c, e in zip(measured_cf.column("cf"),
                                                          measured_cf.column("cf_error"))],
                            "high": [c + e for c, e in zip(measured_cf.column("cf"),
                                                           measured_cf.column("cf_error"))],
                            "curve": va.source(measured_cf).split(",")[0]})
-    curves = [label, points["curve"][0]]
-    colour = alt.Color("curve:N", title=None, sort=curves, legend=alt.Legend(orient="bottom"),
-                       scale=alt.Scale(domain=curves, range=[TEAL, ORANGE]))
+    looks = {labels[n]: look[labels[n]] for n in picked} | {points["curve"][0]: (ORANGE, [1, 0])}
+    colour, dash, shape = encodings(looks, {points["curve"][0]})
     x_axis = alt.X("x/H:Q", title="x/H", scale=alt.Scale(domain=[-10, 40], nice=False))
     tooltip = ["curve", alt.Tooltip("x/H:Q", format=".3g"), alt.Tooltip("C_f:Q", format=".3e")]
     chart = alt.layer(
         alt.Chart(pd.DataFrame({"C_f": [0]})).mark_rule(color=GREY).encode(y="C_f:Q"),
-        alt.Chart(model).mark_line().encode(x=x_axis, y=alt.Y("C_f:Q", title="C_f"),
-                                            color=colour, tooltip=tooltip),
-        alt.Chart(points).mark_errorbar().encode(x=x_axis, y=alt.Y("low:Q", title="C_f"),
-                                                 y2="high:Q", color=colour),
-        alt.Chart(points).mark_point(filled=True, size=50, opacity=1).encode(
-            x=x_axis, y="C_f:Q", color=colour, tooltip=tooltip))
-    described(chart.properties(title="Skin friction on the lower walls"),
-              f"The skin friction C_f on the floor ahead of the step and the wall behind it, from "
-              f"x/H = −10 to 40: the k-ε model on level {level}, a line through {len(model)} "
-              f"nodes, and the {len(points)} points of {va.source(measured_cf)}, with their "
+        visible(alt.Chart(model).mark_line().encode(
+            x=x_axis, y=alt.Y("C_f:Q", title="C_f"), color=colour, strokeDash=dash,
+            tooltip=tooltip)),
+        visible(alt.Chart(points).mark_errorbar().encode(
+            x=x_axis, y=alt.Y("low:Q", title="C_f"), y2="high:Q", color=colour)),
+        visible(alt.Chart(points).mark_point(filled=True, size=50, opacity=1).encode(
+            x=x_axis, y="C_f:Q", color=colour, shape=shape, tooltip=tooltip)))
+    described(movable(chart, "curve").properties(title="Skin friction on the lower walls"),
+              "The skin friction C_f on the floor ahead of the step and the wall behind it, from "
+              "x/H = −10 to 40: the k-ε model on "
+              + ", ".join(f"level {n}, a line through {len(va.rows(friction, level=n))} nodes"
+                          for n in picked)
+              + f", and the {len(points)} points of {va.source(measured_cf)}, with their "
               "uncertainty. It is negative in the recirculation and vanishes at the "
               "reattachment.",
               pd.concat([model, points[["x/H", "C_f", "curve"]]]).rename(
                   columns={"curve": "Curve"}))
     peaks = va.read("turbulent_step_peaks.csv")
-    st.markdown(f"The peak of $-\\overline{{u'v'}}/U_\\mathrm{{ref}}^2$ across the shear "
-                f"layer on level {level}, the model's being $\\nu_t\\,\\partial u/\\partial y$:")
-    st.dataframe(pd.DataFrame([{"x/H": f"{row['x_H']:g}",
+    st.markdown("The peak of $-\\overline{u'v'}/U_\\mathrm{ref}^2$ across the shear "
+                "layer, the model's being $\\nu_t\\,\\partial u/\\partial y$:")
+    st.dataframe(pd.DataFrame([{"Level": str(n), "x/H": f"{row['x_H']:g}",
                                 "k-ε (at y/H)": f"{row['uv']:.5f} ({row['y_H']:.2f})",
                                 "measured (at y/H)": f"{row['measured']:.5f} "
                                                      f"({row['y_measured']:.2f})",
                                 "difference": va.percent(va.relative(row["uv"],
                                                                      row["measured"]))}
-                               for row in va.rows(peaks, level=level)]), hide_index=True)
+                               for n in picked for row in va.rows(peaks, level=n)]), hide_index=True)
 
 
 def turbulent_step() -> None:
@@ -448,23 +454,23 @@ def free_shear_flows() -> None:
         + ". The k-ε model and Spalart–Allmaras reproduce the TM's own solutions; SST lies "
         "slightly below its, and the k-ω models' rates still change in the fifth digit on "
         "finer grids.")
-    model = st.selectbox("Model", list(SHEAR_MODELS), format_func=SHEAR_MODELS.get,
-                         key="shear_model")
+    models = compare("Models to compare", SHEAR_MODELS, "shear_model", "k-epsilon")
     profiles = va.read("free_shear_flows_profiles.csv")
     for tab, flow in zip(st.tabs([flow.capitalize() for flow in SHEAR_FLOWS]), SHEAR_FLOWS):
         with tab:
             file, column, shift, velocity = SHEAR_FLOWS[flow]
             measured = va.read(file)
-            found = va.rows(profiles, flow=flow, model=model)
-            eta = [row["eta"] for row in found]
-            left, right = st.columns(2)
-            with left:
-                profile(velocity, "η = y/x", (eta, [row["U"] for row in found]),
-                        ([y + shift for y in measured.column("y_x")], measured.column(column)),
-                        SHEAR_MODELS[model], va.source(measured), f"the {flow}", upright=True)
-            with right:
-                profile("ν_t/(U x)", "η = y/x", (eta, [row["Nt"] for row in found]), None,
-                        SHEAR_MODELS[model], None, f"the {flow}", upright=True)
+            points = ([y + shift for y in measured.column("y_x")], measured.column(column))
+            found = {SHEAR_MODELS[model]: va.rows(profiles, flow=flow, model=model)
+                     for model in models}
+            for place, quantity, key, reference, source in zip(
+                    st.columns(2), (velocity, "ν_t/(U x)"), ("U", "Nt"), (points, None),
+                    (va.source(measured), None)):
+                with place:
+                    compare_profiles(quantity, "η = y/x", {
+                        name: ([row["eta"] for row in rows], [row[key] for row in rows])
+                        for name, rows in found.items()}, reference, source, f"the {flow}",
+                        upright=True, look=LOOKS)
     st.caption("The mixing layer's profiles are centred where $U/U_1 = 1/2$, and Liepmann & "
                "Laufer's points displaced by the TM's 0.007.")
     free = va.read("free_shear_flows_freestream.csv")
@@ -518,8 +524,7 @@ def tall_cavity() -> None:
         case = st.selectbox("Rayleigh number", list(CAVITY_CASES), format_func=CAVITY_CASES.get,
                             key="cavity_case")
     with right:
-        model = st.selectbox("Model", list(va.CHANNEL_MODELS), format_func=va.CHANNEL_MODELS.get,
-                             key="cavity_model")
+        models = compare("Models to compare", va.CHANNEL_MODELS, "cavity_model", "Chien")
     mid = {row["model"]: row for row in va.rows(heights, case=case, y_H=0.5)}
     measured_mid = va.rows(peaks, case=case, y_H=0.5)[0]
     def largest(model: str, column: str) -> str:
@@ -539,32 +544,33 @@ def tall_cavity() -> None:
         "mean Nusselt number, the peaks of $v$ at mid-height, and the largest deviations of "
         "$v$ and $\\theta$ from the measured profiles at the nine measured heights:")
     st.dataframe(pd.DataFrame(rows), hide_index=True)
-    name = va.CHANNEL_MODELS[model]
+    names = {model: va.CHANNEL_MODELS[model] for model in models}
     profiles = va.read("turbulent_tall_cavity_profiles.csv")
-    label = f"{name}, 32 × 256 cells"
     for tab, h in zip(st.tabs([f"y/H = {h}" for h in CAVITY_HEIGHTS]), CAVITY_HEIGHTS):
         with tab:
-            found = va.rows(profiles, case=case, model=model, y_H=h)
-            xs = [row["x"] for row in found]
-            left, right = st.columns(2)
-            with left:
-                profile("v", "x", (xs, [row["v"] for row in found]), None, label, None,
-                        f"y/H = {h}", upright=False)
-            with right:
-                profile("θ", "x", (xs, [row["theta"] for row in found]), None, label, None,
-                        f"y/H = {h}", upright=False)
-    plate = va.rows(va.read("turbulent_tall_cavity_nusselt.csv"), case=case, model=model)
-    profile("Nu", "y/H", ([row["y_H"] for row in plate], [row["Nu"] for row in plate]), None,
-            label, None, "the hot plate", upright=True)
-    st.markdown(f"{name}'s peaks of $v$ and its $\\theta$ at mid-width at each measured height, "
-                "against the measured:")
+            found = {name: va.rows(profiles, case=case, model=model, y_H=h)
+                     for model, name in names.items()}
+            for column, quantity, key in zip(st.columns(2), ("v", "θ"), ("v", "theta")):
+                with column:
+                    compare_profiles(quantity, "x", {
+                        name: ([row["x"] for row in rows], [row[key] for row in rows])
+                        for name, rows in found.items()}, None, None, f"y/H = {h}",
+                        upright=False, look=LOOKS)
+    nusselt = va.read("turbulent_tall_cavity_nusselt.csv")
+    plate = {name: va.rows(nusselt, case=case, model=model) for model, name in names.items()}
+    compare_profiles("Nu", "y/H", {name: ([row["y_H"] for row in rows], [row["Nu"] for row in rows])
+                                   for name, rows in plate.items()}, None, None, "the hot plate",
+                     upright=True, look=LOOKS)
+    st.markdown("The peaks of $v$ and $\\theta$ at mid-width at each measured height, against the "
+                "measured:")
     st.dataframe(pd.DataFrame([
-        {"y/H": f"{row['y_H']:.2f}", "v up": f"{row['up']:.3f}",
+        {"Model": name, "y/H": f"{row['y_H']:.2f}", "v up": f"{row['up']:.3f}",
          "v up, measured": f"{va.value(peaks, 'up', case=case, y_H=row['y_H']):.3f}",
          "v down": f"{row['down']:.3f}",
          "v down, measured": f"{va.value(peaks, 'down', case=case, y_H=row['y_H']):.3f}",
          "θ at mid-width": f"{row['theta_mid']:.3f}",
          "θ, measured": f"{va.value(peaks, 'theta_mid', case=case, y_H=row['y_H']):.3f}"}
+        for model, name in names.items()
         for row in va.rows(heights, case=case, model=model)]), hide_index=True)
     nu = {row["model"]: row["Nu"] for row in va.rows(runs, case=case)}
     error = {m: va.relative(mid[m]["up"], measured_mid["up"]) for m in mid}

@@ -270,10 +270,55 @@ def test_the_turbulent_page_shows_the_channel_from_the_data():
 
 def test_spalart_allmaras_carries_no_k_to_chart():
     at = turbulent_page()
-    at.selectbox(key="channel_model").select("Spalart-Allmaras").run()
+    at.multiselect(key="channel_model").set_value(["Spalart-Allmaras"]).run()
     assert not at.exception
     assert len(at.main.get("vega_lite_chart")) == 3 + 4 + 2 * 5 + 1 + 2 * 2 + 2 * 3 + 1
     assert len(at.main.info) == 4
+
+
+def drawn(at):
+    """The curves of each chart of the page, by its title: their names and their colours."""
+    found = {}
+    for chart in at.main.get("vega_lite_chart"):
+        spec = json.loads(chart.proto.spec)
+        title = spec.get("title")
+        for layer in spec.get("layer", [spec]):
+            scale = layer["encoding"].get("color", {}).get("scale")
+            if scale and "domain" in scale:
+                found[title] = dict(zip(scale["domain"], scale["range"]))
+    return found
+
+
+def test_the_models_go_side_by_side_each_in_a_look_of_its_own():
+    at = turbulent_page()
+    alone = drawn(at)["U⁺ at Re_τ ≈ 180"]
+    at.multiselect(key="channel_model").set_value(["SST", "Chien"]).run()
+    assert not at.exception
+    both = drawn(at)["U⁺ at Re_τ ≈ 180"]
+    assert [name.split(",")[0] for name in both][:2] == ["Chien", "SST"]
+    # A model keeps its colour, whoever is beside it
+    assert both.items() >= alone.items()
+    assert len(set(both.values())) == len(both)
+    # With none picked the page draws the first
+    at.multiselect(key="channel_model").set_value([]).run()
+    assert not at.exception and drawn(at)["U⁺ at Re_τ ≈ 180"] == alone
+    # The tables follow
+    at.multiselect(key="step_level").set_value([0, 2]).run()
+    peaks, = [frame.value for frame in at.main.dataframe if "k-ε (at y/H)" in frame.value]
+    assert list(peaks["Level"]) == ["0"] * 4 + ["2"] * 4
+    assert {"k-ε, level 0", "k-ε, level 2"} <= drawn(at)["Skin friction on the lower walls"].keys()
+
+
+def test_a_profile_moves_zooms_and_hides_its_curves():
+    at = turbulent_page()
+    chart = next(json.loads(chart.proto.spec) for chart in at.main.get("vega_lite_chart"))
+    params = {param["name"]: param for layer in [chart, *chart["layer"]]
+              for param in layer.get("params", [])}
+    assert params["hidden"]["bind"] == "legend" and params["view"]["bind"] == "scales"
+    # Scrolling is the page's, but with Alt held
+    assert "altKey" in params["view"]["select"]["zoom"]
+    for layer in chart["layer"]:
+        assert {"filter": {"not": {"param": "hidden", "empty": False}}} in layer["transform"]
 
 
 def test_the_turbulent_tables_hold_the_committed_results():
@@ -306,9 +351,9 @@ def test_the_step_shows_each_grid_against_the_measurements():
     peaks, = [frame for frame in frames if "k-ε (at y/H)" in frame]
     assert list(peaks["x/H"]) == ["1", "4", "6", "10"]
     # The finest grid at first; a coarser one changes the profiles and the peaks
-    level = at.selectbox(key="step_level")
-    assert level.value == 2
-    level.select(0).run()
+    level = at.multiselect(key="step_level")
+    assert level.value == [2]
+    level.set_value([0]).run()
     assert not at.exception
     peaks, = [frame.value for frame in at.main.dataframe if "k-ε (at y/H)" in frame.value]
     found = va.rows(va.read("turbulent_step_peaks.csv"), level=0)
@@ -329,7 +374,7 @@ def test_the_free_shear_flows_show_each_model_s_spreading_rates_and_profiles():
     free, = [frame for frame in frames if "N∞ = 1e-08" in frame]
     assert len(free) == 8 and len(free.columns) == 2 + 6
     # Another model changes the profiles
-    at.selectbox(key="shear_model").select("Spalart-Allmaras").run()
+    at.multiselect(key="shear_model").set_value(["Spalart-Allmaras"]).run()
     assert not at.exception
 
 
@@ -345,7 +390,7 @@ def test_the_tall_cavity_shows_each_model_s_nusselt_number_and_profiles():
     assert len(peaks) == 9
     # The higher Rayleigh number and another model change the tables
     at.selectbox(key="cavity_case").select("hi").run()
-    at.selectbox(key="cavity_model").select("SST").run()
+    at.multiselect(key="cavity_model").set_value(["SST"]).run()
     assert not at.exception
     runs, = [frame.value for frame in at.main.dataframe if "max |Δθ|" in frame.value]
     assert list(runs["Nu"])[:5] == [f"{row['Nu']:.2f}" for row in va.rows(found, case="hi")]
@@ -411,8 +456,8 @@ def test_the_two_phase_page_shows_the_drop_and_the_wave_from_the_data():
 
 def test_the_wave_s_chart_follows_its_grid():
     at = two_phase_page()
-    assert at.selectbox(key="wave_grid").value == 256
-    at.selectbox(key="wave_grid").select(32).run()
+    assert at.multiselect(key="wave_grid").value == [256]
+    at.multiselect(key="wave_grid").set_value([32]).run()
     assert not at.exception
     error = va.value(va.read("capillary_wave.csv"), "error", N=32)
     assert any("32 × 96 cells" in caption.value and f"{error:.4f} a₀" in caption.value

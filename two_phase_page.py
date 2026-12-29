@@ -17,7 +17,8 @@ import pandas as pd
 import streamlit as st
 
 import validation as va
-from charts import GREY, ORANGE, PAPER, TEAL, VIOLET, described, provenance
+from charts import (GREY, ORANGE, PAPER, TEAL, VIOLET, compare, described, movable, provenance,
+                    styles, visible)
 
 REPOSITORY = "https://github.com/Yuvraj2710/SwirlCFD"
 DROP_EXAMPLE = f"{REPOSITORY}/tree/master/examples/static_drop"
@@ -48,16 +49,16 @@ def lines(frame: pd.DataFrame, x: str, y: str, title: str, summary: str,
     scale = alt.Scale(domain=names, range=[colour for colour, _ in curves.values()])
     dashes = alt.Scale(domain=names, range=[dash for _, dash in curves.values()])
     legend = alt.Legend(orient="bottom", columns=3)
-    chart = alt.Chart(frame).mark_line().encode(
+    chart = visible(alt.Chart(frame).mark_line().encode(
         x=alt.X(f"{x}:Q", title=x), y=alt.Y(f"{y}:Q", title=y),
         color=alt.Color("Curve:N", title=None, sort=names, scale=scale, legend=legend),
         strokeDash=alt.StrokeDash("Curve:N", title=None, sort=names, scale=dashes, legend=legend),
         order=f"{x}:Q",
-        tooltip=["Curve", alt.Tooltip(f"{x}:Q", format=".4g"), alt.Tooltip(f"{y}:Q", format=".4g")])
+        tooltip=["Curve", alt.Tooltip(f"{x}:Q", format=".4g"), alt.Tooltip(f"{y}:Q", format=".4g")]))
     if guide is not None:
         chart += alt.Chart(pd.DataFrame({y: [guide]})).mark_rule(
             strokeDash=[2, 3], color=GREY).encode(y=f"{y}:Q")
-    described(chart.properties(title=title), summary, frame)
+    described(movable(chart, "Curve").properties(title=title), summary, frame)
 
 
 def static_drop() -> None:
@@ -141,21 +142,21 @@ def capillary_wave() -> None:
         "for $\\varepsilon = 2h$, with the mobility $10^{-4}$, on N × 3N cells with MAC2 and "
         f"RK3CN, as the package's [capillary_wave]({WAVE_EXAMPLE}) example runs it:")
     grids = runs.column("N")
-    shown = st.selectbox("Cells along the wave", grids, index=len(grids) - 1, key="wave_grid",
-                         format_func=lambda n: f"{n} × {3 * n}")
-    found = va.rows(history, N=shown)
-    label = f"Phase field, {shown} × {3 * shown} cells"
+    names = {n: f"{n} × {3 * n} cells" for n in grids}
+    look = styles(names.values())
+    picked = compare("Grids to compare", names, "wave_grid", grids[-1])
     frame = pd.concat([
         pd.DataFrame({"ω₀t": exact.column("tau"), "a/a₀": exact.column("amplitude"),
                       "Curve": "Prosperetti (1981)"}),
-        pd.DataFrame({"ω₀t": [row["tau"] for row in found],
-                      "a/a₀": [row["amplitude"] for row in found], "Curve": label})])
-    error = va.value(runs, "error", N=shown)
-    lines(frame, "ω₀t", "a/a₀", f"Amplitude of the wave, {shown} × {3 * shown} cells",
-          f"The wave's amplitude against ω₀t, from 0 to 25, some four periods: a phase field on "
-          f"{shown} × {3 * shown} cells and Prosperetti's (1981) solution, which differ by at most "
-          f"{error:.4f} a₀.",
-          {"Prosperetti (1981)": (ORANGE, [1, 0]), label: (TEAL, [6, 3])})
+        *(pd.DataFrame({"ω₀t": [row["tau"] for row in va.rows(history, N=n)],
+                        "a/a₀": [row["amplitude"] for row in va.rows(history, N=n)],
+                        "Curve": names[n]}) for n in picked)])
+    lines(frame, "ω₀t", "a/a₀", "Amplitude of the wave",
+          "The wave's amplitude against ω₀t, from 0 to 25, some four periods: Prosperetti's "
+          "(1981) solution, and a phase field on "
+          + ", on ".join(f"{names[n]}, which differs from it by at most "
+                         f"{va.value(runs, 'error', N=n):.4f} a₀" for n in picked) + ".",
+          {"Prosperetti (1981)": (ORANGE, [1, 0])} | {names[n]: look[names[n]] for n in picked})
     errors = runs.column("error")
     st.dataframe(pd.DataFrame([
         {"Cells": f"{row['N']} × {3 * row['N']}", "ε": f"{row['epsilon']:.5f}",
