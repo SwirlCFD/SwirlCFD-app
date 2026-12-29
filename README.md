@@ -1,18 +1,18 @@
-# SwirlCFD-app
+# SwirlCFD-equations
 
-[![CI](https://github.com/SwirlCFD/SwirlCFD-app/actions/workflows/ci.yml/badge.svg)](https://github.com/SwirlCFD/SwirlCFD-app/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/SwirlCFD/SwirlCFD-app/graph/badge.svg)](https://codecov.io/gh/SwirlCFD/SwirlCFD-app)
+[![CI](https://github.com/SwirlCFD/SwirlCFD-equations/actions/workflows/ci.yml/badge.svg)](https://github.com/SwirlCFD/SwirlCFD-equations/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/SwirlCFD/SwirlCFD-equations/graph/badge.svg)](https://codecov.io/gh/SwirlCFD/SwirlCFD-equations)
 
 The app of [SwirlCFD][package], the Julia framework for 2D incompressible
-flow. It runs in the browser at **https://swirlcfd.github.io/SwirlCFD-app/**;
+flow. It runs in the browser at **https://swirlcfd.github.io/SwirlCFD-equations/**;
 the first visit takes a while, as the browser loads Python.
 
 This repository is one of the three parts of the [SwirlCFD project](https://github.com/SwirlCFD):
 
 | | |
 |---|---|
-| [SwirlCFD](https://github.com/SwirlCFD/SwirlCFD) | the solver, a Julia package, with its [documentation](https://swirlcfd.github.io/SwirlCFD/dev/) |
-| **SwirlCFD-app** | the app: the equations and the Julia script of a flow you pick, and a gallery of results, [in the browser](https://swirlcfd.github.io/SwirlCFD-app/) |
+| [SwirlCFD-Core](https://github.com/SwirlCFD/SwirlCFD-Core) | the solver, a Julia package, with its [documentation](https://swirlcfd.github.io/SwirlCFD-Core/dev/) |
+| **SwirlCFD-equations** | the app: the equations and the Julia script of a flow you pick, and a gallery of results, [in the browser](https://swirlcfd.github.io/SwirlCFD-equations/) |
 | [SwirlCFD-Verification](https://github.com/SwirlCFD/SwirlCFD-Verification) | the evidence: orders of accuracy, and 23 flows against theory, experiments and other codes |
 
 The **Getting started** page explains what the package solves and how to install and run
@@ -88,8 +88,8 @@ coarsest. The site leaves it out.
 ## Running it locally
 
 ```sh
-git clone https://github.com/SwirlCFD/SwirlCFD-app.git
-cd SwirlCFD-app
+git clone https://github.com/SwirlCFD/SwirlCFD-equations.git
+cd SwirlCFD-equations
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/streamlit run streamlit_app.py --server.address localhost
@@ -239,4 +239,4 @@ workflow tags the commit and publishes the version's section as a GitHub release
 
 GPL-3.0-or-later; see [LICENSE](LICENSE).
 
-[package]: https://github.com/SwirlCFD/SwirlCFD
+[package]: https://github.com/SwirlCFD/SwirlCFD-Core

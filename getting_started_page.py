@@ -2,9 +2,9 @@
 
 import streamlit as st
 
-REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD-Core"
 README = f"{REPOSITORY}#readme"
-VERIFICATION = f"{REPOSITORY}-Verification"
+VERIFICATION = "https://github.com/SwirlCFD/SwirlCFD-Verification"
 ROADMAP = f"{REPOSITORY}/blob/master/ROADMAP.md"
 
 st.title("Getting started")
@@ -41,7 +41,7 @@ st.markdown(
 
 st.header("Install and run")
 st.markdown("In Julia, add the package from its repository:")
-st.code('using Pkg\nPkg.add(url = "https://github.com/SwirlCFD/SwirlCFD")',
+st.code('using Pkg\nPkg.add(url = "https://github.com/SwirlCFD/SwirlCFD-Core")',
         language="julia")
 st.markdown("Then solve the lid-driven cavity at Re = 100:")
 st.code("using SwirlCFD\n\n"

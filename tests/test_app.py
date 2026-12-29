@@ -47,7 +47,7 @@ def test_getting_started_shows_the_equations_and_how_to_run_them():
     at = start()
     assert any(r"\nabla\cdot\mathbf{u} = 0" in latex.value for latex in at.latex)
     julia = [code.value for code in at.code if code.language == "julia"]
-    assert any("Pkg.add(url = \"https://github.com/SwirlCFD/SwirlCFD\")" in code
+    assert any("Pkg.add(url = \"https://github.com/SwirlCFD/SwirlCFD-Core\")" in code
                for code in julia)
     assert any("simulate(LidDrivenCavity(Re = 100.0), MAC2(128), RK3CN())" in code
                for code in julia)

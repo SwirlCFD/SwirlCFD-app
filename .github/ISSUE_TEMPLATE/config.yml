@@ -3,5 +3,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: The SwirlCFD package
-    url: https://github.com/SwirlCFD/SwirlCFD/issues
+    url: https://github.com/SwirlCFD/SwirlCFD-Core/issues
     about: Questions and bugs about the solver itself, rather than this app, go to its repository.

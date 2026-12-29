@@ -17,12 +17,11 @@ import validation as va
 from charts import (GREY, ORANGE, TALL, authors, compare, compare_profiles, described, encodings,
                     movable, provenance, styles, visible)
 
-REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
-EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_channel"
-STEP_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_backward_step"
+EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/turbulent_channel"
+STEP_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/turbulent_backward_step"
 TMR = "https://turbmodels.larc.nasa.gov/backstep_val.html"
-SHEAR_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/free_shear_flows"
-CAVITY_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/turbulent_tall_cavity"
+SHEAR_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/free_shear_flows"
+CAVITY_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/turbulent_tall_cavity"
 ERCOFTAC = "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case079"
 LICENCE = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 #: The tall cavity's Rayleigh numbers, as its tables name them.
