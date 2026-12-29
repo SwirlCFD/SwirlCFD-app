@@ -27,8 +27,9 @@ APP_REPOSITORY = feedback.REPOSITORY
 #: page that runs a setup with it.
 LOCAL = sys.platform != "emscripten"
 
-st.set_page_config(page_title="SwirlCFD", page_icon=":material/cyclone:",
+st.set_page_config(page_title="SwirlCFD", page_icon=str(APP / "icon.svg"),
                    layout="wide")
+st.logo(str(APP / "logo.svg"), size="large")
 
 # Room for narrow screens, such as a phone's: a long equation or a wide table scrolls
 # in a box of its own, rather than push the whole page sideways. Streamlit centres an

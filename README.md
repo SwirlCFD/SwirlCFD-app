@@ -1,3 +1,5 @@
+<img src="logo.svg" alt="The logo of SwirlCFD: a swirl drawn by the cells of a grid" width="140" align="right">
+
 # SwirlCFD-equations
 
 [![CI](https://github.com/SwirlCFD/SwirlCFD-equations/actions/workflows/ci.yml/badge.svg)](https://github.com/SwirlCFD/SwirlCFD-equations/actions/workflows/ci.yml)

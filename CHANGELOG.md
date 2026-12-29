@@ -13,6 +13,8 @@ release notes.
 
 ### Added
 
+- The logo of SwirlCFD, a swirl drawn by the cells of a grid, at the top of every page, and as the
+  icon of the browser tab with fewer cells.
 - Flows that play in the validation gallery, with a slider for the time: the two rising bubbles
   and the dam break's water on the **Two-phase flows** page, and a cycle of the vortices behind
   the cylinder on the **Cylinder in a channel** page.

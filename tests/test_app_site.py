@@ -40,6 +40,7 @@ def test_site_mounts_every_script_and_result(site):
     scripts = {p.name: p for p in APP.glob("*.py")
                if p.name != "build_site.py" and p.name not in build_site.LOCAL_ONLY}
     scripts |= {f"data/{p.name}": p for p in (APP / "data").iterdir()}
+    scripts |= {name: APP / name for name in ("icon.svg", "logo.svg")}
     assert "data/manifest.toml" in scripts
     assert set(files) == set(scripts) | {build_site.BUILD_INFO}
     assert build_site.ENTRYPOINT in files
@@ -142,7 +143,7 @@ def test_the_tab_has_an_icon_before_python_loads(site):
     page = (site / "index.html").read_text()
     href = re.search(r'<link rel="icon" href="([^"]+)" type="image/svg\+xml">', page)[1]
     icon = (site / href).read_text()
-    assert icon.startswith("<svg") and build_site.theme_colours()["light"]["primaryColor"] in icon
+    assert icon.startswith("<svg") and icon == (APP / "icon.svg").read_text()
 
 
 def test_the_site_holds_the_commit_it_was_built_from(site, monkeypatch):
