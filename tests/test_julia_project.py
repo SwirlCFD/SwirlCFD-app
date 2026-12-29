@@ -19,7 +19,7 @@ from test_model_equations import distinct_symbols
 PROJECT = tomllib.loads((APP / "julia" / "Project.toml").read_text())
 #: The package's UUID, from its own Project.toml.
 UUID = "dd2251d0-93a7-489a-a68a-c691db4cf20f"
-PACKAGE = "https://github.com/SwirlCFD/SwirlCFD"
+PACKAGE = "https://github.com/SwirlCFD/SwirlCFD-Core"
 
 
 def test_the_project_takes_the_package_at_its_master_branch():
@@ -27,7 +27,7 @@ def test_the_project_takes_the_package_at_its_master_branch():
     assert PROJECT["deps"] == {"SwirlCFD": UUID,
                                "SpecialFunctions": "276daf66-3868-5448-9aa4-cd146d93841b"}
     assert PROJECT["sources"]["SwirlCFD"] == {"url": PACKAGE, "rev": "master"}
-    assert feedback.REPOSITORY.removesuffix("-app") == PACKAGE
+    assert feedback.REPOSITORY.rsplit("/", 1)[0] == PACKAGE.rsplit("/", 1)[0]
 
 
 def test_the_project_needs_a_julia_that_reads_its_sources():

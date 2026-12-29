@@ -7,7 +7,7 @@ With requirements-local.txt in place of requirements.txt, the app runs a setup i
 too, on a page of its own.
 
 build_site.py builds the app into a site that runs in the browser, which GitHub Pages
-serves at https://swirlcfd.github.io/SwirlCFD-app/.
+serves at https://swirlcfd.github.io/SwirlCFD-equations/.
 """
 
 import sys
@@ -21,7 +21,7 @@ import streamlit as st
 
 import feedback
 
-REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
+REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD-Core"
 APP_REPOSITORY = feedback.REPOSITORY
 #: Whether the app runs locally: Julia does not run in the browser, so the site leaves out the
 #: page that runs a setup with it.

@@ -94,4 +94,4 @@ def test_the_chooser_keeps_blank_issues_and_points_to_the_package():
     config = (TEMPLATES / "config.yml").read_text()
     # The Report a bug button opens a blank issue, filled in through its address.
     assert "blank_issues_enabled: true" in config
-    assert "url: https://github.com/SwirlCFD/SwirlCFD/issues" in config
+    assert "url: https://github.com/SwirlCFD/SwirlCFD-Core/issues" in config

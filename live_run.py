@@ -36,7 +36,7 @@ import numpy as np
 
 #: The package, as the app's Julia project takes it (julia/Project.toml).
 PACKAGE = {"name": "SwirlCFD", "uuid": "dd2251d0-93a7-489a-a68a-c691db4cf20f",
-           "url": "https://github.com/SwirlCFD/SwirlCFD", "rev": "master"}
+           "url": "https://github.com/SwirlCFD/SwirlCFD-Core", "rev": "master"}
 #: What the package was called up to its version 0.9.0, its UUID the same.
 OLD_NAME = "IncompressibleCFD"
 #: GitHub's API for the newest commits of the package's master branch, each with its tree.

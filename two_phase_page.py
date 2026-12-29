@@ -20,13 +20,12 @@ import validation as va
 from charts import (GREY, ORANGE, PAPER, TEAL, VIOLET, compare, described, movable, played,
                     provenance, styles, visible)
 
-REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
-DROP_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/static_drop"
-WAVE_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/capillary_wave"
-BUBBLE_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/rising_bubble"
-TAYLOR_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/rayleigh_taylor"
-ADVECTION_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/interface_advection"
-DAM_EXAMPLE = f"{REPOSITORY}-Verification/tree/main/validation/dam_break"
+DROP_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/static_drop"
+WAVE_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/capillary_wave"
+BUBBLE_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/rising_bubble"
+TAYLOR_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/rayleigh_taylor"
+ADVECTION_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/interface_advection"
+DAM_EXAMPLE = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation/dam_break"
 FEATFLOW = ("https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/"
             "bubble.html")
 #: The bubbles' charts: each quantity's column in the history, its title, and the benchmark's

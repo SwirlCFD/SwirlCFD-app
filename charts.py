@@ -9,7 +9,7 @@ import streamlit as st
 
 import validation as va
 
-APP_REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD-app"
+APP_REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD-equations"
 
 #: The colours of the charts, which read on the light and the dark theme alike: the
 #: package's in a teal near the theme's, a reference's or a second curve's in orange, and

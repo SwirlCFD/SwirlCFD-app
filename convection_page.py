@@ -17,8 +17,7 @@ from charts import ORANGE, TEAL, described, provenance
 from validation import HEATED_QUANTITIES as HEATED, percent, power, signed
 from validation import shown_value as shown
 
-REPOSITORY = "https://github.com/SwirlCFD/SwirlCFD"
-EXAMPLES = f"{REPOSITORY}-Verification/tree/main/validation"
+EXAMPLES = "https://github.com/SwirlCFD/SwirlCFD-Verification/tree/main/validation"
 
 #: The box's.
 BOX = {"Nu_floor": "Nu, floor", "Nu_ceiling": "Nu, ceiling", "u_max": "largest u on x = 0.5",

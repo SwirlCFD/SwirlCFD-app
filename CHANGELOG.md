@@ -150,9 +150,10 @@ release notes.
 ### Changed
 
 - The app, the package and its verification are now together in the GitHub organization
-  [SwirlCFD](https://github.com/SwirlCFD): the app's repository is SwirlCFD/SwirlCFD-app, and it runs in
-  the browser at https://swirlcfd.github.io/SwirlCFD-app/. Links to the old repository lead to
-  the new one; the old site's address does not.
+  [SwirlCFD](https://github.com/SwirlCFD), as SwirlCFD-equations, SwirlCFD-Core and
+  SwirlCFD-Verification. The app runs in the browser at
+  https://swirlcfd.github.io/SwirlCFD-equations/. Links to the old repository lead to the new one;
+  the old site's address does not.
 - The validation cases and the convergence studies are now in
   [SwirlCFD-Verification](https://github.com/SwirlCFD/SwirlCFD-Verification): the pages link
   there, and the scripts of the results and of the run page's benchmarks take their helpers from
@@ -264,5 +265,5 @@ verification and its validation; where the app runs locally, it runs the setup t
   enough others to hold every line a script may have, run on a coarse grid, and that the dump
   of the package's API (`data/api.json`) is current.
 
-[Unreleased]: https://github.com/SwirlCFD/SwirlCFD-app/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/SwirlCFD/SwirlCFD-app/releases/tag/v0.1.0
+[Unreleased]: https://github.com/SwirlCFD/SwirlCFD-equations/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SwirlCFD/SwirlCFD-equations/releases/tag/v0.1.0

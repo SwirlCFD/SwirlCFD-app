@@ -48,7 +48,7 @@ LOCAL_ONLY = {"run_page.py", "live_run.py"}
 SITE_CONFIG = {"client.toolbarMode": "viewer"}
 
 #: Where GitHub Pages serves the site, which a link to it shows when shared.
-SITE = "https://swirlcfd.github.io/SwirlCFD-app/"
+SITE = "https://swirlcfd.github.io/SwirlCFD-equations/"
 
 #: What a search result or a shared link says of the site.
 DESCRIPTION = ("The models of SwirlCFD, a Julia framework for 2D incompressible "
