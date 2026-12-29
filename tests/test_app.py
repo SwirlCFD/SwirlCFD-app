@@ -53,17 +53,23 @@ def test_getting_started_shows_the_equations_and_how_to_run_them():
                for code in julia)
 
 
-def foot_links(at):
-    """The links in the line at the foot of the page."""
-    return dict(re.findall(r"\[([^]]+)\]\(([^)]+)\)", at.main.caption[-1].value))
+def foot_links(part):
+    """The links in the line at the foot of the page, or of its sidebar."""
+    return dict(re.findall(r"\[([^]]+)\]\(([^)]+)\)", part.caption[-1].value))
 
 
 def test_the_foot_of_a_page_reports_a_bug_on_it():
     at = start()
-    links = foot_links(at)
+    links = foot_links(at.main)
     assert list(links) == ["Report a bug", "Open an issue", "SwirlCFD", "App source"]
     assert "- Page: Getting started" in report_lines(at)
     assert links["Open an issue"].endswith("/issues/new/choose")
+
+
+def test_the_model_equations_have_the_links_to_report_in_the_sidebar():
+    at = equations_page()
+    assert list(foot_links(at.sidebar)) == ["Report a bug", "Open an issue"]
+    assert list(foot_links(at.main)) == ["SwirlCFD", "App source"]
 
 
 def test_the_pages_leave_the_sidebar_to_the_setup():
@@ -734,7 +740,8 @@ def options_shown(at):
 
 
 def report_lines(at):
-    return parse_qs(urlsplit(foot_links(at)["Report a bug"]).query)["body"][0].splitlines()
+    links = {**foot_links(at.main), **(foot_links(at.sidebar) if at.sidebar.caption else {})}
+    return parse_qs(urlsplit(links["Report a bug"]).query)["body"][0].splitlines()
 
 
 def test_the_default_setup_renders_its_equations():

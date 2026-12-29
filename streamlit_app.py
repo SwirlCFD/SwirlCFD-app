@@ -82,9 +82,16 @@ page = st.navigation({
 st.session_state.pop("report_setup", None)
 page.run()
 
-# One line at the foot of every page; the bug report comes filled in with the page
+# One line at the foot of every page, but for the links to report on the model equations, which
+# go under the setup in the sidebar; the bug report comes filled in with the page
 report = feedback.bug_report_url(page.title, feedback.app_commit(),
                                  st.session_state.get("report_setup"))
+to_report = f"[Report a bug]({report}) · [Open an issue]({feedback.CHOOSE_ISSUE})"
+sources = f"[SwirlCFD]({REPOSITORY}) · [App source]({APP_REPOSITORY})"
 st.divider()
-st.caption(f"[Report a bug]({report}) · [Open an issue]({feedback.CHOOSE_ISSUE}) · "
-           f"[SwirlCFD]({REPOSITORY}) · [App source]({APP_REPOSITORY})")
+if page.url_path == "model-equations":
+    st.sidebar.divider()
+    st.sidebar.caption(to_report)
+    st.caption(sources)
+else:
+    st.caption(f"{to_report} · {sources}")
