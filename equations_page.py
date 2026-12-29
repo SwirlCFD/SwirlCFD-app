@@ -19,7 +19,7 @@ import model_equations as me
 # The sidebar's sections in view, and those folded away, each by its heading. A section shows
 # only where one of its options applies.
 IN_VIEW = (
-    ("Problem", ("problem", "inlet", "periodic", "ends", "two_fluids", "interface", "case")),
+    ("Problem", ("inlet", "periodic", "ends", "two_fluids", "interface", "case")),
     ("Fluid", ("viscosity", "density")),
 )
 FOLDED = (
@@ -32,7 +32,6 @@ FOLDED = (
     ("Grid", ("x_spacing", "y_spacing")),
 )
 LABELS = {
-    "problem": "Problem",
     "inlet": "Inlet channel ahead of the step",
     "periodic": "Periodic sides",
     "ends": "Floor and ceiling",
@@ -68,12 +67,8 @@ LABELS = {
     "second_scalar_buoyancy": "Buoyancy of T",
 }
 HELP = {
-    "problem": "The cavity, whose sides, scalars and fluid you pick, or one of the package's own "
-               "problems, whose type sets all of them but the discretization, which is yours to "
-               "pick, and the turbulent channel's turbulence model, which you pick too. The "
-               "static drop, the capillary wave, the rising bubble, the Rayleigh–Taylor "
-               "instability and the dam break are two immiscible fluids, told apart by a phase "
-               "field, a volume fraction or a conservative level set.",
+    "flow": "One of the package's own problems, or the cavity, whose sides, scalars and fluid "
+            "you pick below. Picking a flow starts the setup afresh.",
     "inlet": "An inlet channel ahead of the step, its floor a solid block, as Erturk (2008) has "
              "it, rather than the inflow at the step, as Gartling (1990) has it.",
     "periodic": "Rayleigh–Bénard convection in a layer periodic along x, rather than a box "
@@ -165,12 +160,11 @@ def _options(names: tuple[str, ...], options: me.Options) -> None:
             _option(name, allowed, getattr(options, name))
 
 
-def _load_example() -> None:
-    """Start from the example picked, and clear the pick: the menu names no setup the
-    visitor has since changed."""
-    st.session_state["setup"] = asdict(me.EXAMPLES[st.session_state["example"]])
-    st.session_state["example"] = None
-    st.session_state.pop("file_error", None)
+def _load_flow() -> None:
+    """Start from the flow picked. Clearing the menu changes nothing."""
+    if (picked := st.session_state["flow"]) is not None:
+        st.session_state["setup"] = asdict(me.FLOWS[picked])
+        st.session_state.pop("file_error", None)
 
 
 def _open_file(key: str) -> None:
@@ -193,17 +187,19 @@ def _reset() -> None:
 
 
 def start_from() -> None:
-    """The top of the sidebar: an example to start from, and a way back to the defaults."""
-    st.sidebar.selectbox("Start from an example", list(me.EXAMPLES), index=None,
-                         placeholder="Pick an example setup", key="example",
-                         on_change=_load_example)
+    """The top of the sidebar: a flow to start from, a file, and a way back to the defaults."""
+    current = me.normalise(me.Options(**st.session_state["setup"]))
+    # The menu names the flow on show, and none once the visitor makes the cavity another
+    st.session_state["flow"] = me.flow(current)
+    st.sidebar.selectbox("Flow", list(me.FLOWS), index=None, key="flow",
+                         placeholder="A flow of your own", on_change=_load_flow,
+                         help=HELP["flow"])
     key = f"setup_file_{st.session_state.get('uploads', 0)}"
     st.sidebar.file_uploader("Open a setup file", type="json", key=key,
                              on_change=_open_file, args=(key,),
                              help="A setup saved from this page with \"Setup as JSON\".")
     if "file_error" in st.session_state:
         st.sidebar.error(st.session_state["file_error"], icon=":material/error:")
-    current = me.normalise(me.Options(**st.session_state["setup"]))
     st.sidebar.button("Reset to defaults", icon=":material/restart_alt:", key="reset_setup",
                       on_click=_reset, disabled=current == me.Options(), width="stretch")
 

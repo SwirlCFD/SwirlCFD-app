@@ -141,7 +141,7 @@ def lines(options: me.Options) -> set[str]:
 def selected() -> tuple[me.Options, ...]:
     """The examples, then, greedily, the candidate that adds the most lines not yet run, the
     first of those that add as many, until no candidate adds one."""
-    chosen = list(me.EXAMPLES.values())
+    chosen = list(me.FLOWS.values())
     covered = set().union(*map(lines, chosen))
     # The candidates that add the same lines do so to the end: the first stands for them
     first: dict[frozenset, me.Options] = {}

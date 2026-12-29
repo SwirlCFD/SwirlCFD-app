@@ -411,7 +411,7 @@ def test_a_script_for_ci_runs_on_a_coarse_grid_up_to_a_time():
 @selection
 def test_ci_runs_the_examples_and_every_line_of_every_script():
     chosen = write_scripts.selected()
-    assert chosen[:len(me.EXAMPLES)] == tuple(me.EXAMPLES.values())
+    assert chosen[:len(me.FLOWS)] == tuple(me.FLOWS.values())
     assert len(set(chosen)) == len(chosen)
     run = set().union(*map(write_scripts.lines, chosen))
     # The candidates hold every line of the scripts of the covering setups, which have every
@@ -426,8 +426,8 @@ def test_ci_runs_the_examples_and_every_line_of_every_script():
 def test_the_selection_takes_the_candidate_that_adds_the_most_lines_each_time():
     # The first of those that add as many. The candidates are too many to go through again
     # each time, so each is set beside every 50th
-    chosen = write_scripts.selected()[len(me.EXAMPLES):]
-    covered = set().union(*map(write_scripts.lines, me.EXAMPLES.values()))
+    chosen = write_scripts.selected()[len(me.FLOWS):]
+    covered = set().union(*map(write_scripts.lines, me.FLOWS.values()))
     others = [write_scripts.lines(options) for options in write_scripts.candidates()[::50]]
     for options in chosen:
         added = write_scripts.lines(options) - covered
@@ -440,7 +440,7 @@ def test_the_script_writer_writes_the_chosen_scripts(tmp_path):
     write_scripts.main(str(tmp_path / "scripts"))
     written = sorted((tmp_path / "scripts").iterdir())
     assert len(written) == len(write_scripts.selected())
-    assert written[0].read_text() == js.script(me.EXAMPLES["Lid-driven cavity"], cells=16,
+    assert written[0].read_text() == js.script(me.FLOWS["Laminar: Lid-driven cavity"], cells=16,
                                                tend=0.05)
 
 

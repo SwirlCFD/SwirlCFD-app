@@ -599,6 +599,11 @@ def choose(at, name, value):
     return at.sidebar.selectbox(key=f"option_{name}").select(value).run()
 
 
+def pick(at, flow):
+    """The page once a flow is picked in the sidebar's menu."""
+    return at.sidebar.selectbox(key="flow").select(flow).run()
+
+
 def texts(at):
     return [element.value for element in at.main.markdown]
 
@@ -621,7 +626,7 @@ def expected_equations(options):
 
 def options_shown(at):
     return {widget.key.removeprefix("option_")
-            for widget in [*at.sidebar.selectbox, *at.sidebar.toggle] if widget.key != "example"}
+            for widget in [*at.sidebar.selectbox, *at.sidebar.toggle] if widget.key != "flow"}
 
 
 def report_lines(at):
@@ -667,12 +672,12 @@ def folded(at):
 
 def test_the_sidebar_folds_all_but_the_problem_and_the_fluid():
     at = equations_page()
-    assert [heading.value for heading in at.sidebar.subheader] == ["Problem", "Fluid"]
+    assert [heading.value for heading in at.sidebar.subheader] == ["Fluid"]
     assert not any(section.proto.expanded for section in at.sidebar.expander)
     sections = folded(at)
     assert list(sections) == ["Boundary conditions", "Scalars", "Discretization", "Grid"]
     assert options_shown(at) - set.union(*(names for names, _ in sections.values())) == {
-        "problem", "viscosity", "density"}
+        "viscosity", "density"}
     assert {heading: line for heading, (_, line) in sections.items()} == me.outline(me.Options())
 
 
@@ -681,9 +686,9 @@ def test_the_line_under_a_folded_section_follows_its_choices():
     choose(at, "time_scheme", "ab2")
     assert folded(at)["Discretization"][1] == "DGSEM, AB2"
     # A problem of the package sets its sides and its scalar, which leave the sidebar
-    choose(at, "problem", "step")
+    pick(at, "Laminar: Backward-facing step")
     assert list(folded(at)) == ["Discretization", "Grid"]
-    assert folded(at)["Discretization"][1] == "DGSEM, AB2"
+    assert folded(at)["Discretization"][1] == "MAC2, RK3CN"
 
 
 def test_periodic_sides_come_in_opposite_pairs_in_the_sidebar():
@@ -697,11 +702,11 @@ def test_periodic_sides_come_in_opposite_pairs_in_the_sidebar():
 
 def test_the_ramp_shows_only_with_the_lid():
     at = equations_page()
-    assert options_shown(at) == {"problem", "south", "east", "north", "west", "ramp", "viscosity",
+    assert options_shown(at) == {"south", "east", "north", "west", "ramp", "viscosity",
                                  "density", "scalar", "body", "discretization", "convection",
                                  "time_scheme", "x_spacing", "y_spacing"}
     choose(at, "north", "free_slip")
-    assert options_shown(at) == {"problem", "south", "east", "north", "west", "viscosity",
+    assert options_shown(at) == {"south", "east", "north", "west", "viscosity",
                                  "density", "scalar", "body", "discretization", "convection",
                                  "time_scheme", "x_spacing", "y_spacing"}
 
@@ -741,9 +746,9 @@ def test_the_buoyancy_adds_its_force_to_the_momentum_balance():
     ("turbulent_channel", {"viscosity"}), ("turbulent_step", {"viscosity"}),
 ])
 def test_a_problem_of_the_package_leaves_only_the_discretization_to_pick(problem, own):
-    at = choose(equations_page(), "problem", problem)
+    at = equations_page(problem=problem)
     assert not at.exception
-    assert options_shown(at) == {"problem", *own, "discretization", "convection", "time_scheme",
+    assert options_shown(at) == {*own, "discretization", "convection", "time_scheme",
                                  "x_spacing", "y_spacing"}
     assert equations(at) == expected_equations(me.Options(problem=problem))
     assert at.query_params["problem"] == problem
@@ -773,11 +778,19 @@ def test_a_problem_of_the_package_leaves_only_the_discretization_to_pick(problem
         assert equations(at) == expected_equations(me.Options(problem=problem, **{name: True}))
 
 
-def test_the_cavity_keeps_its_sides_while_a_problem_is_picked():
-    at = choose(equations_page(), "north", "free_slip")
-    choose(at, "problem", "step")
-    choose(at, "problem", "cavity")
-    assert at.sidebar.selectbox(key="option_north").value == "free_slip"
+def test_the_menu_names_the_flow_on_show():
+    at = choose(equations_page(), "time_scheme", "ab2")
+    assert at.sidebar.selectbox(key="flow").value == "Laminar: Lid-driven cavity"
+    # A cavity of the visitor's own is no flow of the menu
+    choose(at, "north", "free_slip")
+    assert at.sidebar.selectbox(key="flow").value is None
+    choose(at, "north", "moving")
+    choose(at, "viscosity", "bingham")
+    assert at.sidebar.selectbox(key="flow").value == "Laminar: Bingham plastic in a cavity"
+    # Clearing the menu keeps the setup
+    at.sidebar.selectbox(key="flow").select(None).run()
+    assert not at.exception
+    assert equations(at) == expected_equations(me.Options(viscosity="bingham", time_scheme="ab2"))
 
 
 SECOND_SCALAR_OPTIONS = {"second_scalar_south", "second_scalar_east", "second_scalar_north",
@@ -852,7 +865,7 @@ def uploader(at):
 
 
 def test_a_setup_file_opens_the_setup_it_names():
-    options = me.EXAMPLES["Cavity heated from the side"]
+    options = me.FLOWS["Heat: Cavity heated from the side"]
     at = equations_page()
     uploader(at).set_value(("setup.json", me.to_config(options).encode(), "application/json"))
     at.run()
@@ -1078,19 +1091,17 @@ def test_reset_brings_back_the_defaults():
     assert at.sidebar.button(key="reset_setup").disabled
 
 
-@pytest.mark.parametrize("name", list(me.EXAMPLES))
-def test_an_example_sets_up_the_sidebar(name):
-    at = equations_page()
-    at.sidebar.selectbox(key="example").select(name).run()
+@pytest.mark.parametrize("name", list(me.FLOWS))
+def test_a_flow_of_the_menu_sets_up_the_sidebar(name):
+    at = pick(equations_page(east="outflow"), name)
     assert not at.exception
-    options = me.EXAMPLES[name]
+    options = me.FLOWS[name]
     assert equations(at) == expected_equations(options)
-    assert at.sidebar.selectbox(key="option_problem").value == options.problem
+    assert dict(at.query_params) == me.to_query(options)
     # A problem of the package sets its sides, which the sidebar leaves out
     for side in me.SIDES if options.problem == "cavity" else ():
         assert at.sidebar.selectbox(key=f"option_{side}").value == options.condition(side)
-    # The menu clears, so it names no setup the visitor goes on to change
-    assert at.sidebar.selectbox(key="example").value is None
+    assert at.sidebar.selectbox(key="flow").value == name
 
 
 def test_a_bug_report_from_the_page_names_its_setup_and_no_other_page_keeps_it():

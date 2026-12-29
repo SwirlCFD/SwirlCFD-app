@@ -439,7 +439,7 @@ def test_an_address_with_unknown_names_or_values_opens_what_it_can():
 
 
 def test_each_example_is_a_distinct_setup_the_page_offers():
-    examples = list(me.EXAMPLES.values())
+    examples = list(me.FLOWS.values())
     assert len(set(examples)) == len(examples)
     assert all(me.normalise(options) == options for options in examples)
 
@@ -2356,7 +2356,7 @@ def test_the_summary_and_assumptions_name_the_problem():
 # ── numbers and the symbol table ─────────────────────────────────────────────
 
 def test_the_equations_of_a_setup_count_from_one_in_page_order():
-    for options in me.EXAMPLES.values():
+    for options in me.FLOWS.values():
         numbers = [n for _, found in me.numbered(options) for n in found]
         assert numbers == list(range(1, len(numbers) + 1))
 
@@ -2447,7 +2447,7 @@ def test_the_latex_is_printable_ascii_but_for_a_dash_an_ellipsis_and_the_accents
 
 
 def test_the_latex_numbers_each_equation_as_the_page_does():
-    for options in me.EXAMPLES.values():
+    for options in me.FLOWS.values():
         document = me.latex_document(options)
         total = sum(len(found.equations) for found in me.sections(options))
         assert document.count(r"\begin{equation}") == total
@@ -2544,8 +2544,8 @@ def test_a_pdf_is_the_same_each_time_it_is_made():
 
 
 def test_each_example_gives_a_pdf_of_its_own():
-    documents = {me.pdf_document(options) for options in me.EXAMPLES.values()}
-    assert len(documents) == len(me.EXAMPLES)
+    documents = {me.pdf_document(options) for options in me.FLOWS.values()}
+    assert len(documents) == len(me.FLOWS)
 
 
 def combined_pdf_parts():
@@ -2625,7 +2625,7 @@ def test_the_outline_says_each_section_in_a_few_words(choices, section, expected
 
 def test_the_choices_for_an_option_depend_only_on_those_before_it():
     # So that the sidebar may show the options in an order of its own
-    setups = list(me.EXAMPLES.values()) + [
+    setups = list(me.FLOWS.values()) + [
         me.normalise(me.Options(problem=problem, viscosity=viscosity, x_spacing="west"))
         for problem in me.PROBLEMS for viscosity in me.VISCOSITIES]
     for options in setups:
@@ -2633,3 +2633,16 @@ def test_the_choices_for_an_option_depend_only_on_those_before_it():
         for name in me.OPTION_NAMES:
             assert me.choices(name, options) == me.choices(name, me.Options(**before)), name
             before[name] = getattr(options, name)
+
+
+def test_the_flows_are_setups_of_their_own_and_take_in_every_problem():
+    assert {options.problem for options in me.FLOWS.values()} == set(me.PROBLEMS)
+    for name, options in me.FLOWS.items():
+        assert me.normalise(options) == options, name
+        assert me.flow(options) == name
+    # Another discretization leaves the flow as it is
+    assert me.flow(me.Options(discretization="dgsem", y_spacing="both")) == \
+        "Laminar: Lid-driven cavity"
+    # A variant of a problem still goes by its name, and one of the cavity by none
+    assert me.flow(me.Options(problem="step", inlet=True)) == "Laminar: Backward-facing step"
+    assert me.flow(me.Options(south="moving")) is None
