@@ -16,18 +16,18 @@ import api
 import julia_script as js
 import model_equations as me
 
-# The sidebar under its headings. The choices for an option depend only on those above it.
-SIDEBAR = (
-    ("Problem", ("problem", "inlet", "periodic", "ends", "two_fluids", "interface",
-                 "case")),
-    ("Boundary conditions", ("south", "east", "north", "west")),
-    ("Lid", ("ramp",)),
-    ("Scalar", ("scalar", "scalar_south", "scalar_east", "scalar_north", "scalar_west",
-                "source", "initial", "buoyancy")),
-    ("Second scalar", ("second_scalar", "second_scalar_south", "second_scalar_east",
-                       "second_scalar_north", "second_scalar_west", "second_scalar_buoyancy")),
+# The sidebar's sections in view, and those folded away, each by its heading. A section shows
+# only where one of its options applies.
+IN_VIEW = (
+    ("Problem", ("problem", "inlet", "periodic", "ends", "two_fluids", "interface", "case")),
     ("Fluid", ("viscosity", "density")),
-    ("Immersed body", ("body",)),
+)
+FOLDED = (
+    ("Boundary conditions", ("south", "east", "north", "west", "ramp", "body")),
+    ("Scalars", ("scalar", "scalar_south", "scalar_east", "scalar_north", "scalar_west",
+                 "source", "initial", "buoyancy",
+                 "second_scalar", "second_scalar_south", "second_scalar_east",
+                 "second_scalar_north", "second_scalar_west", "second_scalar_buoyancy")),
     ("Discretization", ("discretization", "convection", "time_scheme")),
     ("Grid", ("x_spacing", "y_spacing")),
 )
@@ -146,15 +146,23 @@ def _remember(name: str) -> None:
     st.session_state["setup"][name] = st.session_state[f"option_{name}"]
 
 
-def _option(name: str, allowed: dict):
+def _option(name: str, allowed: dict, value) -> None:
+    """The widget of an option, at its value in the setup."""
     key = f"option_{name}"
-    wanted = st.session_state["setup"].get(name, getattr(me.Options(), name))
-    st.session_state[key] = wanted if wanted in allowed else next(iter(allowed))
+    st.session_state[key] = value
     common = dict(key=key, help=HELP.get(name), on_change=_remember, args=(name,))
     if allowed is me.BOOLEAN:
-        return st.sidebar.toggle(LABELS[name], **common)
-    return st.sidebar.selectbox(LABELS[name], list(allowed), format_func=allowed.get,
-                                disabled=len(allowed) == 1, **common)
+        st.toggle(LABELS[name], **common)
+    else:
+        st.selectbox(LABELS[name], list(allowed), format_func=allowed.get,
+                     disabled=len(allowed) == 1, **common)
+
+
+def _options(names: tuple[str, ...], options: me.Options) -> None:
+    """The widgets of those of the options that apply to the setup."""
+    for name in names:
+        if (allowed := me.choices(name, options)) is not None:
+            _option(name, allowed, getattr(options, name))
 
 
 def _load_example() -> None:
@@ -206,20 +214,21 @@ def setup() -> me.Options:
     if "setup" not in st.session_state:
         st.session_state["setup"] = me.from_query(st.query_params.to_dict())
     start_from()
-    defaults = me.Options()
-    values: dict = {}
-    for heading, names in SIDEBAR:
-        shown = False
-        for name in names:
-            allowed = me.choices(name, me.Options(**values))
-            if allowed is None:
-                values[name] = getattr(defaults, name)
-                continue
-            if not shown:
-                st.sidebar.subheader(heading)
-                shown = True
-            values[name] = _option(name, allowed)
-    options = me.normalise(me.Options(**values))
+    options = me.normalise(me.Options(**st.session_state["setup"]))
+    chosen = me.outline(options)
+    with st.sidebar:
+        for heading, names in IN_VIEW:
+            if any(me.choices(name, options) is not None for name in names):
+                st.subheader(heading)
+                _options(names, options)
+        for heading, names in FOLDED:
+            if any(me.choices(name, options) is not None for name in names):
+                # The choice goes under the section rather than in its label: Streamlit takes
+                # one with a new label for another, and would fold it at each choice
+                with st.container(gap="xsmall"):
+                    with st.expander(heading, key=f"fold_{heading}"):
+                        _options(names, options)
+                    st.caption(chosen[heading])
     query = me.to_query(options)
     if st.query_params.to_dict() != query:
         st.query_params.from_dict(query)
