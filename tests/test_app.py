@@ -650,7 +650,7 @@ def equations_page(**query):
 
 
 def choose(at, name, value):
-    return at.sidebar.selectbox(key=f"option_{name}").select(value).run()
+    return at.selectbox(key=f"option_{name}").select(value).run()
 
 
 def pick(at, flow):
@@ -660,8 +660,8 @@ def pick(at, flow):
 
 def settled(at):
     """The options the setup leaves one choice, by their label, as the sidebar says them."""
-    return dict(re.fullmatch(r"(.*): \*\*(.*)\*\*", line.value).groups()
-                for line in at.sidebar.markdown)
+    return dict(found.groups()
+                for line in at.markdown if (found := re.fullmatch(r"(.*): \*\*(.*)\*\*", line.value)))
 
 
 def texts(at):
@@ -686,7 +686,7 @@ def expected_equations(options):
 
 def options_shown(at):
     return {widget.key.removeprefix("option_")
-            for widget in [*at.sidebar.selectbox, *at.sidebar.toggle] if widget.key != "flow"}
+            for widget in [*at.selectbox, *at.toggle] if widget.key.startswith("option_")}
 
 
 def report_lines(at):
@@ -734,9 +734,9 @@ def test_the_sidebar_folds_all_but_the_problem_and_the_fluid():
     assert [heading.value for heading in at.sidebar.subheader] == ["Fluid"]
     assert not any(section.proto.expanded for section in at.sidebar.expander)
     sections = folded(at)
-    assert list(sections) == ["Boundary conditions", "Scalars", "Discretization", "Grid", "Numbers"]
+    assert list(sections) == ["Lid and body", "Scalars", "Discretization", "Grid", "Numbers"]
     assert options_shown(at) - set.union(*(names for names, _ in sections.values())) == {
-        "viscosity", "density"}
+        "viscosity", "density", *me.SIDES}
     assert {heading: line for heading, (_, line) in sections.items()} == me.outline(me.Options()) | {
         "Numbers": "Re = 100, 64 cells"}
 
@@ -759,7 +759,7 @@ def offered(options):
 
 def test_periodic_sides_come_in_opposite_pairs_in_the_sidebar():
     at = equations_page()
-    north = at.sidebar.selectbox(key="option_north")
+    north = at.selectbox(key="option_north")
     assert me.CONDITIONS["periodic"] not in north.options and not settled(at)
     choose(at, "south", "periodic")
     assert "north" not in options_shown(at)
@@ -846,6 +846,18 @@ def test_a_problem_of_the_package_leaves_only_the_discretization_to_pick(problem
         (name,) = own
         at.sidebar.toggle(key=f"option_{name}").set_value(True).run()
         assert equations(at) == expected_equations(me.Options(problem=problem, **{name: True}))
+
+
+def test_the_cavity_is_drawn_with_its_conditions_at_its_sides():
+    at = equations_page(scalar="yes")
+    sides = {popover.proto.popover.label: {widget.key for widget in popover.selectbox}
+             for popover in at.main.get("popover")}
+    for side in me.SIDES:
+        assert sides[side.capitalize()] == {f"option_{side}", f"option_scalar_{side}"}
+    assert len(at.main.get("image")) == 1
+    # A problem of the package sets its own sides, and is not drawn
+    pick(at, "Laminar: Backward-facing step")
+    assert not at.exception and not at.main.get("image")
 
 
 def test_the_menu_names_the_flow_on_show():
@@ -996,7 +1008,7 @@ def test_a_choice_ruled_out_comes_back_when_it_is_allowed_again():
     choose(at, "south", "periodic")
     assert settled(at) == {"North side, y = Ly": "Periodic"}
     choose(at, "south", "no_slip")
-    assert at.sidebar.selectbox(key="option_north").value == "free_slip"
+    assert at.selectbox(key="option_north").value == "free_slip"
 
 
 def test_the_toggles_hide_the_descriptions_and_show_the_assumptions():
@@ -1131,7 +1143,7 @@ def test_the_site_says_when_matplotlib_does_not_install(monkeypatch, failure, ex
 def test_a_link_opens_the_page_at_its_setup():
     at = equations_page(west="inflow", east="outflow", north="no_slip")
     assert not at.exception
-    assert at.sidebar.selectbox(key="option_west").value == "inflow"
+    assert at.selectbox(key="option_west").value == "inflow"
     assert equations(at) == expected_equations(me.Options(west="inflow", east="outflow",
                                                           north="no_slip"))
 
@@ -1169,7 +1181,7 @@ def test_a_flow_of_the_menu_sets_up_the_sidebar(name):
     # A problem of the package sets its sides, which the sidebar leaves out
     for side in me.SIDES if options.problem == "cavity" else ():
         if side in offered(options):
-            assert at.sidebar.selectbox(key=f"option_{side}").value == options.condition(side)
+            assert at.selectbox(key=f"option_{side}").value == options.condition(side)
     assert at.sidebar.selectbox(key="flow").value == name
 
 

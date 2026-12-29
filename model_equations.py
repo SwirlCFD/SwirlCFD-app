@@ -3993,23 +3993,11 @@ def summary(options: Options) -> str:
             + (" " + _scalar_summary(o) if o.scalar else "") + _density_summary(o) + numerical)
 
 
-#: How the outline names the condition on a side.
-_BRIEF_CONDITIONS = {"no_slip": "at rest", "moving": "moving", "free_slip": "free-slip",
-                     "periodic": "periodic", "inflow": "inflow", "outflow": "outflow"}
-
-
 def outline(options: Options) -> dict[str, str]:
     """The setup in a few words for each of the sidebar's folded sections."""
     o = normalise(options)
-    sides = {}
-    for side in SIDES:
-        sides.setdefault(_BRIEF_CONDITIONS[o.condition(side)], []).append(side)
-    boundaries = [f"{_and(names)} {condition}" for condition, names in sides.items()]
-    boundaries[0] = boundaries[0].capitalize()
-    if o.ramp:
-        boundaries.append("the lid sped up from rest")
-    if o.body != "none":
-        boundaries.append(_lowered(BODIES[o.body]))
+    lid_and_body = (["lid sped up from rest" if o.ramp else "lid at full speed"] if o.lid else []) + [
+        "no body" if o.body == "none" else _lowered(BODIES[o.body])]
     scalars = "None"
     if o.scalar:
         pushing = [name for name, pushes in (("c", o.buoyancy), ("T", o.second_scalar_buoyancy))
@@ -4026,7 +4014,7 @@ def outline(options: Options) -> dict[str, str]:
     else:
         grid = "; ".join(f"{direction}: {_lowered(SPACINGS[direction][spacing])}"
                          for direction, spacing in (("x", o.x_spacing), ("y", o.y_spacing)))
-    return {"Boundary conditions": "; ".join(boundaries),
+    return {"Lid and body": "; ".join(lid_and_body).capitalize(),
             "Scalars": scalars,
             "Discretization": ", ".join(scheme.split(":")[0] for scheme in schemes),
             "Grid": grid}
