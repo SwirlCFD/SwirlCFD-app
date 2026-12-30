@@ -39,7 +39,7 @@ def setups():
     return tuple(me.all_options(problem="cavity", viscosity="constant", density="constant",
                                 second_scalar=False, body="none",
                                 discretization="mac2", convection="central", time_scheme="rk3cn",
-                                x_spacing="uniform", y_spacing="uniform", steady=False))
+                                x_spacing="uniform", y_spacing="uniform", steady=False, device="cpu"))
 
 
 #: The models of a viscosity that varies with space and time or the strain rate, which
@@ -325,7 +325,7 @@ def test_the_setups_are_every_pairing_of_the_sides_with_or_without_a_scalar():
     on_uniform_cells = me.all_options(problem="cavity", x_spacing="uniform", y_spacing="uniform",
                                       discretization="mac2", convection="central",
                                       time_scheme="rk3cn", second_scalar=False, body="none",
-                                      steady=False)
+                                      steady=False, device="cpu")
     laminar = len(me.VISCOSITIES) - len(me.TURBULENCE_MODELS)
     turbulent = 2 * (20 + 1) * (16 + 1) + (len(me.RESOLVING_MODELS) - 1) * flows
     assert sum(1 for _ in on_uniform_cells) == laminar * densities + turbulent
@@ -343,7 +343,7 @@ def test_all_options_fixes_the_options_it_is_given_where_they_apply():
     fixed = list(me.all_options(problem="cavity", south="periodic", east="periodic", scalar=False,
                                 viscosity="constant", density="constant", body="none",
                                 discretization="mac2", convection="central", time_scheme="rk3cn",
-                                x_spacing="uniform", y_spacing="uniform", steady=False))
+                                x_spacing="uniform", y_spacing="uniform", steady=False, device="cpu"))
     assert fixed == [me.Options(south="periodic", east="periodic", north="periodic",
                                 west="periodic")]
     # An option fixed where it does not apply keeps its default; a value ruled out, none
@@ -351,7 +351,7 @@ def test_all_options_fixes_the_options_it_is_given_where_they_apply():
                                viscosity="constant", density="constant", body="none",
                                discretization="mac2", convection="central", time_scheme="rk3cn",
                                x_spacing="uniform", y_spacing="uniform", south="no_slip",
-                               east="no_slip", west="no_slip", steady=False)) == [
+                               east="no_slip", west="no_slip", steady=False, device="cpu")) == [
         me.Options(north="free_slip")]
     assert list(me.all_options(problem="cavity", density="scalar", scalar=False)) == []
 
@@ -1381,13 +1381,13 @@ def test_the_runge_kutta_schemes_name_their_coefficients_and_safety():
 def test_a_steady_state_and_its_modes_follow_the_other_sections():
     for options in steady_setups():
         assert not me.unsupported(options)
-        without = me.sections(replace(options, steady=False))
+        without = me.sections(replace(options, steady=False, device="cpu"))
         found = me.sections(options)
         assert found[:len(without)] == without
         assert [new.title for new in found[len(without):]] == [
             "Steady state", "Stability of the steady state"]
         assert "steady state" in me.summary(options)
-        assert "steady state" not in me.summary(replace(options, steady=False))
+        assert "steady state" not in me.summary(replace(options, steady=False, device="cpu"))
         assert me.outline(options)["Discretization"].endswith(", steady state")
     modes = section(me.Options(steady=True, scalar=True, buoyancy=True),
                     "Stability of the steady state")
@@ -1468,6 +1468,34 @@ def test_large_eddy_simulation_goes_where_mac2_takes_it():
         "The DGSEM takes no large-eddy simulation, which MAC2 alone takes."]
     assert me.unsupported(replace(channel, discretization="mac4")) == [
         "MAC4 takes problems in 2D only."]
+
+
+def test_a_gpu_takes_what_the_package_s_on_device_does():
+    for setup in ({}, {"scalar": True, "buoyancy": True}, {"x_spacing": "both"},
+                  {"problem": "step"}, {"problem": "heated_cavity"}, {"problem": "beltrami"},
+                  {"problem": "les_channel", "subgrid": "dynamic"}):
+        assert me.choices("device", me.normalise(me.Options(**setup))) == me.DEVICES
+    for setup in ({"discretization": "dgsem"}, {"discretization": "mac4"}, {"viscosity": "sst"},
+                  {"viscosity": "power_law"}, {"scalar": True, "density": "scalar"},
+                  {"body": "turning"}, {"steady": True}, {"problem": "step", "inlet": True},
+                  {"problem": "cylinder_channel"}, {"problem": "rising_bubble"},
+                  {"problem": "turbulent_channel"}):
+        options = me.normalise(me.Options(**setup, device="metal"))
+        assert me.choices("device", options) is None and options.device == "cpu", setup
+
+
+def test_a_gpu_only_adds_to_the_discretization_s_text():
+    for setup in ({}, {"problem": "cube"}, {"problem": "les_channel", "subgrid": "wale"}):
+        cpu = me.sections(me.Options(**setup))
+        for device, numbers in (("cuda", "in Float64"), ("metal", "in Float32")):
+            gpu = me.sections(me.Options(**setup, device=device))
+            changed = [(a, b) for a, b in zip(cpu, gpu, strict=True) if a != b]
+            [(before, after)] = changed
+            assert before.title == "Discretization"
+            assert after == replace(before, after=after.after)
+            assert after.after.startswith(before.after) and numbers in after.after
+            assert f"{me.DEVICE_PACKAGES[device]}Backend()" in after.after
+            assert me._pdf("", [], [(after, list(range(1, 1 + len(after.equations))))], [])[1] == []
 
 
 def test_the_step_in_3d_counts_three_directions():
@@ -1897,8 +1925,9 @@ def test_a_problem_of_the_package_sets_all_but_its_discretization():
                                or options.problem == "step" and not options.inlet
                                or options.problem == "cylinder_channel" and options.case != "3"
                   else set())
+        device = {"device"} if steady and options.problem != "cylinder_channel" else set()
         assert shown == {"problem", *own, "discretization", "convection", "time_scheme",
-                         "x_spacing", "y_spacing", *steady}
+                         "x_spacing", "y_spacing", *steady, *device}
     # What the cavity's sidebar had goes back to its defaults, and comes back with the cavity
     picked = me.Options(problem="step", north="free_slip", scalar=True, viscosity="bingham",
                         periodic=True, x_spacing="both")

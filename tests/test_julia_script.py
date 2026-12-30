@@ -114,6 +114,26 @@ def test_a_script_of_large_eddy_simulation_gives_its_model_and_step():
         me.Options(problem="cube", subgrid="vreman", time_scheme="rk3"))
 
 
+def test_a_gpu_s_script_differs_only_in_the_device():
+    # CI has no GPU, but runs the CPU's script, whose other lines are the same
+    for setup in ({}, {"problem": "heated_cavity", "x_spacing": "both"}, {"problem": "beltrami"},
+                  {"problem": "les_channel", "subgrid": "smagorinsky"}):
+        cpu = js.script(me.Options(**setup)).splitlines()
+        [disc] = [line.removeprefix("disc = ") for line in cpu if line.startswith("disc = ")]
+        for device, package in me.DEVICE_PACKAGES.items():
+            code = js.script(me.Options(**setup, device=device))
+            assert balanced(code) and all(len(line) <= 100 for line in code.splitlines())
+            assert f"using SwirlCFD, {package}\n" in code
+            assert f"disc = OnDevice({disc}, {package}Backend())\n" in code
+            assert code.endswith("state = on_host(s.state)\n")
+            changed = [line for line in cpu if line not in code.splitlines()]
+            assert [line.split(" = ")[0] for line in changed] == ["using SwirlCFD", "disc"] + [
+                "s"] * (device == "metal" and "tol = 1e-6" in "\n".join(cpu))
+    # In Float32 the residual cannot fall as far
+    assert "tol = 1e-3)" in js.script(me.Options(device="metal"))
+    assert "tol = 1e-6)" in js.script(me.Options(device="cuda"))
+
+
 def test_a_steady_setup_s_script_finds_its_steady_state_and_modes():
     for name, scheme in (("rk3", "RK3()"), ("rk3cn", "RK3CN()")):
         code = js.script(me.Options(steady=True, time_scheme=name))

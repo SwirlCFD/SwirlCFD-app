@@ -28,7 +28,7 @@ FOLDED = (
     ("Lid and body", ("ramp", "body")),
     ("Scalars", ("scalar", "source", "initial", "buoyancy",
                  "second_scalar", "second_scalar_buoyancy")),
-    ("Discretization", ("discretization", "convection", "time_scheme", "steady")),
+    ("Discretization", ("discretization", "convection", "time_scheme", "steady", "device")),
     ("Grid", ("x_spacing", "y_spacing")),
 )
 LABELS = {
@@ -52,6 +52,7 @@ LABELS = {
     "convection": "Convection",
     "time_scheme": "Time scheme",
     "steady": "Find the steady state and its modes",
+    "device": "Run on",
     "x_spacing": "Cells along x",
     "y_spacing": "Cells along y",
     "scalar": "Carry a scalar",
@@ -129,6 +130,10 @@ HELP = {
               "rather than step to it, and find the least stable modes about it, which tell "
               "whether it is stable. For a fluid of constant viscosity and density, without solid "
               "blocks, with RK3 or RK3CN.",
+    "device": "Where the script runs MAC2: on the CPU, or on a GPU through KernelAbstractions.jl, "
+              "which pays off on many cells. A GPU takes a fluid of constant density, in 2D also "
+              "of constant viscosity, without solid blocks or bodies; it takes neither MAC4, the "
+              "DGSEM nor the search for a steady state.",
     "x_spacing": "How MAC2 lays out its cells, or the DGSEM its elements, along x: uniform, or "
                  "stretched to resolve a thin layer with fewer of them. The equations do not change; the page adds the map "
                  "of the faces.",

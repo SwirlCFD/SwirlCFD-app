@@ -18,6 +18,9 @@ import model_equations as me
 CELLS = 64
 #: A run to a steady state stops when the velocity's residual drops below this.
 TOLERANCE = "1e-6"
+#: The same on an Apple GPU, whose Float32 keeps the residual above about 1e-7 U/Δt: that of the
+#: package's example.
+FLOAT32_TOLERANCE = "1e-3"
 
 #: The velocity of a plug inflow through each side, pointing into the rectangle.
 _INTO = {"south": "(0.0, 1.0)", "east": "(-1.0, 0.0)", "north": "(0.0, -1.0)",
@@ -741,12 +744,14 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
     explicit = o.turbulent and o.time_scheme != "rk3cn"
     step = (_turbulent_dt(o) if o.turbulent else
             _LES_DT.get((o.problem, o.time_scheme), "") if o.les else "")
+    package = me.DEVICE_PACKAGES.get(o.device)
     lines = [
         "# " + line for line in _wrap(me.summary(o).replace("$", ""), 90)
     ] + [
         "# The values are examples to change. The model equations page of the",
         "# SwirlCFD app sets out the equations this script solves.",
-        "using SwirlCFD",
+        *([f"# {package} is the GPU's package, to add once: import Pkg; Pkg.add(\"{package}\")",
+           f"using SwirlCFD, {package}"] if package else ["using SwirlCFD"]),
         "",
         *_problem(o, cells, given),
         "",
@@ -764,6 +769,9 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
             f"{_dgsem_first_y_plus(o, _channel_elements(_cells(o, cells)[1])):.2g}, which the "
             f"model needs at about {'1' if o.viscosity == 'launder_sharma' else '3'} or less", 90)
           if _resolves_sublayer(o) and o.discretization == "dgsem"],
+        *(["# MAC2 on the GPU, which pays off on many cells: give it more of them than here"]
+          if package else []),
+        f"disc = OnDevice({_discretization(o, cells)}, {package}Backend())" if package else
         f"disc = {_discretization(o, cells)}",
         *(["# A turbulence model's viscosity has no bounds known beforehand, so the explicit "
            "schemes", "# need dt: one within their limits over the range of ν + ν_t"]
@@ -792,6 +800,8 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
         *(["# The force of the fluid on the cylinder",
            'println("force: ", body_force(s.state, pb))']
           if o.immersed and o.discretization == "mac2" else []),
+        *(["# The state's arrays live on the GPU: on_host copies them back",
+           "state = on_host(s.state)"] if package else []),
     ]
     return "\n".join(lines) + "\n"
 
@@ -841,11 +851,14 @@ def _run(o: me.Options, scheme: str, step: str, tend: float | None) -> list[str]
             f"{_DECAYED_TEND.removesuffix('.0')}, past the steady state the velocity reaches by "
             "t ≈ 22", 90)] + [f"s = simulate(pb, disc, {scheme}; {dt}tend = {_DECAYED_TEND})"]
     maxit = _maxit(o, step)
+    single = o.device == "metal"
     return ([f"# The flow is steady by t ≈ {_steady_by(o)}, and maxit allows half as "
              "many steps" + (" of dt" if step else "") + " again as that takes"] if maxit else []) + [
         "# To a steady state, or up to a time with tend = … in place of tol",
+        *(["# In Float32 the residual stops falling near 1e-7 U/Δt, so tol stays above that"]
+          if single else []),
         f"s = simulate(pb, disc, {scheme}; {dt}{f'maxit = {maxit:_}, ' if maxit else ''}"
-        f"tol = {TOLERANCE})"]
+        f"tol = {FLOAT32_TOLERANCE if single else TOLERANCE})"]
 
 
 def _steady(o: me.Options, scheme: str) -> list[str]:

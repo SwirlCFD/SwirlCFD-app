@@ -165,6 +165,10 @@ TIME_SCHEMES = {
     "rk3cn": "RK3CN: Runge–Kutta with Crank–Nicolson viscosity",
 }
 BOOLEAN = {False: "No", True: "Yes"}
+#: Where MAC2 runs: the CPU, or a GPU through KernelAbstractions.jl, by the GPU's package.
+DEVICES = {"cpu": "The CPU", "cuda": "An NVIDIA GPU, with CUDA.jl",
+           "metal": "An Apple GPU, with Metal.jl"}
+DEVICE_PACKAGES = {"cuda": "CUDA", "metal": "Metal"}
 #: The differentially heated cavity's floor and ceiling: insulated, or conducting heat
 #: perfectly, as DifferentiallyHeatedCavity's ends has them.
 ENDS = {"insulated": "Insulated", "conducting": "Conducting, at T = 1/2 − x"}
@@ -229,6 +233,7 @@ class Options:
     x_spacing: str = "uniform"
     y_spacing: str = "uniform"
     steady: bool = False
+    device: str = "cpu"
 
     @property
     def lid(self) -> bool:
@@ -372,7 +377,8 @@ class Options:
 
 OPTION_NAMES = tuple(f.name for f in fields(Options))
 #: The options that apply to the package's problems as to the cavity: the discretization.
-_NUMERICAL = ("discretization", "convection", "time_scheme", "x_spacing", "y_spacing", "steady")
+_NUMERICAL = ("discretization", "convection", "time_scheme", "x_spacing", "y_spacing", "steady",
+              "device")
 
 #: The flows to start from, the package's own problems and setups of the cavity, each by its
 #: kind and its problem, which the sidebar has a menu for each of.
@@ -571,6 +577,14 @@ def choices(name: str, options: Options) -> Optional[dict]:
                 and not (options.turbulent or options.blocks or options.immiscible
                          or options.spatial or options.problem == "cylinder_channel" and options.case == "3")
                 else None)
+    if name == "device":
+        # OnDevice takes MAC2 alone, for a fluid of constant density and, in 2D, of constant
+        # viscosity, without solid blocks or bodies; steady_state runs on the CPU only
+        return (DEVICES if options.discretization == "mac2"
+                and options.viscosity == options.density == "constant"
+                and not (options.turbulent or options.blocks or options.immiscible
+                         or options.immersed or options.steady)
+                else None)
     raise ValueError(f"No option is called {name!r}")
 
 
@@ -698,7 +712,7 @@ def numbers_outline(options: Options, given: dict) -> str:
 
 _TRUE, _FALSE = "yes", "no"
 #: Every value each option that is not yes or no can take, in any setup.
-_ALL_VALUES = {"problem": PROBLEMS, "subgrid": SUBGRID_MODELS} | {side: CONDITIONS for side in SIDES} | {
+_ALL_VALUES = {"problem": PROBLEMS, "subgrid": SUBGRID_MODELS, "device": DEVICES} | {side: CONDITIONS for side in SIDES} | {
     "ends": ENDS, "interface": INTERFACES, "case": CASES, "viscosity": VISCOSITIES,
     "density": DENSITIES, "body": BODIES, "discretization": DISCRETIZATIONS,
     "convection": CONVECTIONS,
@@ -2514,6 +2528,20 @@ SYMBOL_CONTROL_VOLUME = Symbol(r"\Delta x, \Delta y", "widths of the control vol
 SYMBOL_INCREMENT = Symbol(r"\phi", "pressure increment of the projection")
 SYMBOL_DT = Symbol(r"\Delta t", "time step: the time scheme's default, unless `dt` gives it",
                    "simulate:dt")
+
+
+def _on_device(o: Options, found: Section) -> Section:
+    """The discretization's section, with how a GPU runs it where the setup asks for one."""
+    if o.device == "cpu":
+        return found
+    package = DEVICE_PACKAGES[o.device]
+    numbers = ("in Float32, the only numbers an Apple GPU has: a steady run's residual stops "
+               "falling near $10^{-7}\\, U / \\Delta t$, $U$ being the scale of the velocity"
+               if o.device == "metal" else "in Float64, or in Float32 with `precision = Float32`")
+    return replace(found, after=" ".join(filter(None, (found.after, (
+        f"`OnDevice(MAC2(…), {package}Backend())` runs the same loops on the GPU, {numbers}. It "
+        "takes a fluid of constant density, in 2D also of constant viscosity, without solid "
+        "blocks or immersed bodies, and neither MAC4, the DGSEM nor `steady_state`.")))))
 
 
 def _discretization(o: Options) -> Section:
@@ -4435,7 +4463,7 @@ def sections(options: Options) -> list[Section]:
              _phase_sections(o) if o.immiscible else
              _spatial_sections(o) if o.spatial else
              _buoyant_sections(o))
-    found.append(_discretization(o))
+    found.append(_on_device(o, _discretization(o)))
     if o.discretization == "mac2":
         found.append(_convection(o))
     if o.discretization == "dgsem" and not unsupported(o):

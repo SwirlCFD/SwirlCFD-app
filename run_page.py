@@ -363,7 +363,8 @@ if "setup" not in st.session_state:
     st.session_state["numbers"] = st.query_params.to_dict()
 chosen = me.normalise(me.Options(**st.session_state["setup"]))
 # The page shows a run in time, which steady_state's result is not
-options = replace(chosen, steady=False)
+# and runs it on the CPU, whose Julia project has no GPU's package
+options = replace(chosen, steady=False, device="cpu")
 numbers = me.set_numbers(options, st.session_state["numbers"])
 query = me.to_query(chosen, numbers)
 st.session_state["report_setup"] = (st.context.url or "") + (f"?{urlencode(query)}" if query else "")
@@ -372,6 +373,9 @@ st.markdown(f"**The setup.** {me.summary(options)}")
 if chosen.steady:
     st.caption("The page steps the flow in time. The script that finds its steady state and the "
                "modes about it is on the Model equations page.")
+if chosen.device != "cpu":
+    st.caption("The page runs the flow on the CPU. The script that runs it on a GPU is on the Model "
+               "equations page.")
 st.page_link("equations_page.py", label="Change it on the Model equations page",
              icon=":material/function:")
 
