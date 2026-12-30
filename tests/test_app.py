@@ -110,11 +110,12 @@ def test_the_cavity_page_shows_the_profiles_and_errors_of_both_references():
     assert at.title[0].value == "Lid-driven cavity"
     headers = [header.value for header in at.main.header]
     assert headers == ["Re = 100, against Ghia, Ghia & Shin (1982)",
-                       "Re = 1000, against Botella & Peyret (1998)"]
-    # Two profiles at each Reynolds number, then the convergence at Re = 1000
-    assert len(at.main.get("vega_lite_chart")) == 5
+                       "Re = 1000, against Botella & Peyret (1998)",
+                       "Re ≈ 8000, where the flow starts to oscillate"]
+    # Two profiles at each Reynolds number, the convergence at Re = 1000, and the growth rates
+    assert len(at.main.get("vega_lite_chart")) == 6
     captions = [caption.value for caption in at.main.caption]
-    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 2
+    assert sum(caption.startswith("Worked out beforehand by") for caption in captions) == 3
     assert any("orders between 1.77 and 2.08" in caption for caption in captions)
 
 
@@ -130,6 +131,15 @@ def test_the_cavity_tables_hold_the_committed_results():
     assert list(errors["order_u"]) == ["–", "1.97", "2.08"]
     assert list(extrema["Solution"]) == ["MAC2, 64 × 64", "MAC2, 128 × 128", "MAC2, 256 × 256",
                                          "Papadopoulos"]
+
+
+def test_the_cavity_s_bifurcation_table_sets_each_grid_beside_the_published_values():
+    [table] = [frame.value for frame in cavity_page().main.dataframe if "Re_c" in frame.value]
+    assert table.values.tolist() == [
+        ["Runs, 256 × 256 cells", "8228.3", "2.751"], ["Runs, 512 × 512 cells", "8072.8", "2.808"],
+        ["Runs, extrapolated", "8020.9", "2.827"], ["Eigenvalues, 256 × 256 cells", "8225.5", "2.751"],
+        ["King et al. (2026)", "8015.0", "2.83"], ["Auteri et al. (2002)", "8017.6 to 8018.8", "–"],
+        ["Bruneau & Saad (2006)", "8000.0 to 8050.0", "–"]]
 
 
 # ── the backward-facing step ─────────────────────────────────────────────────

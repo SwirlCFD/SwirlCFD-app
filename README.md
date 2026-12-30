@@ -48,7 +48,9 @@ immersed cylinder, at rest and turning, against an exact flow; and of the DGSEM 
 models and in 3D. The
 **Lid-driven cavity** page of the validation gallery sets the package's centreline
 profiles against Ghia, Ghia & Shin (1982) at Re = 100 and Botella & Peyret (1998) at Re =
-1000, with their errors in L∞ and the order at which they fall. The **Backward-facing
+1000, with their errors in L∞ and the order at which they fall, and the Reynolds number,
+about 8000, at which the steady flow starts to oscillate against King et al. (2026) and two
+earlier studies. The **Backward-facing
 step** page sets the eddies of Gartling's (1990) step at Re = 800, on MAC2 and the DGSEM,
 against his and three independent studies, and its profiles against Erturk (2008). The
 **Cylinder in a channel** page sets the drag, the lift, the pressure difference and the
