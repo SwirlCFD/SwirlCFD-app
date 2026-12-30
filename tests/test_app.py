@@ -441,6 +441,25 @@ def test_the_navigation_puts_the_cylinder_after_the_step():
     assert 'url_path="cylinder-in-a-channel"' in source
 
 
+# ── large-eddy simulation ────────────────────────────────────────────────────
+
+def test_the_large_eddy_page_sets_each_model_beside_the_direct_simulations():
+    at = start().switch_page("les_page.py").run()
+    assert not at.exception
+    assert at.title[0].value == "Large-eddy simulation"
+    assert [header.value.split(",")[0] for header in at.main.header] == [
+        "Channel at Re_τ = 178", "Lid-driven cube at Re = 12 000"]
+    assert len(at.main.get("vega_lite_chart")) == 4
+    channel, = [frame.value for frame in at.main.dataframe if "U_b⁺" in frame.value]
+    cube, = [frame.value for frame in at.main.dataframe if "⟨K⟩" in frame.value]
+    assert list(channel["Model"]) == [*va.LES_MODELS.values(), "None", "Dynamic Smagorinsky",
+                                      "Direct simulation"]
+    assert channel["U_b⁺"][0] == "15.08 (-3.82%)"
+    assert len(cube) == 5 + 3 and cube["⟨K⟩"][4] == "0.05290 (-4.73%)"
+    # The results are the verification's, of an earlier version than read them
+    assert sum("with SwirlCFD 0.9.0" in caption.value for caption in at.main.caption) == 2
+
+
 # ── two-phase flows ──────────────────────────────────────────────────────────
 
 def two_phase_page():

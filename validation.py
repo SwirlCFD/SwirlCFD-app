@@ -383,6 +383,16 @@ TURBULENCE_MODELS = {"k-epsilon": "k-ε", "Launder-Sharma": "Launder–Sharma", 
 FIELDS = {"velocity": "velocity", "pressure": "pressure", "k": "k", "epsilon": "ε",
                      "omega": "ω", "nu_tilde": "ν̃", "c": "c", "phi": "φ"}
 
+#: The models of large-eddy simulation, as their results name them.
+LES_MODELS = {"none": "None", "smagorinsky": "Smagorinsky", "wale": "WALE", "vreman": "Vreman",
+              "dynamic": "Dynamic Smagorinsky"}
+
+
+def cells(grid: str) -> str:
+    """A grid in 3D, 32x48x32, as the page writes it."""
+    return grid.replace("x", " × ") + " cells"
+
+
 #: The sides of manufactured_phase_field's flows, as its study's table names them.
 PHASE_FLOWS = {"walls": "between walls", "periodic": "across periodic sides"}
 

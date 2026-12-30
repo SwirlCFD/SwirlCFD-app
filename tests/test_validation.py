@@ -553,6 +553,41 @@ def test_mac2_is_second_order_around_a_cylinder_at_rest_or_turning():
         assert all(0.45 < order < 1.1 for order in va.observed(ns, e)[1:])
 
 
+# ── large-eddy simulation ────────────────────────────────────────────────────
+
+def test_the_channel_s_large_eddies_err_least_without_a_model():
+    channel = va.read("les_channel.csv")
+    (dns,) = va.rows(channel, model="DNS")
+    for grid in ("32x48x32", "64x48x64"):
+        for name in ("ub", "k_peak"):
+            errors = {row["model"]: abs(va.relative(row[name], dns[name]))
+                      for row in va.rows(channel, grid=grid)}
+            assert min(errors, key=errors.get) == "none"
+    (fine,) = va.rows(channel, grid="64x48x64", model="none")
+    assert all(abs(va.relative(fine[name], dns[name])) < 0.02 for name in ("ub", "uc", "k_peak"))
+    # Every model but Smagorinsky's leaves the viscous stress the whole load on the walls
+    for row in va.rows(channel):
+        assert (abs(row["tau_w"] - 1) < 0.005) == (row["model"] != "smagorinsky")
+
+
+def test_the_cube_s_large_eddies_come_closer_on_the_finer_grid():
+    cube = va.read("les_cube.csv")
+    (dns,) = va.rows(cube, model="DNS")
+    def error(name, start=200, **match):
+        return va.relative(va.value(cube, name, start=start, **match), dns[name])
+    assert error("fluctuations", model="none") > 0.1
+    for model in ("wale", "vreman", "dynamic"):
+        assert error("fluctuations", grid="32x32x32", model=model) < 0
+    for name in ("energy", "fluctuations"):
+        assert abs(error(name, grid="48x48x48", model="dynamic")) < 0.05 < abs(
+            error(name, grid="32x32x32", model="dynamic"))
+    # The average moves by up to 13 points with when it starts
+    moves = [abs(error("fluctuations", start, grid=row["grid"], model=row["model"])
+                 - error("fluctuations", grid=row["grid"], model=row["model"]))
+             for row in va.rows(cube, start=200) for start in (300, 400)]
+    assert max(moves) == pytest.approx(0.13, abs=0.005)
+
+
 # ── cylinder in a channel ────────────────────────────────────────────────────
 
 def test_the_cylinder_s_quantities_near_featflow_s_as_the_grid_is_refined():
