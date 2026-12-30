@@ -1772,8 +1772,6 @@ def test_no_problem_is_within_mac4_and_blocks_and_turbulence_are_within_mac2_alo
                          * me.Options(**variant).immersed
                          + [NO_WALL_FUNCTIONS]
                          * (me.normalise(me.Options(**variant)).viscosity == "k_epsilon")
-                         + ["The DGSEM carries no phase field, which MAC2 alone carries."]
-                         * me.normalise(me.Options(**variant)).phase
                          + ["The DGSEM tracks no volume fraction, which MAC2 alone tracks."]
                          * me.normalise(me.Options(**variant)).vof
                          + ["The DGSEM carries no level set, which MAC2 alone carries."]
@@ -1843,12 +1841,47 @@ def test_each_phase_field_problem_has_the_sides_of_its_type():
     assert "Neumann()" not in section(periodic, "Phase field boundary conditions").text
     assert me.choices("two_fluids", me.Options()) is None
     assert me.choices("two_fluids", me.Options(problem="static_drop")) == me.BOOLEAN
-    for name in ("mac4", "dgsem"):
-        reasons = me.unsupported(me.Options(problem="capillary_wave", discretization=name))
-        assert any("carries no phase field" in reason for reason in reasons)
-        assert "Stepping the phase field" not in [
-            found.title for found in me.sections(me.Options(problem="static_drop",
-                                                            discretization=name))]
+    reasons = me.unsupported(me.Options(problem="capillary_wave", discretization="mac4"))
+    assert any("carries no phase field" in reason for reason in reasons)
+    assert "Stepping the phase field" not in [
+        found.title for found in me.sections(me.Options(problem="static_drop",
+                                                        discretization="mac4"))]
+
+
+def test_the_dgsem_carries_a_phase_field_of_one_fluid_or_two():
+    for problem in ("static_drop", "capillary_wave", "rising_bubble", "rayleigh_taylor"):
+        assert not me.unsupported(me.Options(problem=problem, discretization="dgsem"))
+    one = me.Options(problem="static_drop", discretization="dgsem")
+    two = me.Options(problem="static_drop", discretization="dgsem", two_fluids=True)
+    split = r"\mu_c \nabla \phi = \nabla (\mu_c \phi) - \phi \nabla \mu_c"
+    for options in (one, two):
+        stepping = section(options, "Stepping the phase field")
+        assert stepping.equations[-1] == split
+        assert "a drop at rest stays at rest" in stepping.after
+        assert r"$\pi (q + 1) / h$" in section(options, "Time stepping").after
+    assert split not in section(me.Options(problem="static_drop"),
+                                "Stepping the phase field").equations
+    # The fluids' viscosity and density vary: the stress takes mu, and the pressure's increment
+    # gives phi up to the phase field
+    titles = [found.title for found in me.sections(one)]
+    assert "Viscous stress" not in titles and "Pressure term" not in titles
+    stress = section(two, "Viscous stress")
+    assert r"\mathbf{T} = \mu \left(\mathbf{G} + \mathbf{G}^{\mathsf{T}}\right)" in stress.equations
+    assert r"\nu" not in " ".join(stress.equations) + stress.text + stress.after
+    pressure = section(two, "Pressure term")
+    assert r"p = \hat{p} + \rho_0\, \delta p" in " ".join(pressure.equations)
+    assert r"\phi" not in " ".join(pressure.equations)
+    assert "conjugate gradients" in pressure.after
+    # RK3CN's step loses its factor of 1.4
+    assert "without the factor of 1.4" in section(one, "Time stepping").after
+    assert "1.4" not in section(me.Options(problem="static_drop"), "Time stepping").after
+    # The phase field's diffusion sets the step of Euler and AB2, and no limiter lifts it
+    limit = "The DGSEM's default step with Euler and AB2"
+    for scheme in me.TIME_SCHEMES:
+        after = section(me.Options(problem="static_drop", discretization="dgsem",
+                                   time_scheme=scheme), "Time stepping").after
+        assert "limiter lifts that bound" not in after
+        assert (limit in after) == (scheme in ("euler", "ab2"))
 
 
 def test_a_volume_fraction_carries_a_sharp_interface_and_its_surface_tension():

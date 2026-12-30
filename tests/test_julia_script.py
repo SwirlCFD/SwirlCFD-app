@@ -636,6 +636,20 @@ def test_a_phase_field_s_script_builds_its_problem_with_an_interface_two_cells_w
                                                           convection="van_leer"))
 
 
+def test_a_phase_field_s_interface_is_half_an_element_wide_on_the_dgsem():
+    for problem, elements in (("static_drop", "16, 16"), ("rising_bubble", "16, 32"),
+                              ("capillary_wave", "16, 48"), ("rayleigh_taylor", "16, 64")):
+        code = js.script(me.Options(problem=problem, discretization="dgsem", time_scheme="ab2"))
+        assert f"disc = DGSEM({elements}, 4)\n" in code
+        assert "width = 2 / 64" in code
+        assert "the interface's width, half an element" in code
+        # No limiter lifts the step of Euler and AB2 there
+        assert "# Euler and AB2 take a step that the phase field's diffusion sets" in code
+        assert "VanLeer" not in code
+        assert "# Euler and AB2" not in js.script(me.Options(problem=problem,
+                                                              discretization="dgsem"))
+
+
 def test_a_volume_fraction_s_script_builds_its_problem_on_square_cells():
     drop = js.script(me.Options(problem="static_drop", interface="vof"))
     assert ("pb = StaticDrop(R = 0.25, L = 1.0, viscosity = 0.1, tension = 1.0,\n"

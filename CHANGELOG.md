@@ -16,6 +16,8 @@ release notes.
 - The DGSEM with the turbulence models that resolve the viscous sublayer on the **Model equations**
   page: how it steps ln ω, k, ε̃ and ν̃, continues ν̃ below zero and meets the walls, and their
   scripts.
+- The DGSEM with a phase field, of one density or of two fluids, on the **Model equations** page:
+  how it takes the Cahn–Hilliard term and the capillary force, and the scripts of its problems.
 - The logo of SwirlCFD, a swirl drawn by the cells of a grid, at the top of every page, and as the
   icon of the browser tab with fewer cells.
 - Flows that play in the validation gallery, with a slider for the time: the two rising bubbles

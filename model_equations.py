@@ -2415,8 +2415,8 @@ def unsupported(options: Options) -> list[str]:
                            "turbulence models resolve the viscous sublayer.")
         elif o.viscosity != "constant" and o.discretization == "mac4":
             reasons.append(f"{name} refuses a variable viscosity.")
-        if o.phase:
-            reasons.append(f"{name} carries no phase field, which MAC2 alone carries.")
+        if o.phase and o.discretization == "mac4":
+            reasons.append(f"{name} carries no phase field.")
         if o.vof:
             reasons.append(f"{name} tracks no volume fraction, which MAC2 alone tracks.")
         if o.level_set:
@@ -2476,8 +2476,8 @@ def _discretization(o: Options) -> Section:
                     "$\\Omega_e$"),
              SYMBOL_H),
             "The DGSEM takes every side, scalars with their buoyancy, a variable viscosity and "
-            "density, the turbulence models that resolve the viscous sublayer, and elements of "
-            "unequal sizes, on any rectangle.",
+            "density, the turbulence models that resolve the viscous sublayer, phase fields of one "
+            "fluid or two, and elements of unequal sizes, on any rectangle.",
         )
     order = 4 if o.discretization == "mac4" else 2
     if o.discretization == "mac4":
@@ -2515,9 +2515,10 @@ def _discretization(o: Options) -> Section:
 
 
 def _dgsem_stress(o: Options) -> Section:
-    """How the DGSEM builds the stress of a viscosity that varies."""
-    by_flow = o.viscosity != "prescribed"
-    return Section(
+    """How the DGSEM builds the stress of a viscosity that varies, a dynamic one with two
+    fluids."""
+    by_flow = o.viscosity != "prescribed" and not o.fluids
+    found = Section(
         "Viscous stress",
         "The DGSEM builds the stress in two passes over the elements. The first takes the "
         "velocity's gradient $\\mathbf{G}$, with the mean of the values either side at each face. "
@@ -2552,12 +2553,18 @@ def _dgsem_stress(o: Options) -> Section:
         "value takes the mean's place and $\\eta$ is $(q + 1) / h$; on one that leaves a component "
         "free the stress takes what the condition leaves. Where $\\nu$ is constant this is the "
         "interior-penalty viscous term, plus $\\nu \\nabla (\\nabla \\cdot \\mathbf{u})$.")
+    if not o.fluids:
+        return found
+    found = _renamed(found, {r"\nu": r"\mu"})
+    return replace(found, text=found.text.replace("The viscosity, at the velocity's nodes, ",
+                                                  "The viscosity, which follows $\\phi$ at the "
+                                                  "velocity's nodes, "))
 
 
 def _dgsem_pressure(o: Options) -> Section:
     """How the DGSEM splits the pressure term of a density that varies, as Dodd & Ferrante do."""
     substep = "substep" if o.time_scheme in ("rk3", "rk3cn") else "step"
-    return Section(
+    found = Section(
         "Pressure term",
         "The DGSEM holds the density at the velocity's nodes, where the scalars are. The pressure "
         "equation would take the coefficient $1 / \\rho$, which fast diagonalization cannot "
@@ -2576,10 +2583,13 @@ def _dgsem_pressure(o: Options) -> Section:
         "step before, so what the split leaves out is of second order in time. "
         + ("With RK3CN the pressure takes the correction $-\\frac{\\nu}{2} \\nabla \\cdot "
            "\\mathbf{u}^*$ below as well, times $\\rho_0$ and with $\\nu / \\rho$ in place of "
-           "$\\nu$" + (", doubled as the stress's is" if o.viscosity != "constant" else "") + ". "
+           "$\\nu$" + (", doubled as the stress's is" if o.viscosity != "constant" or o.fluids
+                      else "") + ". "
            if o.time_scheme == "rk3cn" else "") + "The run's first "
-        "projection, which has no step before it, is repeated until it is the one with the "
-        "coefficient $1 / \\bar{\\rho}$.")
+        "projection, which has no step before it, is settled by conjugate gradients until it is "
+        "the one with the coefficient $1 / \\bar{\\rho}$.")
+    # The phase field is phi: the pressure's increment takes another symbol
+    return _renamed(found, {r"\phi": r"\delta p"}) if o.phase else found
 
 
 #: Each TVD limiter of the upwind ratio r: no new extrema for r ≤ 0, central for r = 1.
@@ -2799,14 +2809,23 @@ def _time_stepping(o: Options) -> Section:
             "surface tension carries."))
     return replace(found, after=found.after + (
         " With a phase field the step is held as well to its convection, to capillary waves "
-        "of the wavenumber $\\pi / h$ on the narrowest cells, which the explicit capillary "
-        "force carries, and with the explicit schemes to $\\varepsilon^4 / (2 M \\lambda)$, "
-        "times a safety factor, by the $\\phi^3$ term."
+        "of the wavenumber "
+        + ("$\\pi (q + 1) / h$ on the narrowest elements" if o.discretization == "dgsem" else
+           "$\\pi / h$ on the narrowest cells")
+        + ", which the explicit capillary force carries, and with the explicit schemes to "
+        "$\\varepsilon^4 / (2 M \\lambda)$, times a safety factor, by the $\\phi^3$ term."
+        + (" RK3CN takes these limits themselves, without the factor of 1.4 by which the "
+           "DGSEM lengthens its step elsewhere: with it, fluids whose densities differ "
+           "a thousandfold diverge." if o.discretization == "dgsem" and scheme == "rk3cn" else "")
         + (" Euler and AB2 convect $\\phi$ by central differences stably only where the "
            "diffusion $2 M \\lambda / \\varepsilon^2$ of its Cahn–Hilliard term holds the "
            "step to about $2 M \\lambda / (\\varepsilon U)^2$, far shorter than RK3's: a "
-           "limiter lifts that bound." if scheme in ("euler", "ab2")
-           and o.convection in ("central", "blend") else "")))
+           "limiter lifts that bound." if scheme in ("euler", "ab2") and o.discretization == "mac2"
+           and o.convection in ("central", "blend") else "")
+        + (" The DGSEM's default step with Euler and AB2 is held as well to about "
+           "$2 M \\lambda / (\\varepsilon U)^2$, by the diffusion $2 M \\lambda / "
+           "\\varepsilon^2$ of the Cahn–Hilliard term, far shorter than RK3's."
+           if scheme in ("euler", "ab2") and o.discretization == "dgsem" else "")))
 
 
 def _renamed(section: Section, names: dict[str, str]) -> Section:
@@ -3587,7 +3606,7 @@ def _phase_sections(o: Options) -> list[Section]:
 
 
 def _phase_stepping(o: Options) -> Section:
-    """How MAC2 steps the phase field, with each step of the flow."""
+    """How MAC2 or the DGSEM steps the phase field, with each step of the flow."""
     if o.time_scheme == "rk3cn":
         text = ("RK3CN takes the $\\phi^3$ term in a predictor–corrector and the terms linear "
                 "in $\\phi$ with Crank–Nicolson, second order in time.")
@@ -3597,15 +3616,26 @@ def _phase_stepping(o: Options) -> Section:
                 "terms linear in $\\phi$ by backward Euler over each "
                 + ("substep" if o.time_scheme == "rk3" else "step")
                 + ", first order in time: RK3CN alone is second order with a phase field.")
+    dgsem = o.discretization == "dgsem"
     return Section(
         "Stepping the phase field",
-        "The phase field takes the steps of the flow, convected by its scheme, with its "
+        "The phase field takes the steps of the flow, convected "
+        + ("with an upwind flux" if dgsem else "by its scheme") + ", with its "
         "Cahn–Hilliard term split into the $\\phi^3$ term and the terms linear in $\\phi$. "
         + text,
         (r"\frac{\partial \phi}{\partial t} = -\nabla \cdot (\mathbf{u}\, \phi) + "
          r"\frac{M \lambda}{\varepsilon^2} \nabla^2 \phi^3 - \frac{M \lambda}{\varepsilon^2} "
-         r"\nabla^2 \phi - M \lambda \nabla^4 \phi",),
+         r"\nabla^2 \phi - M \lambda \nabla^4 \phi",
+         *((r"\mu_c \nabla \phi = \nabla (\mu_c \phi) - \phi \nabla \mu_c",) if dgsem else ())),
         (),
+        "The DGSEM holds $\\phi$ at the velocity's nodes, a polynomial of its degree, and takes "
+        "each Laplacian with the interior penalties of the viscous term, $\\nabla^4$ as two of "
+        "them, which lets the implicit solve and the explicit terms take the same one. The "
+        "capillary force is explicit and taken as the two terms on the right: the first with the "
+        "pressure's own gradient, of $\\mu_c \\phi$ brought to the pressure's degree, and the "
+        "second with the mean of the values either side at each face. At rest $\\mu_c$ is a "
+        "constant, the second term vanishes and the pressure balances the first exactly, so a "
+        "drop at rest stays at rest." if dgsem else
         "MAC2 holds $\\phi$ at the centres of the cells and takes each Laplacian with the "
         "five-point stencil, $\\nabla^4$ as two of them, which lets the implicit solve and the "
         "explicit terms take the same one. The capillary force $\\mu_c \\nabla \\phi$ is "
@@ -3909,14 +3939,14 @@ def sections(options: Options) -> list[Section]:
     if o.discretization == "mac2":
         found.append(_convection(o))
     if o.discretization == "dgsem" and not unsupported(o):
-        if o.viscosity != "constant":
+        if o.viscosity != "constant" or o.fluids:
             found.append(_dgsem_stress(o))
-        if o.density != "constant":
+        if o.density != "constant" or o.fluids:
             found.append(_dgsem_pressure(o))
     found.append(_time_stepping(o))
     if o.immersed and o.discretization == "mac2":
         found.append(_immersed_boundary(o))
-    if o.phase and o.discretization == "mac2":
+    if o.phase and not unsupported(o):
         found.append(_phase_stepping(o))
     if o.vof and o.discretization == "mac2":
         found.append(_vof_stepping(o))
