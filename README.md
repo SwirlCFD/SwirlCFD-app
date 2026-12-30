@@ -5,8 +5,8 @@
 [![CI](https://github.com/SwirlCFD/SwirlCFD-equations/actions/workflows/ci.yml/badge.svg)](https://github.com/SwirlCFD/SwirlCFD-equations/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/SwirlCFD/SwirlCFD-equations/graph/badge.svg)](https://codecov.io/gh/SwirlCFD/SwirlCFD-equations)
 
-The app of [SwirlCFD][package], the Julia framework for 2D incompressible
-flow. It runs in the browser at **https://swirlcfd.github.io/SwirlCFD-equations/**;
+The app of [SwirlCFD][package], the Julia package for incompressible flow
+in 2D and 3D. It runs in the browser at **https://swirlcfd.github.io/SwirlCFD-equations/**;
 the first visit takes a while, as the browser loads Python.
 
 This repository is one of the three parts of the [SwirlCFD project](https://github.com/SwirlCFD):

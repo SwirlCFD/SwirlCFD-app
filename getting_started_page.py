@@ -9,15 +9,15 @@ ROADMAP = f"{REPOSITORY}/blob/master/ROADMAP.md"
 
 st.title("Getting started")
 st.markdown(
-    "**SwirlCFD** is a Julia framework for two-dimensional incompressible "
-    "flow. It solves the Navier–Stokes equations")
+    "**SwirlCFD** is a Julia package for incompressible flow in two and three "
+    "dimensions. It solves the Navier–Stokes equations")
 st.latex(r"\nabla\cdot\mathbf{u} = 0, \qquad "
          r"\frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u}\cdot\nabla)\mathbf{u} "
          r"= -\nabla p + \frac{1}{\mathrm{Re}}\,\nabla^2\mathbf{u}")
 st.markdown(
-    "by a projection method, on a rectangle whose sides each take their own boundary "
+    "by a projection method, on a rectangle or a box whose sides each take their own boundary "
     "condition: a no-slip wall, moving or not, a free-slip wall, periodic, an inflow or "
-    "an outflow. Every model ships with its verification and validation.")
+    "an outflow. Its models are checked against exact solutions and published data.")
 
 st.header("What it models")
 st.markdown(
@@ -28,7 +28,15 @@ st.markdown(
     "- **Variable viscosity**: prescribed, or with the rate of strain (power-law, Bingham "
     "and Carreau fluids).\n"
     "- **Variable density**: prescribed, or carried by the flow.\n"
-    "- **Stretched grids**, clustered toward the sides.")
+    "- **Two fluids**, with surface tension and density ratios up to 1000: phase fields, "
+    "volumes of fluid and conservative level sets.\n"
+    "- **Turbulence**: k-ε with wall functions, and Launder–Sharma, Chien, k-ω, SST and "
+    "Spalart–Allmaras, which resolve the viscous sublayer; in 3D, large-eddy simulation "
+    "with the Smagorinsky, WALE, Vreman and dynamic models.\n"
+    "- **Bodies in the flow**: solid blocks, and immersed cylinders at rest or turning.\n"
+    "- **Stretched grids**, clustered toward the sides.\n"
+    "- **Steady states and their stability**: steady flows by Newton–Krylov, and the leading "
+    "modes of the flow linearized about them.")
 
 st.header("How it discretizes")
 st.markdown(
@@ -37,7 +45,10 @@ st.markdown(
     "- **MAC4**: fourth order on the same grid.\n"
     "- **DGSEM**: discontinuous Galerkin spectral elements of any degree p, of order "
     "p + 1.\n\n"
-    "In time: forward Euler, AB2, RK3, and RK3-CN, which takes viscosity implicitly.")
+    "MAC2 takes every model. The DGSEM takes most of them, and MAC4 the lid-driven cavity "
+    "only. The solver stops with an error that names what a discretization lacks.\n\n"
+    "In time: forward Euler, AB2, RK3, and RK3-CN, which takes viscosity implicitly. "
+    "Runs take several threads, and MAC2's with constant density a GPU.")
 
 st.header("Install and run")
 st.markdown("In Julia, add the package from its repository:")

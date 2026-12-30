@@ -159,6 +159,8 @@ release notes.
 
 ### Changed
 
+- The **Getting started** page names what the solver has gained: three dimensions, turbulence, two
+  fluids, bodies in the flow, steady states and their stability, and GPUs.
 - The app, the package and its verification are now together in the GitHub organization
   [SwirlCFD](https://github.com/SwirlCFD), as SwirlCFD-equations, SwirlCFD-Core and
   SwirlCFD-Verification. The app runs in the browser at

@@ -79,6 +79,14 @@ def test_the_pages_leave_the_sidebar_to_the_setup():
     assert 'position="top"' in source
 
 
+def test_getting_started_names_what_the_package_models():
+    text = " ".join(block.value for block in start().markdown)
+    assert "two and three dimensions" in text
+    for model in ("Two fluids", "Turbulence", "large-eddy simulation", "immersed cylinders",
+                  "Newton–Krylov", "a GPU"):
+        assert model in text
+
+
 def test_getting_started_links_to_the_model_equations_page():
     at = start()
     assert [link.proto.page for link in at.main.get("page_link")] == ["model-equations"]
