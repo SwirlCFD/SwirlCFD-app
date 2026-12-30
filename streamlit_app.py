@@ -74,6 +74,8 @@ page = st.navigation({
                 icon=":material/water_drop:", url_path="non-newtonian-fluids"),
         st.Page("turbulent_page.py", title="Turbulent flows", icon=":material/air:",
                 url_path="turbulent-flows"),
+        st.Page("les_page.py", title="Large-eddy simulation", icon=":material/cyclone:",
+                url_path="large-eddy-simulation"),
         st.Page("two_phase_page.py", title="Two-phase flows", icon=":material/bubble_chart:",
                 url_path="two-phase-flows"),
     ],

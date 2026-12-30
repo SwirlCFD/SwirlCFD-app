@@ -228,6 +228,16 @@ package_version = "0.9.0"
 script = "slow/turbulent_channel_low_re.jl"
 sources_sha256 = "757512e1a4475c29dbc9a6e28325ae3cda92c5009e67b8a0ca4e5c80e52f7879"
 
+["les_channel.csv"]
+package_version = "0.10.0-alpha"
+script = "slow/large_eddies.jl"
+sources_sha256 = "1e3bd6b5cf5b892cfbe3ba3fb0288d4de39aa3bd4e5bd5469b9f1e1029cef65f"
+
+["les_cube.csv"]
+package_version = "0.10.0-alpha"
+script = "slow/large_eddies.jl"
+sources_sha256 = "1e3bd6b5cf5b892cfbe3ba3fb0288d4de39aa3bd4e5bd5469b9f1e1029cef65f"
+
 ["liepmann_laufer_mixing_layer.csv"]
 package_version = "0.9.0"
 script = "slow/free_shear_flows.jl"

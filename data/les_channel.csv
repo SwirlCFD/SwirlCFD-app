@@ -1,0 +1,12 @@
+# Large-eddy simulation of the turbulent channel at Re_tau = 178.12 on MAC2, averaged over t = 50 to 200,
+# in wall units: the bulk and centreline velocities, the walls' viscous shear stress, and the peak of k
+# and its height, against Moser, Kim & Mansour's (1999) direct numerical simulation
+grid,model,ub,uc,tau_w,k_peak,k_peak_y,version
+32x48x32,none,15.0796,17.4356,1.0001,4.503,12.4,0.9.0
+32x48x32,smagorinsky,14.7036,17.4601,0.6394,3.603,28.7,0.9.0
+32x48x32,wale,16.9876,19.5186,1.0002,5.372,15.6,0.9.0
+32x48x32,vreman,17.127,19.6899,0.9964,5.148,15.6,0.9.0
+32x48x32,dynamic,17.5146,20.0859,1.0002,5.602,15.6,0.9.0
+reference,DNS,15.6787,18.301,1.0,4.105,15.3,reference
+64x48x64,none,15.5023,18.0196,0.9995,4.027,15.6,0.9.0
+64x48x64,dynamic,16.8182,19.3528,0.9991,4.845,15.6,0.9.0

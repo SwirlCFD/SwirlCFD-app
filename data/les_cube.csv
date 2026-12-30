@@ -1,0 +1,23 @@
+# Large-eddy simulation of the lid-driven cube at Re = 12 000 on MAC2: the integrals of the mean kinetic
+# energy K and of the fluctuations' kappa over the cube, averaged from the time start to 600 h/U0, against
+# Leriche & Gavrilakis's (2000) direct numerical simulation (DNS) and the large-eddy simulations of
+# Bouffanais, Deville & Leriche (2007) with the dynamic Smagorinsky (DSM) and mixed (DMM) models
+grid,model,start,energy,fluctuations,version
+32x32x32,none,200,0.052898,0.005436,0.9.0
+32x32x32,none,300,0.052695,0.00522,0.9.0
+32x32x32,none,400,0.052767,0.005112,0.9.0
+reference,DNS,0,0.055527,0.004529,reference
+reference,DSM,0,0.056296,0.00496,reference
+reference,DMM,0,0.056194,0.004864,reference
+32x32x32,wale,200,0.050829,0.003606,0.9.0
+32x32x32,wale,300,0.050911,0.003768,0.9.0
+32x32x32,wale,400,0.051703,0.003285,0.9.0
+32x32x32,vreman,200,0.051258,0.004434,0.9.0
+32x32x32,vreman,300,0.050424,0.004207,0.9.0
+32x32x32,vreman,400,0.050918,0.00417,0.9.0
+32x32x32,dynamic,200,0.050231,0.003844,0.9.0
+32x32x32,dynamic,300,0.050118,0.003724,0.9.0
+32x32x32,dynamic,400,0.050672,0.003529,0.9.0
+48x48x48,dynamic,200,0.052901,0.004701,0.9.0
+48x48x48,dynamic,300,0.053024,0.004522,0.9.0
+48x48x48,dynamic,400,0.053342,0.004107,0.9.0

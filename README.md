@@ -71,6 +71,9 @@ plane jet with four models against the spreading rates NASA TM 110446 recommends
 own similarity solutions, and Betts & Bokhari's (2000) turbulent tall cavity with the
 models that resolve the viscous sublayer: their profiles and Nusselt numbers, and what the
 measurements, which are licensed CC BY-NC-SA 4.0 and not reproduced, make of them. The
+**Large-eddy simulation** page sets the turbulent channel at Re_τ = 178 against Moser, Kim &
+Mansour (1999), and the lid-driven cube at Re = 12 000 against Leriche & Gavrilakis (2000), with
+each model of the small eddies and without one. The
 **Two-phase flows** page sets a drop at rest with a phase field, a volume fraction and a
 conservative level set against Laplace's law, with its spurious currents, a capillary
 wave against Prosperetti's (1981) solution, Hysing et al.'s (2009) two rising bubbles
