@@ -51,11 +51,10 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
         assert "using SwirlCFD\n" in code
         # A turbulence model gives the explicit schemes no default step
         explicit = options.turbulent and options.time_scheme != "rk3cn"
-        # and RK3CN on MAC2's cells that resolve the channel's viscous sublayer, or in the tall
-        # cavity, the package's example's
+        # and RK3CN on MAC2's cells in the tall cavity, the package's example's
         step = js._turbulent_dt(options) if options.turbulent else ""
-        assert bool(step) == (explicit or options.discretization != "dgsem" and (
-            js._resolves_sublayer(options) or options.turbulent_convection))
+        assert bool(step) == (explicit or (
+            options.discretization != "dgsem" and options.turbulent_convection))
         dt = f"dt = {step}, " if step else ""
         # A model's turbulence decaying away, or a phase field's flow that does not settle,
         # or the wake that sheds vortices, up to a time; otherwise the steps a run to the steady state needs where simulate's
@@ -174,10 +173,9 @@ def test_each_problem_s_script_builds_its_type_at_its_defaults(variant, problem,
     assert f"\ndisc = {disc}\n" in code
     assert "struct Setup" not in code and "WithScalars" not in code
     # A block takes RK3, as the package's README runs it, and with a turbulence model a step
-    # of its own, as does the channel's with a model that resolves its sublayer
+    # of its own
     scheme = "RK3()" if options.blocks else "RK3CN()"
-    dt = ("dt = 0.02, " if options.problem == "turbulent_step"
-          else "dt = 0.05, " if js._resolves_sublayer(options) else "")
+    dt = "dt = 0.02, " if options.problem == "turbulent_step" else ""
     assert f"s = simulate(pb, disc, {scheme}; {dt}tol = 1e-6)" in code
 
 
@@ -273,10 +271,10 @@ def test_a_model_that_resolves_the_sublayer_keeps_its_walls_by_an_inflow(model, 
 
 @pytest.mark.parametrize("problem, steps, maxits", [
     ("cavity", {"euler": "2e-4", "ab2": "2e-4", "rk3": "2e-4"}, {}),
-    ("turbulent_channel", {"euler": "2e-5", "ab2": "1e-5", "rk3": "1e-3"},
-     {"euler": "11_000_000", "ab2": "21_000_000"}),
-    ("turbulent_step", {"euler": "2e-4", "ab2": "1e-4", "rk3": "0.02"},
-     {"euler": "1_900_000", "ab2": "3_800_000"}),
+    ("turbulent_channel", {"euler": "2e-5", "ab2": "2.5e-4", "rk3": "1e-3"},
+     {"euler": "11_000_000", "ab2": "840_000"}),
+    ("turbulent_step", {"euler": "2e-4", "ab2": "5e-3", "rk3": "0.02"},
+     {"euler": "1_900_000"}),
 ])
 def test_the_explicit_schemes_take_dt_with_a_turbulence_model(problem, steps, maxits):
     for scheme, constructor in js._SCHEMES.items():
@@ -305,13 +303,13 @@ def test_the_explicit_schemes_take_dt_with_a_turbulence_model(problem, steps, ma
         ("east", "uniform"), ("uniform", "south"), ("west", "north"), ("both", "north"))),
     # The channel's cells across it decide, at its walls
     *(("turbulent_channel", x, "mapped", {"euler": "2e-5, maxit = 11_000_000",
-                                          "ab2": "1e-5, maxit = 21_000_000", "rk3": "1e-3"})
+                                          "ab2": "2.5e-4, maxit = 840_000", "rk3": "1e-3"})
       for x in ("both", "east")),
     *(("turbulent_channel", x, "both", {"euler": "1.5e-5, maxit = 14_000_000",
-                                        "ab2": "7.5e-6, maxit = 28_000_000", "rk3": "1e-3"})
+                                        "ab2": "2.5e-4, maxit = 840_000", "rk3": "1e-3"})
       for x in ("uniform", "west")),
     *(("turbulent_channel", x, y, {"euler": "1e-5, maxit = 21_000_000",
-                                   "ab2": "5e-6, maxit = 42_000_000",
+                                   "ab2": "1e-4, maxit = 2_100_000",
                                    "rk3": "4e-4, maxit = 530_000"})
       for x, y in (("uniform", "south"), ("east", "north"))),
 ])
@@ -569,18 +567,18 @@ def test_the_step_s_benchmark_makes_the_gallery_s_calls():
 
 
 
-_LOW_RE_CHANNEL = {"euler": "5e-6, maxit = 42_000_000", "ab2": "2.5e-6, maxit = 84_000_000",
-                   "rk3": "2.5e-5, maxit = 8_400_000", "rk3cn": "0.05"}
+_LOW_RE_CHANNEL = {"euler": "5e-6, maxit = 42_000_000", "ab2": "1e-5, maxit = 21_000_000",
+                   "rk3": "2.5e-5, maxit = 8_400_000"}
 
 
 @pytest.mark.parametrize("model, steps", [
     ("launder_sharma", _LOW_RE_CHANNEL), ("chien", _LOW_RE_CHANNEL),
     ("spalart_allmaras", _LOW_RE_CHANNEL),
     # k-ω's flow is steady by t ≈ 155, SST's by 145, where it takes ν + ν_t up to 143ν
-    ("k_omega", {"euler": "5e-6, maxit = 47_000_000", "ab2": "2.5e-6, maxit = 93_000_000",
-                 "rk3": "2.5e-5, maxit = 9_300_000", "rk3cn": "0.05"}),
-    ("sst", {"euler": "5e-6, maxit = 44_000_000", "ab2": "2.5e-6, maxit = 87_000_000",
-             "rk3": "2e-5, maxit = 11_000_000", "rk3cn": "0.05"}),
+    ("k_omega", {"euler": "5e-6, maxit = 47_000_000", "ab2": "1e-5, maxit = 24_000_000",
+                 "rk3": "2.5e-5, maxit = 9_300_000"}),
+    ("sst", {"euler": "5e-6, maxit = 44_000_000", "ab2": "8e-6, maxit = 28_000_000",
+             "rk3": "2e-5, maxit = 11_000_000"}),
 ])
 def test_the_channel_s_cells_that_resolve_its_sublayer_take_steps_of_their_own(model, steps):
     for x in ("uniform", "east"):
@@ -590,9 +588,9 @@ def test_the_channel_s_cells_that_resolve_its_sublayer_take_steps_of_their_own(m
             assert me.normalise(options) == options
             code = js.script(options)
             assert f"; dt = {step}, tol = 1e-6)" in code
-            # RK3CN's says whose step it is
-            assert ("the step of the package's example of the channel\n" in code) == (
-                scheme == "rk3cn")
+            # RK3CN takes its default, set by the cells along x, which the flow crosses
+            code = js.script(replace(options, time_scheme="rk3cn"))
+            assert "s = simulate(pb, disc, RK3CN(); tol = 1e-6)" in code
 
 
 @pytest.mark.parametrize("model, ends", [("launder_sharma", "conducting"),
@@ -630,10 +628,11 @@ def test_a_phase_field_s_script_builds_its_problem_with_an_interface_two_cells_w
     assert "disc = MAC2(64, 192)\n" in js.script(me.Options(problem="capillary_wave"))
     taylor = js.script(me.Options(problem="rayleigh_taylor", time_scheme="ab2"))
     assert "disc = MAC2(64, 256)\n" in taylor
-    assert "# Euler and AB2 convect φ by central differences" in taylor
-    assert "# Euler and AB2" not in js.script(me.Options(problem="rayleigh_taylor",
-                                                          time_scheme="ab2",
-                                                          convection="van_leer"))
+    assert "convects φ by central differences" not in taylor
+    warned = [scheme for scheme in me.CONVECTIONS if "# Euler convects φ by central differences" in
+              js.script(me.Options(problem="rayleigh_taylor", time_scheme="euler",
+                                   convection=scheme))]
+    assert warned == ["central", "blend"]
 
 
 def test_a_phase_field_s_interface_is_half_an_element_wide_on_the_dgsem():

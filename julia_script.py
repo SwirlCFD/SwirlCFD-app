@@ -36,7 +36,7 @@ _VISCOSITY_MODELS = {
 #: sets them out, on the problem's grid of 64 cells over the range of ν + ν_t its flow reaches
 #: in a run to its steady state, by the spacing of the narrowest cells: uniform or mapped,
 #: clustered toward both sides, or toward one. In the package's turbulent problems, whose ν is
-#: small, Euler's and AB2's limits 2ν/U² and ν/U² of the smallest ν + ν_t bind.
+#: small, Euler's limit 2ν/U² of the smallest ν + ν_t binds, and AB2's (ν h_c²/(2U⁴))^(1/3).
 #: - In the cavity, on cells uniform, mapped or clustered toward both sides, ν + ν_t reaches
 #:   at most 1.28ν, so that 2e-4 is within AB2's h_ν²/(8ν) even on the narrowest of these,
 #:   4.9e-3 wide: 2.4e-4. On cells clustered toward one side it reaches 2.1ν, in a corner
@@ -44,12 +44,13 @@ _VISCOSITY_MODELS = {
 #:   h_ν²/(8ν) and RK3's 2.51 h_ν²/(8ν) are 6.6e-5, 3.3e-5 and 8.3e-5.
 #: - In the channel ν + ν_t is smallest at the walls in the first steps: 8.2ν on mapped cells,
 #:   3.8ν on cells clustered toward both walls and 2.4ν toward one, where Euler's limit is
-#:   4.3e-5, 2.0e-5 and 1.2e-5, and AB2's 2.1e-5, 9.8e-6 and 6.2e-6. RK3's √3 h_c/(2U) is
-#:   1.7e-3 on cells clustered toward both walls, and toward one, where x clusters too, its
-#:   2.51 h_ν²/(8ν) of the largest ν + ν_t, 118ν, is 4.9e-4. Its 4 cells along x, clustered
-#:   or not, leave these steps within the limits: the cells across it decide.
+#:   4.3e-5, 2.0e-5 and 1.2e-5. The flow crosses no cells along y, so h_c is Δx, 0.25 on
+#:   uniform cells and 0.061 on those clustered toward one side: there AB2's limit is 4.7e-4,
+#:   3.6e-4 and 3.1e-4, and RK3's √3 h_c/(2U) 2.7e-3. Where the cells across the channel
+#:   cluster toward one wall, the h_ν²/(8ν) of the largest ν + ν_t, 118ν, is 2.0e-4, and
+#:   RK3's limit 2.51 times that, 4.9e-4.
 #: - The step's uniform cells see ν + ν_t from 4.5ν to 1600ν, where Euler's limit is 2.6e-4,
-#:   AB2's 1.3e-4 and RK3's 0.11.
+#:   AB2's 1.0e-2 and RK3's 0.11.
 #: - In the cavity with an inflow, which only a model that resolves the viscous sublayer
 #:   takes, ν + ν_t reaches 8.0ν with a low-Reynolds-number model, 11.0ν with k-ω and 1.21ν
 #:   with Spalart–Allmaras, early in the run: the steps keep within the limits of 11ν, which
@@ -60,11 +61,11 @@ _TURBULENT_DT = {
     "cavity": {"uniform": {"euler": "2e-4", "ab2": "2e-4", "rk3": "2e-4"},
                "both": {"euler": "2e-4", "ab2": "2e-4", "rk3": "2e-4"},
                "one side": {"euler": "6e-5", "ab2": "3e-5", "rk3": "8e-5"}},
-    "turbulent_channel": {"uniform": {"euler": "2e-5", "ab2": "1e-5", "rk3": "1e-3"},
-                          "both": {"euler": "1.5e-5", "ab2": "7.5e-6", "rk3": "1e-3"},
-                          "one side": {"euler": "1e-5", "ab2": "5e-6", "rk3": "4e-4"}},
+    "turbulent_channel": {"uniform": {"euler": "2e-5", "ab2": "2.5e-4", "rk3": "1e-3"},
+                          "both": {"euler": "1.5e-5", "ab2": "2.5e-4", "rk3": "1e-3"},
+                          "one side": {"euler": "1e-5", "ab2": "1e-4", "rk3": "4e-4"}},
     # The block keeps the step's cells uniform
-    "turbulent_step": {"uniform": {"euler": "2e-4", "ab2": "1e-4", "rk3": "0.02"}},
+    "turbulent_step": {"uniform": {"euler": "2e-4", "ab2": "5e-3", "rk3": "0.02"}},
     "inflow cavity": {"uniform": {"euler": "2e-4", "ab2": "2e-4", "rk3": "2e-4"},
                       "both": {"euler": "5e-5", "ab2": "2.5e-5", "rk3": "6e-5"},
                       "one side": {"euler": "1.2e-5", "ab2": "6e-6", "rk3": "1.5e-5"}},
@@ -254,15 +255,12 @@ def _spacing(o: me.Options, direction: str) -> str:
 
 
 #: The steps on the cells that resolve the channel's viscous sublayer, as a model that
-#: resolves it needs them: ν + ν_t falls to ν at the walls, where Euler's 2ν/U² and AB2's
-#: ν/U² are 5.2e-6 and 2.6e-6, and reaches 112ν with a low-Reynolds-number model, 108.5ν
-#: with k-ω and 99.4ν with Spalart–Allmaras, where RK3's 2.51 h_ν²/(8ν) is 2.9e-5 or more;
-#: with SST it reaches 143ν, where it is 2.27e-5.
-#: RK3CN takes the step of the package's example of the channel: its default, which the
-#: narrowest cells set, 3e-4, would take some 430 000 steps to the steady state, which 0.05
-#: reaches in some 2 600, the flow being the same all along x.
-_RESOLVING_DT = {"euler": "5e-6", "ab2": "2.5e-6", "rk3": "2.5e-5", "rk3cn": "0.05"}
-_SST_RK3_DT = "2e-5"
+#: resolves it needs them: ν + ν_t falls to ν at the walls, where Euler's 2ν/U² is 5.2e-6,
+#: and reaches 112ν with a low-Reynolds-number model, 108.5ν with k-ω and 99.4ν with
+#: Spalart–Allmaras, where AB2's h_ν²/(8ν) is 1.16e-5 or more and RK3's 2.51 times that,
+#: 2.9e-5; with SST it reaches 143ν, where they are 9.1e-6 and 2.27e-5.
+_RESOLVING_DT = {"euler": "5e-6", "ab2": "1e-5", "rk3": "2.5e-5"}
+_SST_DT = _RESOLVING_DT | {"ab2": "8e-6", "rk3": "2e-5"}
 #: RK3CN's step in the turbulent tall cavity, the package's example's.
 _CONVECTION_DT = "0.02"
 
@@ -270,19 +268,15 @@ _CONVECTION_DT = "0.02"
 def _turbulent_dt(o: me.Options) -> str:
     """The step a script takes with a turbulence model, or none for RK3CN's default."""
     dgsem = o.discretization == "dgsem" and not me.unsupported(o)
-    if dgsem and o.time_scheme == "rk3cn":
-        return ""
-    if o.turbulent_convection:
+    if o.turbulent_convection and not (dgsem and o.time_scheme == "rk3cn"):
         return _CONVECTION_DT
+    if o.time_scheme == "rk3cn":
+        return ""
     if dgsem and _resolves_sublayer(o):
         return (_DGSEM_LAUNDER_SHARMA_DT if o.viscosity == "launder_sharma"
                 else _DGSEM_RESOLVING_DT)[o.time_scheme]
     if _resolves_sublayer(o):
-        if o.viscosity == "sst" and o.time_scheme == "rk3":
-            return _SST_RK3_DT
-        return _RESOLVING_DT[o.time_scheme]
-    if o.time_scheme == "rk3cn":
-        return ""
+        return (_SST_DT if o.viscosity == "sst" else _RESOLVING_DT)[o.time_scheme]
     # The channel's narrowest cells are those across it, at its walls
     spacings = {o.y_spacing} if o.problem == "turbulent_channel" else {o.x_spacing, o.y_spacing}
     # A spacing clustered toward one side has that side's name
@@ -716,16 +710,13 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
         *(["# In the thin elements at the walls these limits are far below RK3CN's default step: a",
            "# run to the steady state is for RK3CN"]
           if explicit and o.discretization == "dgsem" and _resolves_sublayer(o) else []),
-        *(["# RK3CN's default step, which the narrowest cells set, would take some 430 000 steps",
-           "# to the steady state: this is the step of the package's example of the channel"]
-          if step and not explicit and not o.turbulent_convection else []),
         *(["# RK3CN takes the step of the package's example of the tall cavity: its default "
            "follows", "# the cells at the walls"]
           if o.turbulent_convection and step else []),
-        *(["# Euler and AB2 convect φ by central differences stably only at a step that the "
-           "phase", "# field's diffusion sets, far shorter than RK3's: a limiter, such as "
+        *(["# Euler convects φ by central differences stably only at a step that the phase",
+           "# field's diffusion sets, far shorter than RK3's: a limiter, such as "
            "MAC2(…; scheme = VanLeer()),", "# lifts that bound"]
-          if o.phase and o.discretization == "mac2" and o.time_scheme in ("euler", "ab2")
+          if o.phase and o.discretization == "mac2" and o.time_scheme == "euler"
           and o.convection in ("central", "blend") else []),
         *(["# Euler and AB2 take a step that the phase field's diffusion sets, which may be far "
            "shorter", "# than RK3's and RK3CN's"]

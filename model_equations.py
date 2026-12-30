@@ -2693,14 +2693,36 @@ _PREDICTOR = {
 }
 #: The default step of each time scheme on MAC2.
 _DEFAULT_STEP = {
-    "euler": r"\Delta t = \frac{1}{2} \min\left(\frac{h_c}{U}, \frac{h_\nu^2}{4 \nu}, "
+    "euler": r"\Delta t = \frac{1}{2} \min\left(\frac{h_\nu^2}{4 \nu}, "
              r"\frac{2 \nu}{U^2}\right)",
-    "ab2": r"\Delta t = \frac{1}{2} \min\left(\frac{h_c}{U}, \frac{h_\nu^2}{8 \nu}, "
-           r"\frac{\nu}{U^2}\right)",
+    "ab2": r"\Delta t = \max\left[0.7\, \Delta t_s, \frac{1}{2} "
+           r"\min\left(\frac{h_\nu^2}{8 \nu}, \frac{\nu}{U^2}\right)\right]",
     "rk3": r"\Delta t = \sigma \min\left(\frac{\sqrt{3}\, h_c}{2 U}, "
            r"\frac{2.51\, h_\nu^2}{8 \nu}\right)",
     "rk3cn": r"\Delta t = \sigma\, \frac{\sqrt{3}\, h_c}{2 U}",
 }
+#: The same on the DGSEM, of the spectral radii of its operators.
+_DGSEM_DEFAULT_STEP = {
+    "euler": r"\Delta t = \frac{1}{2} \min\left(\frac{1}{\varrho_c U}, \frac{2}{\varrho_\nu \nu}, "
+             r"\frac{2 \nu}{U^2}\right)",
+    "ab2": r"\Delta t = \frac{1}{2} \min\left(\frac{1}{\varrho_c U}, \frac{1}{\varrho_\nu \nu}, "
+           r"\frac{\nu}{U^2}\right)",
+    "rk3": r"\Delta t = \sigma \min\left(\frac{\sqrt{3}}{\varrho_c U}, "
+           r"\frac{2.51}{\varrho_\nu \nu}\right)",
+    "rk3cn": r"\Delta t = \sigma\, \frac{\sqrt{3}}{\varrho_c U}",
+}
+_AB2_CONVECTIVE = r"\left(\frac{\nu h_c^2}{2 U^4}\right)^{1/3}"
+_AB2_JOINT = r"\left(\frac{4 U}{h_c} + \frac{8 \nu}{h_\nu^2}\right)^{-1}"
+
+
+def _ab2_limit(o: Options) -> str:
+    """The step to which AB2 is stable on MAC2 with a setup's convection scheme."""
+    scheme = "central" if o.discretization == "mac4" else o.convection
+    limit = {"central": rf"\min\left[{_AB2_CONVECTIVE}, \frac{{h_\nu^2}}{{8 \nu}}\right]",
+             "blend": rf"\min\left[{_AB2_CONVECTIVE}, {_AB2_JOINT}\right]"}
+    return r"\Delta t_s = " + limit.get(scheme, _AB2_JOINT)
+
+
 _SCHEME_TEXT = {
     "euler": "`Euler()` steps forward, at first order in time.",
     "ab2": "`AB2()` is the second-order Adams–Bashforth scheme, whose first step is Euler's; "
@@ -2716,6 +2738,7 @@ _SAFETY = {"rk3": ("0.7", "0.4"), "rk3cn": ("1.5", "0.8")}
 
 def _time_stepping(o: Options) -> Section:
     scheme = o.time_scheme
+    dgsem = o.discretization == "dgsem" and not unsupported(o)
     runge_kutta = scheme in ("rk3", "rk3cn")
     if runge_kutta:
         step, before, after_step = r"2 \alpha_k \Delta t", "k-1", "k"
@@ -2748,23 +2771,45 @@ def _time_stepping(o: Options) -> Section:
         symbols.append(Symbol(r"\gamma_k, \rho_k, \alpha_k", "coefficients of the $k$-th of "
                               "RK3's three substeps, from $\\mathbf{u}^0 = \\mathbf{u}^n$ to "
                               "$\\mathbf{u}^3 = \\mathbf{u}^{n+1}$"))
-    equations.append(_DEFAULT_STEP[scheme])
-    symbols += [SYMBOL_VELOCITY_SCALE,
-                Symbol(r"h_c, h_\nu", "lengths of the cells that limit convection and "
-                       "diffusion: $2/h_c = 1/\\Delta x + 1/\\Delta y$ and "
-                       "$2/h_\\nu^2 = 1/\\Delta x^2 + 1/\\Delta y^2$")]
+    symbols.append(SYMBOL_VELOCITY_SCALE)
+    if dgsem:
+        equations.append(_DGSEM_DEFAULT_STEP[scheme])
+        symbols.append(Symbol(r"\varrho_c" if scheme == "rk3cn" else r"\varrho_c, \varrho_\nu",
+                              "spectral radius of the DGSEM's convection at unit velocity"
+                              + ("" if scheme == "rk3cn" else
+                                 ", and of its Laplacian")))
+    else:
+        if scheme == "ab2":
+            equations.append(_ab2_limit(o))
+            symbols.append(Symbol(r"\Delta t_s", "step to which AB2 is stable on MAC2's cells"))
+        equations.append(_DEFAULT_STEP[scheme])
+        symbols.append(Symbol(r"h_c, h_\nu", "lengths of the cells that limit convection and "
+                              "diffusion: $2/h_c = 1/\\Delta x + 1/\\Delta y$ and "
+                              "$2/h_\\nu^2 = 1/\\Delta x^2 + 1/\\Delta y^2$"))
     if runge_kutta:
         symbols.append(Symbol(r"\sigma", "safety factor of the default step"))
     text = (_SCHEME_TEXT[scheme] + " Each step ends in an incremental projection: the "
             "predictor takes the old pressure gradient, a Poisson equation for the increment "
             "$\\phi$ removes the divergence, and the pressure takes the increment. The "
             "scalars take the same steps.")
-    after = ("On MAC2 the default step follows the narrowest cells, the velocity scale and "
-             "the viscosity, and the smallest step over the viscosity's bounds, divided by "
-             "the density's, and over each scalar's diffusivity. MAC4 takes 0.6 times MAC2's "
-             "step with central convection, and the DGSEM a step of the same form from the "
-             "spectral radii of its operators.")
-    if runge_kutta:
+    after = ("The default step follows the "
+             + ("spectral radii of the DGSEM's operators" if dgsem else "narrowest cells")
+             + ", the velocity scale and the viscosity, and is the smallest over the viscosity's "
+             "bounds, divided by the density's, and over each scalar's diffusivity.")
+    if dgsem and scheme != "rk3cn" and (o.viscosity != "constant" or o.fluids):
+        after += (" A viscosity that varies counts twice in $\\varrho_\\nu \\nu$, as the stress is twice "
+                  "the Laplacian's term on a gradient.")
+    if o.discretization == "mac4":
+        after += " MAC4 takes 0.6 times this step, MAC2's with central convection."
+    if not dgsem and o.problem == "turbulent_channel":
+        after += (" The channel's flow is along $x$ and crosses no cells along $y$, however "
+                  "narrow, so $h_c$ is $\\Delta x$ there, or half the domain's smaller side where "
+                  "that is less.")
+    if runge_kutta and dgsem:
+        after = ("$\\sigma$ is " + ("0.5. " if scheme == "rk3" else "1.4. " if not o.phase else
+                                    "1 with a phase field, as here, and 1.4 without one. ")
+                 + after)
+    elif runge_kutta:
         central, biased = _SAFETY[scheme]
         if o.discretization == "mac2" and o.convection != "central":
             safety = (f"$\\sigma$ is {biased} with an upwind-biased scheme, as here, and "
@@ -2781,10 +2826,6 @@ def _time_stepping(o: Options) -> Section:
             and o.discretization == "dgsem":
         after += (" In the channel the script takes the default step, which the elements at its "
                   "walls set: much longer ones do not stay stable on the DGSEM.")
-    elif scheme == "rk3cn" and o.problem == "turbulent_channel" and o.resolving:
-        after += (" On the channel's cells clustered at its walls the script takes the step of "
-                  "the package's example of the channel, `dt = 0.05`: the default, which the "
-                  "narrowest cells set, would take some 430 000 steps to the steady state.")
     if scheme != "rk3cn" and o.turbulent:
         after += (" A turbulence model's viscosity has no bounds known beforehand, so the "
                   "explicit schemes have no default step with one: `dt` gives the step, within "
@@ -2814,13 +2855,12 @@ def _time_stepping(o: Options) -> Section:
            "$\\pi / h$ on the narrowest cells")
         + ", which the explicit capillary force carries, and with the explicit schemes to "
         "$\\varepsilon^4 / (2 M \\lambda)$, times a safety factor, by the $\\phi^3$ term."
-        + (" RK3CN takes these limits themselves, without the factor of 1.4 by which the "
-           "DGSEM lengthens its step elsewhere: with it, fluids whose densities differ "
-           "a thousandfold diverge." if o.discretization == "dgsem" and scheme == "rk3cn" else "")
-        + (" Euler and AB2 convect $\\phi$ by central differences stably only where the "
+        + (" With RK3CN's factor of 1.4, fluids whose densities differ a thousandfold diverge."
+           if o.discretization == "dgsem" and scheme == "rk3cn" else "")
+        + (" Euler convects $\\phi$ by central differences stably only where the "
            "diffusion $2 M \\lambda / \\varepsilon^2$ of its Cahn–Hilliard term holds the "
            "step to about $2 M \\lambda / (\\varepsilon U)^2$, far shorter than RK3's: a "
-           "limiter lifts that bound." if scheme in ("euler", "ab2") and o.discretization == "mac2"
+           "limiter lifts that bound." if scheme == "euler" and o.discretization == "mac2"
            and o.convection in ("central", "blend") else "")
         + (" The DGSEM's default step with Euler and AB2 is held as well to about "
            "$2 M \\lambda / (\\varepsilon U)^2$, by the diffusion $2 M \\lambda / "

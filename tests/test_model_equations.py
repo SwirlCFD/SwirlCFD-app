@@ -1326,7 +1326,7 @@ def test_each_time_scheme_predicts_projects_and_sets_its_step(scheme, predictor,
     assert found.equations[1].endswith(update)
     assert step in found.equations[-1]
     runge_kutta = scheme in ("rk3", "rk3cn")
-    assert len(found.equations) == (4 if runge_kutta else 3)
+    assert len(found.equations) == (3 if scheme == "euler" else 4)
     assert (r"\sigma" in {symbol.tex for symbol in found.symbols}) == runge_kutta
     julia = {symbol.tex: symbol.julia for symbol in found.symbols}
     assert julia[r"\Delta t"] == "simulate:dt"
@@ -1342,6 +1342,34 @@ def test_the_runge_kutta_schemes_name_their_coefficients_and_safety():
         limited = section(me.Options(time_scheme=scheme, convection="koren"), "Time stepping")
         assert limited.after.startswith(f"$\\sigma$ is {biased} with an upwind-biased scheme, "
                                         f"as here, and {central} with central convection.")
+
+
+def test_ab2_s_step_follows_the_convection_scheme():
+    convective, joint = r"\left(\frac{\nu h_c^2}{2 U^4}\right)^{1/3}", r"\frac{4 U}{h_c} + "
+    for scheme in me.CONVECTIONS:
+        found = section(me.Options(time_scheme="ab2", convection=scheme), "Time stepping")
+        limit = found.equations[2]
+        assert limit.startswith(r"\Delta t_s = ")
+        assert (convective in limit) == (scheme in ("central", "blend"))
+        assert (joint in limit) == (scheme != "central")
+    mac4 = section(me.Options(time_scheme="ab2", discretization="mac4"), "Time stepping")
+    assert convective in mac4.equations[2] and joint not in mac4.equations[2]
+    assert "MAC4 takes 0.6 times this step" in mac4.after
+
+
+def test_the_dgsem_s_default_step_follows_its_spectral_radii():
+    for scheme, limit in (("euler", r"\frac{2 \nu}{U^2}"), ("ab2", r"\frac{\nu}{U^2}"),
+                          ("rk3", r"\frac{2.51}{\varrho_\nu \nu}"),
+                          ("rk3cn", r"\frac{\sqrt{3}}{\varrho_c U}")):
+        found = section(me.Options(time_scheme=scheme, discretization="dgsem"), "Time stepping")
+        assert limit in found.equations[-1]
+        assert "h_c" not in " ".join(found.equations)
+        assert "spectral radii" in found.after and "twice" not in found.after
+        safety = {"rk3": "$\\sigma$ is 0.5.", "rk3cn": "$\\sigma$ is 1.4."}.get(scheme, "")
+        assert found.after.startswith(safety)
+        # RK3CN's step has no viscous limit for a viscosity that varies to count twice in
+        varying = me.Options(time_scheme=scheme, discretization="dgsem", viscosity="carreau")
+        assert ("counts twice" in section(varying, "Time stepping").after) == (scheme != "rk3cn")
 
 
 def test_the_time_stepping_notes_follow_the_models():
@@ -1873,7 +1901,8 @@ def test_the_dgsem_carries_a_phase_field_of_one_fluid_or_two():
     assert r"\phi" not in " ".join(pressure.equations)
     assert "conjugate gradients" in pressure.after
     # RK3CN's step loses its factor of 1.4
-    assert "without the factor of 1.4" in section(one, "Time stepping").after
+    assert "$C$ is 1 with a phase field, as here, and 1.4 without" in (
+        section(one, "Time stepping").after)
     assert "1.4" not in section(me.Options(problem="static_drop"), "Time stepping").after
     # The phase field's diffusion sets the step of Euler and AB2, and no limiter lifts it
     limit = "The DGSEM's default step with Euler and AB2"
@@ -2665,13 +2694,13 @@ def test_code_too_wide_for_its_width_breaks_after_a_bracket_or_a_dot():
     assert me._pdf("", [], [], rows)[1] == []
 
 
-def test_rk3cn_takes_the_package_s_step_on_the_channel_s_cells_clustered_at_its_walls():
-    for model in ("launder_sharma", "chien"):
-        options = me.normalise(me.Options(problem="turbulent_channel", viscosity=model))
-        stepping = section(options, "Time stepping")
-        assert "the package's example of the channel, `dt = 0.05`" in stepping.after
-    kepsilon = me.normalise(me.Options(problem="turbulent_channel", viscosity="k_epsilon"))
-    assert "`dt = 0.05`" not in section(kepsilon, "Time stepping").after
+def test_the_channel_s_step_follows_the_cells_along_its_flow():
+    for model in ("launder_sharma", "k_epsilon"):
+        channel = me.normalise(me.Options(problem="turbulent_channel", viscosity=model))
+        after = section(channel, "Time stepping").after
+        assert "crosses no cells along $y$" in after
+        assert "dt = 0.05" not in after
+    assert "crosses no cells" not in section(me.Options(), "Time stepping").after
 
 
 @pytest.mark.parametrize("choices, section, expected", [
