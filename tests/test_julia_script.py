@@ -49,6 +49,10 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
         code = js.script(options)
         assert code.startswith("# ") and code.endswith("\n")
         assert "using SwirlCFD\n" in code
+        if options.steady:
+            assert "s = steady_state(pb, disc; tol = 1e-9)\n" in code
+            assert "simulate(" not in code
+            continue
         # A turbulence model gives the explicit schemes no default step
         explicit = options.turbulent and options.time_scheme != "rk3cn"
         # and RK3CN on MAC2's cells in the tall cavity, the package's example's
@@ -71,6 +75,18 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
                                                        and not options.cavity_walls)
         scalars = "(; c, T)" if options.second_scalar else "(; c)"
         assert (f"WithScalars(pb, {scalars})" in code) == options.scalar
+
+
+def test_a_steady_setup_s_script_finds_its_steady_state_and_modes():
+    for name, scheme in (("rk3", "RK3()"), ("rk3cn", "RK3CN()")):
+        code = js.script(me.Options(steady=True, time_scheme=name))
+        assert "s = steady_state(pb, disc; tol = 1e-9)\n" in code
+        assert f"m = leading_modes(pb, disc, s.state; nev = 2, ts = {scheme})\n" in code
+    # The step's long channel needs a longer interval than the default
+    assert "ts = RK3CN(), interval = 10.0)\n" in js.script(me.Options(problem="step", steady=True))
+    # The force on a cylinder is that of the steady flow
+    held = js.script(me.Options(problem="cylinder_channel", case="2", steady=True))
+    assert held.index("steady_state(") < held.index("body_force(s.state, pb)")
 
 
 def test_each_script_is_well_formed():

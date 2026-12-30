@@ -213,6 +213,7 @@ class Options:
     time_scheme: str = "rk3cn"
     x_spacing: str = "uniform"
     y_spacing: str = "uniform"
+    steady: bool = False
 
     @property
     def lid(self) -> bool:
@@ -340,7 +341,7 @@ class Options:
 
 OPTION_NAMES = tuple(f.name for f in fields(Options))
 #: The options that apply to the package's problems as to the cavity: the discretization.
-_NUMERICAL = ("discretization", "convection", "time_scheme", "x_spacing", "y_spacing")
+_NUMERICAL = ("discretization", "convection", "time_scheme", "x_spacing", "y_spacing", "steady")
 
 #: The flows to start from, the package's own problems and setups of the cavity, each by its
 #: kind and its problem, which the sidebar has a menu for each of.
@@ -513,6 +514,15 @@ def choices(name: str, options: Options) -> Optional[dict]:
         return SPACINGS[name[0]]
     if name in ("source", "initial", "buoyancy"):
         return BOOLEAN if options.scalar else None
+    if name == "steady":
+        # steady_state takes a fluid of constant viscosity and density without solid blocks,
+        # and leading_modes steps with RK3 or RK3CN. The channel's third case has an inflow
+        # that changes with time, and no steady state
+        return (BOOLEAN if options.viscosity == options.density == "constant"
+                and options.time_scheme in ("rk3", "rk3cn")
+                and not (options.turbulent or options.blocks or options.immiscible
+                         or options.problem == "cylinder_channel" and options.case == "3")
+                else None)
     raise ValueError(f"No option is called {name!r}")
 
 
@@ -2711,6 +2721,8 @@ _DGSEM_DEFAULT_STEP = {
            r"\frac{2.51}{\varrho_\nu \nu}\right)",
     "rk3cn": r"\Delta t = \sigma\, \frac{\sqrt{3}}{\varrho_c U}",
 }
+SYMBOL_EXPLICIT = Symbol(r"\mathbf{N}", "explicit terms where the viscous one is implicit: "
+                         "convection, and the buoyancy or a body force")
 _AB2_CONVECTIVE = r"\left(\frac{\nu h_c^2}{2 U^4}\right)^{1/3}"
 _AB2_JOINT = r"\left(\frac{4 U}{h_c} + \frac{8 \nu}{h_\nu^2}\right)^{-1}"
 
@@ -2758,8 +2770,7 @@ def _time_stepping(o: Options) -> Section:
         SYMBOL_INCREMENT,
     ]
     if scheme == "rk3cn":
-        symbols.append(Symbol(r"\mathbf{N}", "explicit terms of RK3CN: convection, and the "
-                              "buoyancy or a body force"))
+        symbols.append(SYMBOL_EXPLICIT)
     else:
         symbols.append(Symbol(r"\mathbf{F}", "explicit terms: convection, the viscous term, "
                               "and the buoyancy or a body force"))
@@ -2866,6 +2877,88 @@ def _time_stepping(o: Options) -> Section:
            "$2 M \\lambda / (\\varepsilon U)^2$, by the diffusion $2 M \\lambda / "
            "\\varepsilon^2$ of the Cahn–Hilliard term, far shorter than RK3's."
            if scheme in ("euler", "ab2") and o.discretization == "dgsem" else "")))
+
+
+def _steady_state(o: Options) -> Section:
+    """How steady_state finds a flow that does not change with time."""
+    return Section(
+        "Steady state",
+        "`steady_state` finds the flow that does not change with time without following it there, "
+        "stable or not. One step $\\mathcal{S}$ of the equations leaves the steady state "
+        "$\\mathbf{X}$ as it is. The step takes the explicit terms by forward Euler and the "
+        "viscous term by backward Euler, and ends in the projection above:",
+        (r"\mathcal{S}(\mathbf{X}) = \mathbf{X}",
+         r"\mathbf{u}^* - \Delta t_{\mathcal{S}}\, \nu \nabla^2 \mathbf{u}^* = \mathbf{u} + "
+         r"\Delta t_{\mathcal{S}} \left(\mathbf{N} - \nabla p\right)",
+         r"\left(\mathbf{I} - \mathcal{S}'(\mathbf{X}_m)\right) \delta \mathbf{X}_m = "
+         r"\mathcal{S}(\mathbf{X}_m) - \mathbf{X}_m, \quad \mathbf{X}_{m+1} = \mathbf{X}_m + "
+         r"\delta \mathbf{X}_m",
+         r"\frac{1}{\Delta t_{\mathcal{S}}} = \frac{U}{5 L_{\min}} + \frac{1}{\tau_m}"),
+        (Symbol(r"\mathbf{X}", "the state: the velocity, the pressure and any scalars"),
+         Symbol(r"\mathcal{S}", "one step of the equations, which a steady state is unchanged by"),
+         Symbol(r"\Delta t_{\mathcal{S}}", "length of that step"),
+         SYMBOL_EXPLICIT,
+         Symbol(r"\mathbf{X}_m, \delta \mathbf{X}_m", "state after $m$ of Newton's iterations, "
+                "and its change", "steady_state:maxit"),
+         Symbol(r"\mathbf{I}", "identity"),
+         Symbol(r"L_{\min}", "shortest side of the domain", "SwirlCFD.domain"),
+         SYMBOL_VELOCITY_SCALE,
+         Symbol(r"\tau_m", "length of the step in time that iteration $m$ takes")),
+        "Newton's method solves the first equation, and GMRES the linear one of each iteration, from "
+        "differences of $\\mathcal{S}$, so that no matrix is formed. The step's length changes "
+        "nothing in the solution: a long one leaves GMRES the convection alone to deal with, as the "
+        "step solves for the viscous term and the pressure directly. From rest Newton's method "
+        "overshoots, so each iteration is one of a backward Euler step in time of length "
+        "$\\tau_m$, which grows as the residual falls (Kelley & Keyes 1998). It stops where "
+        "$\\max |\\Delta \\mathbf{u}| / \\Delta t$ over a step of RK3CN is below `tol`, 1e-9 "
+        "by default. At a higher Reynolds number `from` starts it from the steady state at a "
+        "lower one."
+        + (" The layer has several steady states, the fluid at rest and its convection rolls: "
+           "which of them the method finds depends on where it starts, and the fluid at rest is "
+           "unstable above the critical Rayleigh number."
+           if o.problem == "rayleigh_benard" else ""))
+
+
+def _stability(o: Options) -> Section:
+    """How leading_modes finds the least stable modes about a steady flow."""
+    scalars = o.scalar or o.temperature
+    scheme = {"rk3": "RK3", "rk3cn": "RK3CN"}[o.time_scheme]
+    return Section(
+        "Stability of the steady state",
+        "`leading_modes` finds the small disturbances of the steady state "
+        "$\\bar{\\mathbf{X}}$ that grow fastest or decay slowest. Each obeys the equations "
+        "linearized about it:",
+        (r"\mathbf{X}(t) = \bar{\mathbf{X}} + \operatorname{Re}\left(\hat{\mathbf{X}}_j\, "
+         r"e^{\lambda_j t}\right)",
+         r"\lambda_j \hat{\mathbf{u}}_j = -(\bar{\mathbf{u}} \cdot \nabla) \hat{\mathbf{u}}_j "
+         r"- (\hat{\mathbf{u}}_j \cdot \nabla) \bar{\mathbf{u}} - \nabla \hat{p}_j + "
+         r"\nu \nabla^2 \hat{\mathbf{u}}_j, \quad \nabla \cdot \hat{\mathbf{u}}_j = 0",
+         r"\mathcal{P}'(\bar{\mathbf{X}})\, \hat{\mathbf{X}}_j = e^{\lambda_j \Theta} "
+         r"\hat{\mathbf{X}}_j"),
+        (Symbol(r"\bar{\mathbf{X}}, \bar{\mathbf{u}}", "the steady state and its velocity"),
+         Symbol(r"\hat{\mathbf{X}}_j, \hat{\mathbf{u}}_j, \hat{p}_j", "mode $j$, its velocity and "
+                "pressure", "leading_modes:nev"),
+         Symbol(r"\lambda_j", "growth rate of mode $j$, its real part, and angular frequency, its "
+                "imaginary part"),
+         Symbol(r"\mathcal{P}", "the flow over the time $\\Theta$"),
+         Symbol(r"\Theta", "time over which the flow is followed for each vector of Arnoldi's "
+                "method", "leading_modes:interval")),
+        ("The scalars' equations are linearized alike" + (", and so is the buoyancy"
+         if o.temperature or o.buoyancy or o.second_scalar_buoyancy else "") + ". "
+         if scalars else "")
+        + ("The disturbance's velocity is held to zero in the cylinder, too. " if o.immersed else "")
+        + "The flow is stable if every $\\lambda_j$ has a negative real part. Where the largest "
+        "crosses zero with an imaginary part, a Hopf bifurcation, the flow starts to oscillate. "
+        + ("A $\\lambda_j$ of zero is of a shift that no side holds, such as a uniform change of a "
+           "scalar or a move along a periodic direction. "
+           if scalars or any(o.condition(side) == "periodic" for side in SIDES) else "")
+        + f"Arnoldi's method finds the modes from {scheme}'s own steps, linearized by differences: "
+        "over $\\Theta$ the least stable ones come to dominate. $\\Theta$ is half of "
+        "$L_{\\min} / U$ by default, or $L_{\\min}^2 / (50 \\nu)$ if that is shorter. The "
+        f"$\\lambda_j$ are those of the discrete flow, with {scheme}'s error in time."
+        + (" The step's channel is 30 times as long as it is high, and the script follows the flow "
+           "for `interval = 10.0`: over the default, 0.5, a disturbance moves too little "
+           "along it for the modes to converge." if o.problem == "step" else ""))
 
 
 def _renamed(section: Section, names: dict[str, str]) -> Section:
@@ -3996,6 +4089,8 @@ def sections(options: Options) -> list[Section]:
         found.append(_turbulence_stepping(o))
     if o.turbulent and o.discretization == "dgsem" and not unsupported(o):
         found.append(_dgsem_turbulence_stepping(o))
+    if o.steady and not unsupported(o):
+        found += [_steady_state(o), _stability(o)]
     if (o.x_spacing, o.y_spacing) != ("uniform", "uniform"):
         found.append(_grid(o))
     return _referred(found)
@@ -4235,7 +4330,9 @@ def summary(options: Options) -> str:
     """One sentence that names the setup."""
     o = normalise(options)
     numerical = (_grid_summary(o) + _DISCRETIZATION_SUMMARY[o.discretization]
-                 + _CONVECTION_SUMMARY[o.convection] + _TIME_SCHEME_SUMMARY[o.time_scheme])
+                 + _CONVECTION_SUMMARY[o.convection] + _TIME_SCHEME_SUMMARY[o.time_scheme]
+                 + (" Its steady state and the least stable modes about it are sought."
+                    if o.steady else ""))
     if o.problem != "cavity":
         return _problem_summary(o) + numerical
     groups: dict[str, list[str]] = {}
@@ -4284,7 +4381,8 @@ def outline(options: Options) -> dict[str, str]:
                          for direction, spacing in (("x", o.x_spacing), ("y", o.y_spacing)))
     return {"Lid and body": "; ".join(lid_and_body).capitalize(),
             "Scalars": scalars,
-            "Discretization": ", ".join(scheme.split(":")[0] for scheme in schemes),
+            "Discretization": ", ".join([scheme.split(":")[0] for scheme in schemes]
+                                        + ["steady state"] * o.steady),
             "Grid": grid}
 
 

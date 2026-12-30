@@ -36,7 +36,7 @@ def candidates() -> tuple[me.Options, ...]:
     the package's example convects it."""
     flows = list(me.all_options(problem="cavity", scalar=False, viscosity="constant",
                                 density="constant", body="none", x_spacing="uniform",
-                                y_spacing="uniform"))
+                                y_spacing="uniform", steady=False))
     neumann = {f"scalar_{side}": "neumann" for side in me.SIDES}
     mixed = {"scalar_east": "neumann", "scalar_west": "neumann"}
     scalars = [{"source": True, "initial": True}, neumann | {"buoyancy": True}, mixed,
@@ -74,6 +74,12 @@ def candidates() -> tuple[me.Options, ...]:
               for model in me.DENSITIES]
     found += [me.Options(discretization="dgsem", x_spacing=x, y_spacing=y)
               for x in me.SPACINGS["x"] for y in me.SPACINGS["y"]]
+    # The steady states, as tests/test_model_equations.py's steady_setups() has them
+    found += [me.Options(steady=True, **changes) for changes in (
+        {}, {"time_scheme": "rk3"}, {"discretization": "mac4"}, {"discretization": "dgsem"},
+        {"scalar": True, "buoyancy": True}, {"body": "turning"}, {"problem": "heated_cavity"},
+        {"problem": "step"},
+        {"problem": "rayleigh_benard"})]
     found += [me.Options(convection=scheme, **changes) for scheme in me.CONVECTIONS
               for changes in ({}, {"scalar": True}, {"x_spacing": "both"})]
     found += [me.Options(time_scheme=scheme, **changes) for scheme in me.TIME_SCHEMES

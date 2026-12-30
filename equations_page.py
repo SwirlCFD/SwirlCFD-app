@@ -27,7 +27,7 @@ FOLDED = (
     ("Lid and body", ("ramp", "body")),
     ("Scalars", ("scalar", "source", "initial", "buoyancy",
                  "second_scalar", "second_scalar_buoyancy")),
-    ("Discretization", ("discretization", "convection", "time_scheme")),
+    ("Discretization", ("discretization", "convection", "time_scheme", "steady")),
     ("Grid", ("x_spacing", "y_spacing")),
 )
 LABELS = {
@@ -48,6 +48,7 @@ LABELS = {
     "discretization": "Discretization",
     "convection": "Convection",
     "time_scheme": "Time scheme",
+    "steady": "Find the steady state and its modes",
     "x_spacing": "Cells along x",
     "y_spacing": "Cells along y",
     "scalar": "Carry a scalar",
@@ -117,6 +118,10 @@ HELP = {
     "time_scheme": "How the package steps the equations in time. `simulate` takes AB2 "
                    "unless told otherwise; the page and its script take RK3CN, as the "
                    "package's README does.",
+    "steady": "Solve for the flow that does not change with time by a Newton–Krylov method, "
+              "rather than step to it, and find the least stable modes about it, which tell "
+              "whether it is stable. For a fluid of constant viscosity and density, without solid "
+              "blocks, with RK3 or RK3CN.",
     "x_spacing": "How MAC2 lays out its cells, or the DGSEM its elements, along x: uniform, or "
                  "stretched to resolve a thin layer with fewer of them. The equations do not change; the page adds the map "
                  "of the faces.",
