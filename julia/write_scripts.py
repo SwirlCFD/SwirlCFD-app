@@ -74,6 +74,11 @@ def candidates() -> tuple[me.Options, ...]:
               for model in me.DENSITIES]
     found += [me.Options(discretization="dgsem", x_spacing=x, y_spacing=y)
               for x in me.SPACINGS["x"] for y in me.SPACINGS["y"]]
+    # The problems in 3D, as tests/test_model_equations.py's spatial_setups() has them
+    found += [me.Options(discretization=name, **problem) for problem in (
+                  *({"problem": problem} for problem in me.SPATIAL_PROBLEMS),
+                  {"problem": "cube", "regularized": True}) for name in me.DISCRETIZATIONS]
+    found += [me.Options(problem="cube", time_scheme=scheme) for scheme in me.TIME_SCHEMES]
     # The steady states, as tests/test_model_equations.py's steady_setups() has them
     found += [me.Options(steady=True, **changes) for changes in (
         {}, {"time_scheme": "rk3"}, {"discretization": "mac4"}, {"discretization": "dgsem"},

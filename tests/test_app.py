@@ -939,7 +939,7 @@ def test_the_menu_names_the_flow_on_show():
 def test_a_kind_starts_from_its_first_problem_and_lists_the_others():
     at = equations_page()
     assert at.sidebar.selectbox(key="kind").options == [
-        "Laminar", "Heat", "Scalar", "Turbulent", "Two-phase"]
+        "Laminar", "Heat", "Scalar", "Turbulent", "Two-phase", "3D"]
     at.sidebar.selectbox(key="kind").select("Turbulent").run()
     assert not at.exception
     assert at.sidebar.selectbox(key="flow").options == [

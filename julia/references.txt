@@ -2,6 +2,9 @@ BackwardFacingStep.blocks
 BackwardFacingStep:L
 BackwardFacingStep:Re
 BackwardFacingStep:inlet
+BeltramiFlow:A
+BeltramiFlow:L
+BeltramiFlow:Re
 Bingham:regularization
 Bingham:viscosity
 Bingham:yield_stress
@@ -36,6 +39,7 @@ CylinderInChannel.U
 CylinderInChannel:case
 DGSEM.Kx
 DGSEM.Ky
+DGSEM.Kz
 DGSEM.p
 DGSEM:x
 DGSEM:y
@@ -52,6 +56,7 @@ DifferentiallyHeatedCavity:H
 DifferentiallyHeatedCavity:Pr
 DifferentiallyHeatedCavity:Ra
 Dirichlet.value
+Extruded:Lz
 Inflow.velocity
 KEpsilon:C1
 KEpsilon:C2
@@ -83,6 +88,12 @@ LaunderSharmaKEpsilon:bcs
 LaunderSharmaKEpsilon:initial
 LaunderSharmaKEpsilon:σk
 LaunderSharmaKEpsilon:σε
+LidDrivenCavity3D:Lx
+LidDrivenCavity3D:Ly
+LidDrivenCavity3D:Lz
+LidDrivenCavity3D:Re
+LidDrivenCavity3D:regularized
+LidDrivenCavity3D:ulid
 LidDrivenCavity:Lx
 LidDrivenCavity:Ly
 LidDrivenCavity:Re
@@ -90,6 +101,7 @@ LidDrivenCavity:tramp
 LidDrivenCavity:ulid
 MAC2.Nx
 MAC2.Ny
+MAC2.Nz
 MAC2:scheme
 MAC2:x
 MAC2:y

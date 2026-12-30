@@ -381,7 +381,8 @@ cells = left.select_slider(
     help="MAC2 and MAC4 take as many cells; the DGSEM an eighth as many elements, of degree 4. "
          "The backward-facing step takes a quarter as many, at least 4, across its channel, and "
          "as many along each unit of its length; the turbulent channel half as many across it, "
-         "and 4 along it, where the flow does not change; and the turbulent step an eighth as "
+         "and 4 along it, where the flow does not change; a problem in 3D half as many along each "
+         "side; and the turbulent step an eighth as "
          "many, rounded down to an even number and at least 2, along each unit of its length, "
          "the step's height, across and along.")
 steady = right.radio("Run", ["To a steady state", "Up to a time"], horizontal=True,

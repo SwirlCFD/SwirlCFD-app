@@ -18,6 +18,9 @@ release notes.
   scripts.
 - The DGSEM with a phase field, of one density or of two fluids, on the **Model equations** page:
   how it takes the Cahn–Hilliard term and the capillary force, and the scripts of its problems.
+- Problems in 3D on the **Model equations** page: the lid-driven cube, with a uniform lid or one that
+  slows to rest at its edges, the Beltrami flow and the cavity extruded along z, on MAC2 and the
+  DGSEM.
 - Steady states and their stability on the **Model equations** page: the equations of
   `steady_state` and `leading_modes`, and a script that finds a setup's steady flow and its least
   stable modes.
