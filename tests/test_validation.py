@@ -69,6 +69,31 @@ def test_the_extrema_approach_the_benchmark_as_the_grid_is_refined():
         assert gaps == sorted(gaps, reverse=True) and gaps[-1] < 5e-3
 
 
+def test_the_cavity_s_bifurcation_nears_the_published_one_at_second_order():
+    critical, rates = va.read("cavity_hopf_critical.csv"), va.read("cavity_hopf_rates.csv")
+    re = {n: va.value(critical, "re_low", solution="runs", N=n) for n in (256, 512)}
+    omega = {n: va.value(critical, "omega", solution="runs", N=n) for n in (256, 512)}
+    king, king_omega = 8015, 2.83
+    assert va.value(critical, "re_low", solution="King et al. (2026)") == king
+    # Where the line through each grid's two runs crosses zero, and what the two extrapolate to
+    for n, found in re.items():
+        a, b = va.rows(rates, method="runs", N=n)
+        slope = (b["sigma"] - a["sigma"]) / (b["re"] - a["re"])
+        assert a["re"] - a["sigma"] / slope == pytest.approx(found, abs=0.3)
+    limit = va.value(critical, "re_low", solution="extrapolated")
+    limit_omega = va.value(critical, "omega", solution="extrapolated")
+    assert limit == pytest.approx(re[512] + (re[512] - re[256]) / 3, abs=0.1)
+    assert limit_omega == pytest.approx(omega[512] + (omega[512] - omega[256]) / 3, abs=1e-4)
+    # What the page says of them
+    auteri = va.value(critical, "re_high", solution="Auteri et al. (2002)")
+    assert [round(100 * (re[n] / auteri - 1), 1) for n in (256, 512)] == [2.6, 0.7]
+    assert 3.5 < (re[256] - auteri) / (re[512] - auteri) < 4.5
+    assert abs(limit / king - 1) < 1e-3 and abs(limit / auteri - 1) < 1e-3
+    assert abs(limit_omega / king_omega - 1) < 2e-3
+    assert va.value(critical, "re_low", solution="eigenvalues") == pytest.approx(re[256], rel=4e-4)
+    assert va.value(critical, "omega", solution="eigenvalues") == pytest.approx(omega[256], rel=4e-4)
+
+
 def test_each_result_names_the_script_and_version_that_wrote_it():
     script, version = va.provenance("cavity_re1000_u.csv")
     assert script == "julia/results/slow/cavity_re1000.jl"

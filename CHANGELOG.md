@@ -15,6 +15,8 @@ release notes.
 
 - A **Large-eddy simulation** page in the validation gallery: the turbulent channel and the lid-driven
   cube with each model of the small eddies and without one, against direct numerical simulations.
+- The Reynolds number, about 8000, at which the lid-driven cavity's steady flow starts to oscillate,
+  and the oscillation's frequency, on the **Lid-driven cavity** page against published values.
 - The DGSEM with the turbulence models that resolve the viscous sublayer on the **Model equations**
   page: how it steps ln ω, k, ε̃ and ν̃, continues ν̃ below zero and meets the walls, and their
   scripts.

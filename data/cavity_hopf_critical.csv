@@ -1,0 +1,12 @@
+# The Reynolds number at which that growth rate vanishes, from re_low to re_high where a source gives an
+# interval, and the angular frequency there: on N x N cells, extrapolated from the runs' two grids at
+# second order, and as King, Kaszas, Buza, Jussiau & Haller (2026), Auteri, Parolini & Quartapelle (2002)
+# and Bruneau & Saad (2006) give it
+solution,N,re_low,re_high,omega,version
+runs,256,8228.3,8228.3,2.7512,0.9.0
+runs,512,8072.8,8072.8,2.8078,0.9.0
+extrapolated,NaN,8020.9,8020.9,2.8267,0.9.0
+eigenvalues,256,8225.5,8225.5,2.7505,0.9.0
+King et al. (2026),NaN,8015.0,8015.0,2.83,reference
+Auteri et al. (2002),NaN,8017.6,8018.8,NaN,reference
+Bruneau & Saad (2006),NaN,8000.0,8050.0,NaN,reference
