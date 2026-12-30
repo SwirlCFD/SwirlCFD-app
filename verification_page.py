@@ -250,6 +250,46 @@ st.markdown(
     "MAC2 keeps φ's mean, which the source, taken at the cells, changes at a rate O(h²).")
 provenance("mms_phase_field.csv")
 
+st.header("The DGSEM's models")
+st.markdown(
+    "The DGSEM on K elements across of degree p = 2, 3 and 4, from the exact state to t = 0.5 with "
+    "RK3CN: with each turbulence model against `manufactured_turbulence`, the k-ε model without its "
+    "wall functions; with a phase field between walls, of equal densities and of two fluids of "
+    "densities 10 and 1; and in 3D, against `ManufacturedSolution3D` at Re = 10 in a cube of "
+    "no-slip walls and the Beltrami flow at Re = 100 in a periodic one. Its formal order is p + 1:")
+models = va.read("mms_dgsem.csv")
+met, count = 0, 0
+for tab, (study, name) in zip(st.tabs(list(va.DGSEM_STUDIES.values())), va.DGSEM_STUDIES.items()):
+    with tab:
+        rows = []
+        for column, quantity in zip(st.columns(2), ("velocity", "pressure")):
+            frame = pd.DataFrame([{"n": row["n"], "error": row["error"], "degree": f"p = {row['p']}"}
+                                  for row in va.rows(models, study=study, field=quantity)])
+            with column:
+                loglog(frame, "n", "error", "degree", f"{name}: {quantity}", "K, elements across",
+                       f"The largest error of the {quantity} against K, the elements across, on "
+                       "logarithmic axes, one line for each degree: the higher the degree, the "
+                       "lower the line.", height=380)
+        for field in dict.fromkeys(row["field"] for row in va.rows(models, study=study)):
+            found = {"Quantity": va.FIELDS[field]}
+            for p in va.DEGREES:
+                ns, e = va.series(models, "n", "error", study=study, p=p, field=field)
+                orders = va.observed(ns, e)
+                met, count = met + (orders[-1] > p + 0.5), count + 1
+                found |= {f"Error, p = {p}": error(e[-1]), f"Orders, p = {p}": listed(orders)}
+            rows.append(found)
+        st.dataframe(pd.DataFrame(rows), hide_index=True)
+st.markdown(
+    f"Between the two finest grids {met} of the {count} errors fall at an order above p + ½. "
+    "Of the others, SST's k and ω fall short at p = 3 and 4, though the velocity and the pressure do "
+    "not: the package's verification finds that its blending function F₁ falls from 1 to about half "
+    "within one element, which a polynomial does not follow yet. Chien's velocity, and the "
+    "pressure with it, level off at an error of the manufactured force, whose differences cross a kink of his y⁺ at the "
+    "centreline. The Beltrami flow at Re = 100 has not reached its order on at most 8 elements across, "
+    "and at p = 2 the velocity with Spalart–Allmaras and with two fluids, and φ, come only to between "
+    "p and p + ½ on these grids.")
+provenance("mms_dgsem.csv")
+
 st.header("Around an immersed body")
 st.markdown(
     "A cylinder of radius R = 0.2 at the centre of the unit square, at rest or turning at ω = 2, "

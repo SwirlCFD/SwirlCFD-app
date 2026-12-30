@@ -540,6 +540,26 @@ def test_mac2_is_second_order_with_a_phase_field_of_one_density_or_two():
                 assert va.observed(ns, e)[-1] == pytest.approx(2, abs=0.05)
 
 
+def test_the_dgsem_reaches_p_plus_1_with_its_models_but_where_the_page_says():
+    models = va.read("mms_dgsem.csv")
+    assert set(models.column("study")) == set(va.DGSEM_STUDIES)
+    short = set()
+    for study, p, field in dict.fromkeys((row["study"], row["p"], row["field"])
+                                         for row in va.rows(models)):
+        ns, e = va.series(models, "n", "error", study=study, p=p, field=field)
+        assert ns == ([2, 4, 8] if study.startswith("3D") else [4, 8, 16])
+        assert e == sorted(e, reverse=True)
+        if va.observed(ns, e)[-1] < p + 0.5:
+            short.add((study, p, field))
+    # SST's blending falls within an element, Chien's force has an error of its own, the Beltrami
+    # flow is short of its asymptotic range, and three more are at p = 2
+    assert short == {("SST", 3, "omega"), ("SST", 4, "k"), ("SST", 4, "omega"),
+                     *(("Chien", p, field) for p in (3, 4) for field in ("velocity", "pressure")),
+                     *(("3D Beltrami", p, field) for p in (2, 4) for field in ("velocity", "pressure")),
+                     ("Spalart-Allmaras", 2, "velocity"), ("two fluids", 2, "velocity"),
+                     ("phase field", 2, "phi")}
+
+
 def test_mac2_is_second_order_around_a_cylinder_at_rest_or_turning():
     bodies = va.read("turning_cylinder.csv")
     assert len(bodies.rows) == 2 * 5

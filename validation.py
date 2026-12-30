@@ -383,6 +383,11 @@ TURBULENCE_MODELS = {"k-epsilon": "k-ε", "Launder-Sharma": "Launder–Sharma", 
 FIELDS = {"velocity": "velocity", "pressure": "pressure", "k": "k", "epsilon": "ε",
                      "omega": "ω", "nu_tilde": "ν̃", "c": "c", "phi": "φ"}
 
+#: The studies of the DGSEM's models, as their table names them, and the degrees of its elements.
+DGSEM_STUDIES = TURBULENCE_MODELS | {"phase field": "Phase field", "two fluids": "Two fluids",
+                                     "3D walls": "3D, walls", "3D Beltrami": "3D, Beltrami"}
+DEGREES = (2, 3, 4)
+
 #: The sides of manufactured_phase_field's flows, as its study's table names them.
 PHASE_FLOWS = {"walls": "between walls", "periodic": "across periodic sides"}
 

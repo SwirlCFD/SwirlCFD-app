@@ -44,7 +44,8 @@ of each time scheme on each of them, against the package's manufactured solution
 MAC2 and the DGSEM on seven flows with exact solutions, with the errors in L∞, and of
 MAC2 with each turbulence model, and a buoyant scalar, against its manufactured fields, with
 a phase field, its fluids alike or of densities 10 and 1, against its own, and around an
-immersed cylinder, at rest and turning, against an exact flow. The
+immersed cylinder, at rest and turning, against an exact flow; and of the DGSEM with the same
+models and in 3D. The
 **Lid-driven cavity** page of the validation gallery sets the package's centreline
 profiles against Ghia, Ghia & Shin (1982) at Re = 100 and Botella & Peyret (1998) at Re =
 1000, with their errors in L∞ and the order at which they fall. The **Backward-facing
