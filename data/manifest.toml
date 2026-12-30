@@ -534,27 +534,27 @@ script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
 ["turbulent_tall_cavity.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_tall_cavity.jl"
 sources_sha256 = "d719509268b176189e45889e66ff9eed2f6f10edbf6c7887362077832215068f"
 
 ["turbulent_tall_cavity_heights.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_tall_cavity.jl"
 sources_sha256 = "d719509268b176189e45889e66ff9eed2f6f10edbf6c7887362077832215068f"
 
 ["turbulent_tall_cavity_measured_peaks.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_tall_cavity.jl"
 sources_sha256 = "d719509268b176189e45889e66ff9eed2f6f10edbf6c7887362077832215068f"
 
 ["turbulent_tall_cavity_nusselt.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_tall_cavity.jl"
 sources_sha256 = "d719509268b176189e45889e66ff9eed2f6f10edbf6c7887362077832215068f"
 
 ["turbulent_tall_cavity_profiles.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_tall_cavity.jl"
 sources_sha256 = "d719509268b176189e45889e66ff9eed2f6f10edbf6c7887362077832215068f"
 
