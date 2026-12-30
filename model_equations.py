@@ -2467,7 +2467,7 @@ def _grid(o: Options) -> Section:
     elif one_sided:
         after += (" Across periodic sides the cells at the two ends should match, as they do "
                   "toward both sides: where the widths jump along "
-                  + " and ".join(f"${d}$" for d in one_sided) + ", the TVD limiters clip.")
+                  + " and ".join(f"${d}$" for d in one_sided) + ", the map is not smooth.")
     # xi appears only in the map of a clustering
     if not any(r"\xi" in equation for equation in equations):
         symbols = symbols[1:]
@@ -2754,15 +2754,26 @@ def _convection(o: Options) -> Section:
             text = ("`Blend(γ)` mixes central and upwind differences (Hirt's blend): "
                     "first order for any $\\gamma > 0$, and bounded at $\\gamma = 1$.")
     else:
-        equations = (flux, r"\hat{\theta}_f = \theta_U + \frac{1}{2}\, \psi(r)\, "
-                           r"(\theta_D - \theta_U), \quad r = \frac{\theta_U - \theta_{UU}}"
-                           r"{\theta_D - \theta_U}", LIMITERS[scheme])
+        stretched = (o.x_spacing, o.y_spacing) != ("uniform", "uniform")
+        if stretched:
+            equations = (flux, r"\hat{\theta}_f = \theta_U + \min\left(\frac{d_U}{d_U + d_D}\, "
+                               r"\psi(r),\, 1\right) (\theta_D - \theta_U)",
+                         r"r = \frac{\theta_U - \theta_{UU}}{\theta_D - \theta_U}\, "
+                         r"\frac{d_U + d_D}{d_{UU}}", LIMITERS[scheme])
+        else:
+            equations = (flux, r"\hat{\theta}_f = \theta_U + \frac{1}{2}\, \psi(r)\, "
+                               r"(\theta_D - \theta_U), \quad r = \frac{\theta_U - \theta_{UU}}"
+                               r"{\theta_D - \theta_U}", LIMITERS[scheme])
         symbols += [
             Symbol(r"\theta_U, \theta_D, \theta_{UU}", "values upwind and downwind of side "
                    "$f$, and one further upwind"),
-            Symbol("r", "ratio of the upwind difference to the local one"),
+            Symbol("r", "ratio of the upwind slope to the local one"),
             Symbol(r"\psi(r)", "limiter of the slope", "SwirlCFD.limiter"),
         ]
+        if stretched:
+            symbols.append(Symbol(r"d_U, d_D, d_{UU}", "distances from the point of $\\theta_U$ to "
+                                  "side $f$, from side $f$ to the point of $\\theta_D$, and between "
+                                  "the points of $\\theta_{UU}$ and $\\theta_U$"))
         text = (f"{_LIMITER_NAMES[scheme]} limits the slope of a second-order upwind "
                 "value: second order where the solution is smooth, and bounded "
                 "(total-variation diminishing) across sharp layers, so the flow stays "
@@ -2770,9 +2781,25 @@ def _convection(o: Options) -> Section:
     after = ("Each velocity component is convected in flux form on its own control volume, "
              "which spans halves of the cells either side of its face.")
     if scheme not in ("central", "blend"):
-        after += (" Where the further upwind value lies beyond a wall or an inflow, the "
-                  "face takes the upwind value $\\theta_U$; where the two nearest are "
-                  "equal, too.")
+        if stretched:
+            after += (" The ratio compares slopes, so it is 1 where $\\theta$ is linear however the "
+                      "widths jump, and $\\hat{\\theta}_f$ is taken at the side's own place, not "
+                      "midway between the two values.")
+        sides = {o.condition(side) for side in SIDES}
+        open_sides = " or ".join(name for kind, name in (("inflow", "an inflow"),
+                                                         ("free_slip", "a free-slip wall"))
+                                 if kind in sides)
+        if open_sides:
+            after += (f" Beyond {open_sides} the velocity normal to it, as $\\theta_{{UU}}$, follows "
+                      "from continuity: it lies on the parabola through its values on the side and "
+                      "on the next face inside, with the slope that $\\nabla \\cdot \\mathbf{u} = 0$ "
+                      "gives on the side.")
+        if sides & {"no_slip", "moving"}:
+            after += (" That slope is zero on a no-slip wall," if open_sides else
+                      " On a no-slip wall the slope of the velocity normal to it is zero,")
+            after += (" so in flow away from the wall $\\hat{\\theta}_f$ next to it is "
+                      "$\\theta_U$.")
+        after += " Where $\\theta_D = \\theta_U$, $\\hat{\\theta}_f$ is $\\theta_U$ too."
     if o.scalar:
         after += (" The scalar is convected by the same scheme, which "
                   "`MAC2(...; scalar_scheme)` can change.")

@@ -1120,7 +1120,7 @@ def test_the_summary_and_assumptions_name_the_low_reynolds_number_model():
 
 # ── the grid ─────────────────────────────────────────────────────────────────
 
-def test_stretched_cells_only_add_the_grid():
+def test_stretched_cells_only_add_the_grid_and_the_limiters_distances():
     for options in covering():
         if (options.x_spacing, options.y_spacing, options.discretization) != (
                 "uniform", "uniform", "mac2"):
@@ -1132,7 +1132,10 @@ def test_stretched_cells_only_add_the_grid():
         uniform = me.sections(options)
         for x, y in (("west", "uniform"), ("uniform", "mapped"), ("both", "north")):
             stretched = me.sections(replace(options, x_spacing=x, y_spacing=y))
-            assert stretched[:-1] == uniform and stretched[-1].title == "Grid"
+            assert stretched[-1].title == "Grid" and len(stretched) == len(uniform) + 1
+            changed = {a.title for a, b in zip(uniform, stretched) if a != b}
+            limited = options.convection not in ("central", "blend")
+            assert changed == ({"Convection"} if limited else set())
     assert "Grid" not in [found.title for found in me.sections(me.Options())]
 
 
@@ -1174,9 +1177,9 @@ def test_the_grid_names_the_spacings_it_uses():
 
 def test_one_sided_cells_across_periodic_sides_are_flagged():
     flagged = section(me.normalise(me.Options(east="periodic", x_spacing="east")), "Grid")
-    assert "where the widths jump along $x$, the TVD limiters clip" in flagged.after
+    assert "where the widths jump along $x$, the map is not smooth" in flagged.after
     matched = section(me.normalise(me.Options(east="periodic", x_spacing="both")), "Grid")
-    assert "TVD" not in matched.after
+    assert "not smooth" not in matched.after
 
 
 @pytest.mark.parametrize("options, text", [
@@ -1324,7 +1327,29 @@ def test_each_limiter_bounds_the_upwind_slope(scheme, limiter):
     assert found.equations[2].startswith(r"\psi(r) = ") and limiter in found.equations[2]
     julia = {symbol.tex: symbol.julia for symbol in found.symbols}
     assert julia[r"\psi(r)"] == "SwirlCFD.limiter"
-    assert "beyond a wall or an inflow" in found.after
+    assert "in flow away from the wall $\\hat{\\theta}_f$ next to it is $\\theta_U$" in found.after
+    assert "continuity" not in found.after
+
+
+def test_the_limiters_continue_the_velocity_beyond_an_inflow_and_a_free_slip_wall():
+    channel = section(me.Options(convection="koren", west="inflow", east="outflow", north="no_slip"),
+                      "Convection").after
+    assert "Beyond an inflow the velocity normal to it" in channel
+    assert "That slope is zero on a no-slip wall" in channel
+    both = section(me.Options(convection="koren", west="inflow", east="outflow", north="free_slip",
+                              south="free_slip"), "Convection").after
+    assert "Beyond an inflow or a free-slip wall the velocity normal to it" in both
+    assert "no-slip" not in both
+
+
+def test_the_limiters_compare_slopes_on_stretched_cells():
+    uniform = section(me.Options(convection="van_leer"), "Convection")
+    assert not any("d_U" in symbol.tex for symbol in uniform.symbols)
+    for spacing in ({"x_spacing": "both"}, {"y_spacing": "mapped"}):
+        found = section(me.Options(convection="van_leer", **spacing), "Convection")
+        assert r"\frac{d_U}{d_U + d_D}\, \psi(r)" in found.equations[1]
+        assert found.equations[2].startswith("r = ") and "d_{UU}" in found.equations[2]
+        assert "The ratio compares slopes" in found.after
 
 
 def test_each_limiter_is_zero_for_a_new_extremum_and_central_on_a_smooth_slope():
