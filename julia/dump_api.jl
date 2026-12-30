@@ -83,10 +83,13 @@ end
 
 # ── the entries ──────────────────────────────────────────────────────────────
 
+# A name's docstrings, in the order the package defines them: its dictionary of them has none, and
+# would give one order in one run and another in the next.
 docstring(name) = (binding = Base.Docs.Binding(PACKAGE, name);
                    meta = Base.Docs.meta(PACKAGE);
                    haskey(meta, binding) ?
-                       join((rstrip(lstrip(==('\n'), join(d.text))) for d in values(meta[binding].docs)), "\n\n") : "")
+                       join((rstrip(lstrip(==('\n'), join(d.text)))
+                             for d in getindex.(Ref(meta[binding].docs), meta[binding].order)), "\n\n") : "")
 
 kind(value, name) = value isa Module ? "module" :
                     value isa Type ? (isabstracttype(Base.unwrap_unionall(value)) ? "abstract type" : "type") :
