@@ -158,8 +158,11 @@ def spatial_setups():
     """The problems in 3D, on each discretization and with each time scheme.
     julia/write_scripts.py takes them as candidates."""
     found = [me.Options(discretization=name, **problem) for problem in (
-                 *({"problem": problem} for problem in me.SPATIAL_PROBLEMS),
+                 *({"problem": problem} for problem in me.SPATIAL_PROBLEMS[:3]),
                  {"problem": "cube", "regularized": True}) for name in me.DISCRETIZATIONS]
+    found += [me.Options(problem=problem, subgrid=model, time_scheme=scheme)
+              for problem in ("cube", "les_channel") for model in me.SUBGRID_TYPES
+              for scheme in ("rk3cn", "rk3")]
     found += [me.Options(problem="cube", time_scheme=scheme, discretization=name)
               for scheme in me.TIME_SCHEMES for name in ("mac2", "dgsem")]
     assert found == [me.normalise(options) for options in found]
@@ -1419,7 +1422,9 @@ def test_a_problem_in_3d_has_three_components_and_six_sides():
         assert r"\mathbf{u} = (u, v, w)" in used and r"\mathbf{u} = (u, v)" not in used
         assert "N_z" in used if options.discretization == "mac2" else "K_z" in used
         assert "3D" in me.summary(options)
-        assert "The flow is three-dimensional, and no body force acts on it." in (
+        force = (" but the force that stands for the pressure gradient."
+                 if options.problem == "les_channel" else ".")
+        assert "The flow is three-dimensional, and no body force acts on it" + force in (
             me.assumptions(options))
     walls = section(me.Options(problem="cube"), "Boundary conditions")
     assert all(f"{d} = 0" in walls.equations[1] for d in "xyz")
@@ -1430,6 +1435,39 @@ def test_a_problem_in_3d_has_three_components_and_six_sides():
     assert "z + L_z" in deep.equations[-1] and "z = 0" not in deep.equations[1]
     exact = section(me.Options(problem="beltrami"), "Exact solution")
     assert len(exact.equations) == 4
+
+
+def test_a_model_of_the_small_eddies_gives_the_large_ones_an_eddy_viscosity():
+    names = {"wale": "C_w", "smagorinsky": "C_s", "vreman": "c_v", "dynamic": "C_d"}
+    for model, constant in names.items():
+        for problem in ("cube", "les_channel"):
+            options = me.Options(problem=problem, subgrid=model)
+            assert me.normalise(options) == options
+            momentum = section(options, "Mass and momentum")
+            assert r"\nabla \cdot \left[2 (\nu + \nu_t)\, \mathbf{S}\right]" in momentum.equations[1]
+            found = section(options, "Eddy viscosity")
+            assert found.equations[0].startswith(r"\nu_t = ")
+            julia = {symbol.tex: symbol.julia for symbol in found.symbols}
+            assert julia[constant].startswith(me.SUBGRID_TYPES[model] + ":")
+            assert "stands for the eddies its cells do not resolve." in me.summary(options)
+            assert "1.2 times the largest viscosity" in section(options, "Time stepping").after
+    assert "Eddy viscosity" not in [found.title for found in
+                                    me.sections(me.Options(problem="cube"))]
+
+
+def test_large_eddy_simulation_goes_where_mac2_takes_it():
+    # The channel in 3D always has a model, and nothing in 2D has one
+    assert "none" not in me.choices("subgrid", me.Options(problem="les_channel"))
+    assert me.normalise(me.Options(problem="les_channel")).subgrid == "wale"
+    assert me.choices("subgrid", me.Options()) is None
+    assert me.choices("subgrid", me.Options(problem="beltrami")) is None
+    channel = me.Options(problem="les_channel", subgrid="wale")
+    assert list(me.choices("time_scheme", channel)) == ["rk3cn", "rk3"]
+    assert me.numbers(channel) == {}
+    assert me.unsupported(replace(channel, discretization="dgsem")) == [
+        "The DGSEM takes no large-eddy simulation, which MAC2 alone takes."]
+    assert me.unsupported(replace(channel, discretization="mac4")) == [
+        "MAC4 takes problems in 2D only."]
 
 
 def test_the_step_in_3d_counts_three_directions():

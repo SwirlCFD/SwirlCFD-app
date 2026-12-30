@@ -18,6 +18,8 @@ release notes.
   scripts.
 - The DGSEM with a phase field, of one density or of two fluids, on the **Model equations** page:
   how it takes the Cahn–Hilliard term and the capillary force, and the scripts of its problems.
+- Large-eddy simulation on the **Model equations** page: the WALE, Smagorinsky, Vreman and dynamic
+  models, in the lid-driven cube and in a turbulent channel in 3D.
 - Problems in 3D on the **Model equations** page: the lid-driven cube, with a uniform lid or one that
   slows to rest at its edges, the Beltrami flow and the cavity extruded along z, on MAC2 and the
   DGSEM.

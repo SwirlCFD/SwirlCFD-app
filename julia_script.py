@@ -290,6 +290,26 @@ def _cavity(o: me.Options, given: dict) -> str:
     return f"LidDrivenCavity(Re = {given.get('re', 100.0)}, ulid = 1.0, tramp = {tramp}, Lx = 1.0, Ly = 1.0)"
 
 
+def _subgrid(o: me.Options) -> list[str]:
+    """The lines that give a problem in 3D a model of large-eddy simulation."""
+    channel = o.problem == "les_channel"
+    model = me.SUBGRID_TYPES[o.subgrid] + (
+        "(damping = (x, y, z) -> 1 - exp(-180.0 * min(y, 2 - y) / 25))"
+        if channel and o.subgrid == "smagorinsky" else
+        "(average = (:x, :z))" if channel and o.subgrid == "dynamic" else "()")
+    return ["# The eddy viscosity of the eddies that the cells do not resolve"
+            + (", damped at the walls" if "damping" in model else
+               ", averaged along x and z" if "average" in model else ""),
+            f"pb = WithViscosity(pb, {model})"]
+
+
+#: How long the large eddies are followed, and the step: RK3CN's in the channel is the package's
+#: example's, and RK3's lie within its limits on the narrowest cells.
+_LES_TEND = {"les_channel": "20.0", "cube": "20.0"}
+_LES_DT = {("les_channel", "rk3cn"): "0.005", ("les_channel", "rk3"): "0.001",
+           ("cube", "rk3"): "0.01"}
+
+
 def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
     """The lines that build one of the package's problems, at its type's defaults but for the
     numbers given."""
@@ -300,6 +320,17 @@ def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
                 "# of it, or 0.0 for none",
                 f"pb = BackwardFacingStep(Re = {given.get('re', 800.0)}, L = 30.0, "
                 f"inlet = {_INLET if o.inlet else 0.0})"]
+    if o.problem == "les_channel":
+        return ["# The channel, between walls at y = 0 and y = 2: Re_τ, its length Lx and depth Lz, and",
+                "# the amplitude of the eddies it starts with",
+                "pb = TurbulentChannel3D(Re_τ = 180.0, Lx = 2π, Lz = π, amplitude = 0.25)",
+                *_subgrid(o)]
+    if o.problem == "cube" and o.les:
+        return ["# The cube at Re = 12 000, as Bouffanais, Deville & Leriche (2007) have it: the lid's "
+                "speed",
+                "# ulid, its size Lx × Ly × Lz, and whether the lid slows to rest at its edges",
+                "pb = LidDrivenCavity3D(Re = 12000.0, ulid = 1.0, Lx = 1.0, Ly = 1.0, Lz = 1.0,",
+                f"                       regularized = {str(o.regularized).lower()})", *_subgrid(o)]
     if o.problem == "cube":
         return ["# The cube: Re, the lid's speed ulid, its size Lx × Ly × Lz, and whether the lid "
                 "slows",
@@ -540,6 +571,11 @@ def _discretization(o: me.Options, cells: int) -> str:
     many more along x as MAC2 has cells, stretched alike."""
     if o.discretization == "mac4":
         return f"MAC4({cells})"
+    if o.problem == "les_channel":
+        # The package's example's 32 × 48 × 32 for 64
+        along = max(cells // 2, 8)
+        return (f"MAC2({along}, {2 * (3 * along // 4)}, {along}; y = ClusteredSpacing(2.0))"
+                if o.discretization == "mac2" else f"DGSEM({along // 8}, {along // 8}, 4)")
     if o.spatial:
         # Half as many cells along each side as in 2D, whose cube is what a run costs
         along = max(cells // 2, 8)
@@ -703,7 +739,8 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
     scheme = _SCHEMES[o.time_scheme]
     # A turbulence model gives the explicit schemes no default step
     explicit = o.turbulent and o.time_scheme != "rk3cn"
-    step = _turbulent_dt(o) if o.turbulent else ""
+    step = (_turbulent_dt(o) if o.turbulent else
+            _LES_DT.get((o.problem, o.time_scheme), "") if o.les else "")
     lines = [
         "# " + line for line in _wrap(me.summary(o).replace("$", ""), 90)
     ] + [
@@ -781,6 +818,10 @@ def _run(o: me.Options, scheme: str, step: str, tend: float | None) -> list[str]
         end, why = _CASE_TEND[o.case]
         return ["# " + line for line in _wrap(why, 90)] + [
             f"s = simulate(pb, disc, {scheme}; {dt}tend = {end})"]
+    if o.les:
+        return ["# The turbulence never settles: the run goes to t = "
+                f"{_LES_TEND[o.problem].removesuffix('.0')}",
+                f"s = simulate(pb, disc, {scheme}; {dt}tend = {_LES_TEND[o.problem]})"]
     if o.problem == "beltrami":
         return ["# The flow decays for ever: the run goes to t = 1, where the exact solution tells "
                 "its error",

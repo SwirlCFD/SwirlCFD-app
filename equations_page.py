@@ -21,7 +21,7 @@ import model_equations as me
 # only where one of its options applies.
 IN_VIEW = (
     ("Problem", ("inlet", "periodic", "ends", "two_fluids", "interface", "case",
-                 "regularized")),
+                 "regularized", "subgrid")),
     ("Fluid", ("viscosity", "density")),
 )
 FOLDED = (
@@ -39,6 +39,7 @@ LABELS = {
     "interface": "Interface",
     "case": "Case",
     "regularized": "Slow the lid to rest at its edges",
+    "subgrid": "Model of the small eddies",
     "south": "South side, y = 0",
     "east": "East side, x = Lx",
     "north": "North side, y = Ly",
@@ -95,6 +96,8 @@ HELP = {
              "the north side is periodic when the south side is, and only then.",
     "west": "Periodic sides come in opposite pairs: the west side is periodic when the east "
             "side is, and only then.",
+    "subgrid": "The model of large-eddy simulation, whose eddy viscosity stands for the eddies "
+               "smaller than the cells. MAC2 alone takes one, in 3D, with RK3 or RK3CN.",
     "regularized": "Let the lid's speed fall smoothly to zero at its four edges, as Bouffanais, "
                    "Deville & Leriche (2007) have it, rather than jump there.",
     "ramp": "Speed the lid up smoothly over the time tramp, rather than start it at full speed.",

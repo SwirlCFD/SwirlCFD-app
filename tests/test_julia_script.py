@@ -59,14 +59,17 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
         step = js._turbulent_dt(options) if options.turbulent else ""
         assert bool(step) == (explicit or (
             options.discretization != "dgsem" and options.turbulent_convection))
+        if options.les:
+            step = js._LES_DT.get((options.problem, options.time_scheme), "")
         dt = f"dt = {step}, " if step else ""
         # A model's turbulence decaying away, or a phase field's flow that does not settle,
         # or the wake that sheds vortices, up to a time; otherwise the steps a run to the steady state needs where simulate's
         # 400 000 fall short
-        maxit = js._maxit(options, step)
+        maxit = None if options.les else js._maxit(options, step)
         steps = f"maxit = {maxit:_}, " if maxit else ""
         end = (f"tend = {js._DECAYED_TEND}" if options.decaying else
                f"tend = {js._PHASE_TEND[options.problem]}" if options.problem in js._PHASE_TEND
+               else f"tend = {js._LES_TEND[options.problem]}" if options.les
                else "tend = 1.0" if options.problem == "beltrami"
                else f"tend = {js._CASE_TEND[options.case][0]}" if options.case in js._CASE_TEND
                else f"{steps}tol = 1e-6")
@@ -91,6 +94,24 @@ def test_a_problem_in_3d_has_a_script_on_a_box():
     deep = js.script(me.Options(problem="extruded"), numbers={"re": 400})
     assert "pb = LidDrivenCavity(Re = 400.0," in deep and "pb = Extruded(pb; Lz = 0.5)\n" in deep
     assert "disc = MAC2(32, 32, 4)\n" in deep
+
+
+def test_a_script_of_large_eddy_simulation_gives_its_model_and_step():
+    channel = js.script(me.Options(problem="les_channel", subgrid="wale"))
+    assert "pb = WithViscosity(pb, WALE())\n" in channel
+    assert "disc = MAC2(32, 48, 32; y = ClusteredSpacing(2.0))\n" in channel
+    assert "s = simulate(pb, disc, RK3CN(); dt = 0.005, tend = 20.0)" in channel
+    # Smagorinsky's model is damped at the channel's walls, and the dynamic one averaged
+    assert "Smagorinsky(damping = (x, y, z) -> " in js.script(
+        me.Options(problem="les_channel", subgrid="smagorinsky"))
+    assert "DynamicSmagorinsky(average = (:x, :z))" in js.script(
+        me.Options(problem="les_channel", subgrid="dynamic"))
+    cube = js.script(me.Options(problem="cube", regularized=True, subgrid="dynamic"))
+    assert "LidDrivenCavity3D(Re = 12000.0," in cube and "DynamicSmagorinsky()" in cube
+    assert "s = simulate(pb, disc, RK3CN(); tend = 20.0)" in cube
+    # RK3 has no default step with an eddy viscosity
+    assert "RK3(); dt = 0.01, tend = 20.0)" in js.script(
+        me.Options(problem="cube", subgrid="vreman", time_scheme="rk3"))
 
 
 def test_a_steady_setup_s_script_finds_its_steady_state_and_modes():
