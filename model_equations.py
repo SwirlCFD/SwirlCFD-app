@@ -1226,7 +1226,7 @@ def _turbulence_start(o: Options, smaller: str) -> tuple[str, list[str], list[Sy
         return ((" $k$ and $\\omega$ start uniform, at a turbulence intensity of 5% of the "
                  "velocity scale $U$ and a length of 7% of the rectangle's smaller side "
                  f"$\\ell$, as `{_model_type(o)}` has them without `initial` values; with the "
-                 "wall treatment the cells next to a no-slip wall start at its $\\omega$, "
+                 f"wall treatment the {_next_to_wall(o)} next to a no-slip wall start at its $\\omega$, "
                  "[eq:Wall treatment]." if _walls(o) else
                  " $k$ and $\\omega$ start uniform, at a turbulence intensity of 5% of the "
                  "velocity scale $U$ and a length of 7% of the rectangle's smaller side "
@@ -1417,12 +1417,21 @@ _LOW_RE = {
 }
 def _resolved(o: Options) -> str:
     """Where the grid of a model that resolves the viscous sublayer has to resolve it."""
+    if o.discretization == "dgsem" and not unsupported(o):
+        return ("The model needs the first nodes off a wall at $y^+$ of about "
+                + ("1" if o.viscosity == "launder_sharma" else "3") + " or less, which elements "
+                "clustered at the walls give.")
     example = ("tall cavity takes `MAC2(Nx, 8Nx; x = ClusteredSpacing(2.0), "
                "y = ClusteredSpacing(2.0))`" if o.turbulent_convection else
                "channel takes `MAC2(4, Ny; y = ClusteredSpacing(2.5))`")
     return ("The model needs the centres of the cells next to a wall at $y^+$ of about 1 or "
             f"less, which cells clustered at the walls give: the package's example of the "
             f"{example}.")
+
+
+def _next_to_wall(o: Options) -> str:
+    """What holds the unknowns next to a wall: MAC2's cells, or the DGSEM's nodes."""
+    return "nodes" if o.discretization == "dgsem" else "cells"
 
 
 def _low_re_model(o: Options) -> Section:
@@ -1480,8 +1489,9 @@ def _damping_functions(o: Options) -> Section:
         symbols + (SYMBOL_Y_PLUS, SYMBOL_WALL_DISTANCE, SYMBOL_FRICTION, SYMBOL_ALONG_WALL,
                    SYMBOL_NU),
         "Far from the walls the terms in $d$ fade, and $f_\\mu$ goes to 1. " + resolved
-        + " Chien's model takes $u_\\tau$ from the three cells nearest a wall, so it needs at "
-        "least 4 cells across the walls." if resolved else
+        + (" Chien's model takes $u_\\tau$ from the three cells nearest a wall, so it needs at "
+           "least 4 cells across the walls." if _next_to_wall(o) == "cells" else "")
+        if resolved else
         "Without a no-slip wall $d = \\infty$: the terms in $d$ vanish and $f_\\mu = 1$.")
 
 
@@ -1656,12 +1666,15 @@ def _wall_treatment(o: Options) -> Section:
         "Wall treatment",
         "In the viscous sublayer $\\omega$ grows toward a no-slip wall as $6 \\nu / (\\beta "
         "y^2)$, $y$ being the distance from it: infinite on the wall itself, which so takes no "
-        "condition on $\\omega$. The cells next to each no-slip wall take that value at their "
-        "centres instead, as OpenFOAM's condition on $\\omega$ does.",
+        "condition on $\\omega$. "
+        + ("The nodes next to each no-slip wall take that value instead."
+           if _next_to_wall(o) == "nodes" else
+           "The cells next to each no-slip wall take that value at their centres instead, as "
+           "OpenFOAM's condition on $\\omega$ does."),
         (rf"\omega_p = \frac{{6 \nu}}{{{beta}\, y_p^2}}",),
-        (Symbol(r"\omega_p", "$\\omega$ in the cells next to the wall"),
+        (Symbol(r"\omega_p", "$\\omega$ next to the wall, in MAC2's cells or at the DGSEM's nodes"),
          Symbol("y_p", "distance from the wall of the centres of the cells next to it, half "
-                "their width"),
+                "their width, or of the nodes next to it"),
          Symbol(beta, "constant of the destruction of $\\omega$",
                 _keyword(o, "β0" if o.viscosity == "k_omega" else "β1")),
          SYMBOL_NU),
@@ -1748,7 +1761,7 @@ def _wall_functions(o: Options) -> Section:
          Symbol("u_w", "velocity of the wall along itself"),
          Symbol("k_p", "$k$ next to the wall"),
          Symbol("y_p", "distance from the wall of the centres of the cells next to it, half "
-                "their width"),
+                "their width, or of the nodes next to it"),
          Symbol("y^*", "$y_p$ in the wall units of $u_*$"),
          Symbol(r"P_{k,p}, \varepsilon_p", "production of $k$, and $\\varepsilon$, in the cells "
                 "next to the wall"),
@@ -1818,7 +1831,8 @@ def _turbulence_boundary_conditions(o: Options) -> Section:
         text = ("Each side takes a condition for $k$ and $\\omega$ too, by default the flow's: "
                 "periodic where the flow is, and no flux through a free-slip wall or an "
                 "outflow; on a no-slip wall $k = 0$, `Dirichlet(0.0)`, and the wall treatment "
-                "sets $\\omega$ in the cells next to it"
+                f"sets $\\omega$ {'at' if _next_to_wall(o) == 'nodes' else 'in'} the "
+                f"{_next_to_wall(o)} next to it"
                 + (", [eq:Wall treatment]. " if _walls(o) else ". ") +
                 f"`{_model_type(o)}(bcs = (k = sides, ω = sides))` gives conditions of one's "
                 "own, each side's `Dirichlet`, `Neumann` or `Periodic`, as a scalar's; without "
@@ -2113,6 +2127,160 @@ def _spalart_allmaras_stepping(o: Options) -> Section:
         _settling(o))
 
 
+#: RK3's three stages of a substep of the DGSEM's turbulence, and the number of substeps.
+_DGSEM_SUBSTEPS = (
+    r"(\gamma_j, \rho_j) = \left(\frac{8}{15}, 0\right), \left(\frac{5}{12}, -\frac{17}{60}"
+    r"\right), \left(\frac{3}{4}, -\frac{5}{12}\right), \quad h_j = (\gamma_j + \rho_j)\, "
+    r"\Delta t_{\mathrm{s}}",
+    r"\Delta t_{\mathrm{s}} = \frac{\Delta t}{N_{\mathrm{s}}}, \quad "
+    r"N_{\mathrm{s}} = \left\lceil \frac{\Delta t}{\Delta t_{\mathrm{c}}} \right\rceil")
+
+
+def _dgsem_turbulence_stepping(o: Options) -> Section:
+    """How the DGSEM carries a turbulence model's fields, after each step of the flow."""
+    spalart = o.viscosity == "spalart_allmaras"
+    omega = o.viscosity in K_OMEGA_MODELS
+    fields = _named_fields(o)
+    if spalart:
+        title, takes, their = "Stepping ν̃", "takes a step of its own", "It is a polynomial"
+        carried = r"\tilde{\nu}"
+        equations, symbols, after = _dgsem_spalart_allmaras(o)
+    elif omega:
+        title, takes, their = "Stepping k and ω", "take a step of their own", "They are polynomials"
+        carried = "k, w"
+        equations, symbols, after = _dgsem_k_omega(o)
+    else:
+        title, takes, their = "Stepping k and ε", "take a step of their own", "They are polynomials"
+        carried = f"k, {_dissipation(o)}"
+        equations, symbols, after = _dgsem_k_epsilon(o)
+    return Section(
+        title,
+        f"After each step of the flow, {fields} {takes} with the new velocity, in "
+        f"$N_{{\\mathrm{{s}}}}$ equal substeps. {their} of the velocity's degree at its nodes, "
+        "convected with an upwind flux and diffused as the stress is built, by the mean flux at "
+        "each face and a penalty on the jump. Each substep takes RK3's three stages, in which "
+        "the convection $N$ is explicit and the increment $\\delta$ damps the diffusion and "
+        "the rate $A$ at which the terms $Q$ destroy the field, both implicitly. A steady state "
+        "does not depend on the step, since the increment vanishes there. For "
+        + (f"$\\theta = {carried}$:" if spalart else f"$\\theta$ each of ${carried}$:"),
+        (r"(1 + h_j A) (1 - h_j \Gamma_0 \nabla^2)\, \delta = h_j \left[\nabla \cdot (\Gamma "
+         r"\nabla \theta) + Q\right] - \Delta t_{\mathrm{s}} \left(\gamma_j N_j + \rho_j "
+         r"N_{j-1}\right), \quad \theta' = \theta + \delta",
+         *equations, *_DGSEM_SUBSTEPS),
+        (Symbol(r"\theta, \theta', \delta", "a field of the model before a stage and after it, and "
+                "its increment"),
+         Symbol("N_j", "convection $\\nabla \\cdot (\\mathbf{u}\\, \\theta)$ at the start of the "
+                "$j$-th stage"),
+         Symbol(r"\Gamma, \Gamma_0", "diffusivity of the field, and its largest value"),
+         *symbols,
+         Symbol(r"\gamma_j, \rho_j, h_j", "coefficients and length of the $j$-th stage"),
+         Symbol(r"\Delta t_{\mathrm{s}}", "length of a substep"),
+         Symbol(r"N_{\mathrm{s}}", "number of substeps in a step of the flow"),
+         SYMBOL_DT,
+         Symbol(r"\Delta t_{\mathrm{c}}", "RK3CN's default step at the velocity reached")),
+        after + " " + _settling(o))
+
+
+def _dgsem_spalart_allmaras(o: Options) -> tuple[tuple, tuple, str]:
+    """The terms of ν̃ on the DGSEM, continued below zero, their symbols and what they mean."""
+    return (
+        (r"\tilde{\nu} \geq 0: \quad Q = (P - E)\, \tilde{\nu} + \frac{c_{b2}}"
+         r"{\sigma_{\tilde{\nu}}} |\nabla \tilde{\nu}|^2, \quad \Gamma = \frac{\nu + "
+         r"\tilde{\nu}}{\sigma_{\tilde{\nu}}}",
+         r"P = c_{b1} (1 - f_{t2}) \tilde{S}, \quad E = \left(c_{w1} f_w - \frac{c_{b1}}"
+         r"{\varkappa^2} f_{t2}\right) \frac{\tilde{\nu}}{d^2}",
+         r"\tilde{\nu} < 0: \quad Q = c_{b1} (1 - 1.2)\, \Omega\, \tilde{\nu} + c_{w1} "
+         r"\frac{\tilde{\nu}^2}{d^2} + \frac{c_{b2}}{\sigma_{\tilde{\nu}}} |\nabla "
+         r"\tilde{\nu}|^2, \quad \nu_t = 0",
+         r"\Gamma = \frac{\nu + \tilde{\nu} f_n}{\sigma_{\tilde{\nu}}}, \quad f_n = \frac{16 + "
+         r"\chi^3}{16 - \chi^3}"),
+        (Symbol("Q", "the model's terms but its transport"),
+         Symbol("A", "implicit rate"),
+         Symbol("P, E", "rates of the production and of the destruction of $\\tilde{\\nu}$"),
+         Symbol("f_n", "function that keeps the diffusivity positive below zero")),
+        "A polynomial may fall slightly below zero where the mesh does not resolve "
+        "$\\tilde{\\nu}$, at the edge of a boundary layer. There it follows the continuation of "
+        "the model by Allmaras, Johnson & Spalart (2012), whose terms all bring it back up, and "
+        "no value is clipped. The rate $A$ is the slope of the terms, $-\\mathrm{d} Q / "
+        "\\mathrm{d} \\tilde{\\nu}$, or above zero the rates that destroy $\\tilde{\\nu}$ where "
+        "they are larger."
+        + (" On a no-slip wall, where the terms are $0 / 0$, they take their limit, $(c_{b1} / "
+           "\\varkappa^2 - c_{w1}) (\\partial \\tilde{\\nu} / \\partial n)^2$." if _walls(o) else ""))
+
+
+def _dgsem_k_omega(o: Options) -> tuple[tuple, tuple, str]:
+    """The terms of k and ln ω on the DGSEM, their symbols and what they mean."""
+    t = _model_type(o)
+    if o.viscosity == "k_omega":
+        beta = r"\beta_0"
+        diffusivities = (r"\Gamma_k = \nu + \sigma_k \frac{k}{\omega}, \quad \Gamma_w = "
+                         r"\nu + \sigma_\omega \frac{k}{\omega}")
+        production = (r"P_w = \frac{\gamma\, \dot{\gamma}^2}{\hat{\omega}}, \quad C_w = "
+                      r"\frac{\sigma_d}{\omega} \nabla k \cdot \nabla w")
+    else:
+        beta = r"\beta"
+        diffusivities = (r"\Gamma_k = \nu + \sigma_k \nu_t, \quad \Gamma_w = \nu + "
+                         r"\sigma_\omega \nu_t")
+        production = (r"P_w = \frac{\gamma\, \dot{\gamma}^2}{\omega}, \quad C_w = 2 (1 - F_1) "
+                      r"\frac{\sigma_{\omega 2}}{\omega} \nabla k \cdot \nabla w")
+    return (
+        (r"w = \ln \omega, \quad \omega = e^w",
+         r"Q_k = P_k - \beta^* \omega k, \quad A_k = \beta^* \omega",
+         rf"Q_w = P_w - {beta} \omega + C_w + \Gamma_w |\nabla w|^2, \quad A_w = P_w + "
+         rf"{beta} \omega + |C_w|",
+         production, diffusivities),
+        (Symbol("w", "logarithm of $\\omega$, which the DGSEM carries in its place"),
+         Symbol("Q, Q_k, Q_w", "terms of the fields' equations but their transport"),
+         Symbol("A, A_k, A_w", "implicit rates"),
+         Symbol(r"\Gamma_k, \Gamma_w", "diffusivities of $k$ and of $w$"),
+         Symbol("P_w, C_w", "production and cross-diffusion of $\\omega$, over $\\omega$"),
+         *([Symbol(r"\beta_0", "constant of the destruction of $\\omega$", f"{t}:β0")]
+           if o.viscosity == "k_omega" else [])),
+        "$\\omega$ varies over orders of magnitude next to a wall, where a polynomial through its "
+        "values would fall below zero: its logarithm is carried instead, as Bassi et al. (2014) "
+        "do, and $\\omega$ is positive whatever $w$. $k$ may fall slightly below zero, where "
+        "$\\nu_t$ and the production vanish and the destruction brings it back up."
+        + (" With the wall treatment $w$ keeps the value of [eq:Wall treatment] at the nodes "
+           "next to a no-slip wall, and on the wall itself the one that the element's other "
+           "nodes extrapolate." if _walls(o) else ""))
+
+
+def _dgsem_k_epsilon(o: Options) -> tuple[tuple, tuple, str]:
+    """The terms of k and ε on the DGSEM, for a low-Reynolds-number model, their symbols and
+    what they mean."""
+    if o.viscosity == "chien":
+        near, rates = (r" - \frac{2 \nu k}{d^2}", r" - \frac{2 \nu \tilde{\varepsilon}}{d^2}\, "
+                       r"e^{-y^+ / 2}"), (r" + \frac{2 \nu}{d^2}", r" + \frac{2 \nu}{d^2}\, "
+                                          r"e^{-y^+ / 2}")
+        brought = (SYMBOL_WALL_DISTANCE, SYMBOL_Y_PLUS)
+    else:
+        near, rates = (r" - 2 \nu |\nabla \sqrt{k}|^2", r" + 2 \nu \nu_t \vert \nabla \nabla "
+                       r"\mathbf{u} \vert^2"), (r" + \frac{2 \nu |\nabla \sqrt{k}|^2}{k}", "")
+        brought = (SYMBOL_HESSIAN,)
+    return (
+        (r"Q_k = P_k - \tilde{\varepsilon}" + near[0] + r", \quad A_k = "
+         r"\frac{\tilde{\varepsilon}}{k}" + rates[0],
+         r"Q_\varepsilon = \frac{\tilde{\varepsilon}}{k} \left(C_1 P_k - C_2 f_2 "
+         r"\tilde{\varepsilon}\right)" + near[1] + r", \quad A_\varepsilon = C_2 f_2 "
+         r"\frac{\tilde{\varepsilon}}{k}" + rates[1],
+         r"\Gamma_k = \nu + \frac{\nu_t}{\sigma_k}, \quad \Gamma_\varepsilon = \nu + "
+         r"\frac{\nu_t}{\sigma_\varepsilon}",
+         r"\theta'' = \bar{\theta} + \min\left(1, \frac{\bar{\theta} - 10^{-3} "
+         r"\bar{\theta}}{\bar{\theta} - \min \theta'}\right) (\theta' - \bar{\theta})"),
+        (Symbol(r"Q, Q_k, Q_\varepsilon", "terms of the fields' equations but their transport"),
+         Symbol(r"A, A_k, A_\varepsilon", "implicit rates"),
+         Symbol(r"\Gamma_k, \Gamma_\varepsilon", "diffusivities of $k$ and of "
+                "$\\tilde{\\varepsilon}$"),
+         Symbol(r"\theta''", "the field after the stage, limited"),
+         Symbol(r"\bar{\theta}, \min \theta'", "mean and least value of $\\theta'$ in an "
+                "element"),
+         *brought),
+        "Where a polynomial falls below a thousandth of its mean in an element after a stage, it "
+        "is scaled toward the mean until it no longer does, which keeps the mean and both fields "
+        "positive."
+        + (" The nodes on a no-slip wall are held at the wall's values." if _walls(o) else ""))
+
+
 #: The map of each clustering, for the direction x or y: toward both sides, toward the low
 #: side and toward the high side.
 _CLUSTERED = {
@@ -2240,8 +2408,11 @@ def unsupported(options: Options) -> list[str]:
             reasons.append(f"{name} takes no solid blocks, which MAC2 alone takes.")
         if o.immersed:
             reasons.append(f"{name} takes no immersed bodies, which MAC2 alone takes.")
-        if o.turbulent:
-            reasons.append(f"{name} takes no turbulence model, which MAC2 alone takes.")
+        if o.turbulent and o.discretization == "mac4":
+            reasons.append(f"{name} takes no turbulence model.")
+        elif o.viscosity == "k_epsilon":
+            reasons.append(f"{name} takes no wall functions, which MAC2 alone takes: the other "
+                           "turbulence models resolve the viscous sublayer.")
         elif o.viscosity != "constant" and o.discretization == "mac4":
             reasons.append(f"{name} refuses a variable viscosity.")
         if o.phase:
@@ -2305,7 +2476,8 @@ def _discretization(o: Options) -> Section:
                     "$\\Omega_e$"),
              SYMBOL_H),
             "The DGSEM takes every side, scalars with their buoyancy, a variable viscosity and "
-            "density, and elements of unequal sizes, on any rectangle.",
+            "density, the turbulence models that resolve the viscous sublayer, and elements of "
+            "unequal sizes, on any rectangle.",
         )
     order = 4 if o.discretization == "mac4" else 2
     if o.discretization == "mac4":
@@ -2595,7 +2767,11 @@ def _time_stepping(o: Options) -> Section:
         after += (" With a variable viscosity, RK3CN takes $\\nu_0 \\nabla^2 \\mathbf{u}$ "
                   "implicitly, $\\nu_0$ being 1.2 times the largest viscosity at the "
                   "substep's start, and the rest of the stress explicitly.")
-    if scheme == "rk3cn" and o.problem == "turbulent_channel" and o.resolving:
+    if scheme == "rk3cn" and o.problem == "turbulent_channel" and o.resolving \
+            and o.discretization == "dgsem":
+        after += (" In the channel the script takes the default step, which the elements at its "
+                  "walls set: much longer ones do not stay stable on the DGSEM.")
+    elif scheme == "rk3cn" and o.problem == "turbulent_channel" and o.resolving:
         after += (" On the channel's cells clustered at its walls the script takes the step of "
                   "the package's example of the channel, `dt = 0.05`: the default, which the "
                   "narrowest cells set, would take some 430 000 steps to the steady state.")
@@ -3748,6 +3924,8 @@ def sections(options: Options) -> list[Section]:
         found.append(_level_set_stepping(o))
     if o.turbulent and o.discretization == "mac2":
         found.append(_turbulence_stepping(o))
+    if o.turbulent and o.discretization == "dgsem" and not unsupported(o):
+        found.append(_dgsem_turbulence_stepping(o))
     if (o.x_spacing, o.y_spacing) != ("uniform", "uniform"):
         found.append(_grid(o))
     return _referred(found)

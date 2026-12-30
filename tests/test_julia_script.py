@@ -51,16 +51,16 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
         assert "using SwirlCFD\n" in code
         # A turbulence model gives the explicit schemes no default step
         explicit = options.turbulent and options.time_scheme != "rk3cn"
-        # and RK3CN on the cells that resolve the channel's viscous sublayer, or in the tall
+        # and RK3CN on MAC2's cells that resolve the channel's viscous sublayer, or in the tall
         # cavity, the package's example's
         step = js._turbulent_dt(options) if options.turbulent else ""
-        assert bool(step) == (explicit or js._resolves_sublayer(options)
-                              or options.turbulent_convection)
+        assert bool(step) == (explicit or options.discretization != "dgsem" and (
+            js._resolves_sublayer(options) or options.turbulent_convection))
         dt = f"dt = {step}, " if step else ""
         # A model's turbulence decaying away, or a phase field's flow that does not settle,
         # or the wake that sheds vortices, up to a time; otherwise the steps a run to the steady state needs where simulate's
         # 400 000 fall short
-        maxit = js._maxit(options, step) if step else None
+        maxit = js._maxit(options, step)
         steps = f"maxit = {maxit:_}, " if maxit else ""
         end = (f"tend = {js._DECAYED_TEND}" if options.decaying else
                f"tend = {js._PHASE_TEND[options.problem]}" if options.problem in js._PHASE_TEND
@@ -686,6 +686,40 @@ def test_the_dgsem_s_elements_are_spaced_as_mac2_s_cells():
             "             y = ClusteredSpacing(1.5))\n") in js.script(options)
     assert "disc = DGSEM(8, 8, 4; y = MappedSpacing(" in js.script(
         me.Options(discretization="dgsem", y_spacing="mapped"))
+
+
+def test_the_dgsem_s_turbulent_channel_is_short_with_elements_that_resolve_its_walls():
+    for model in me.RESOLVING_MODELS:
+        options = me.Options(problem="turbulent_channel", viscosity=model, discretization="dgsem")
+        code = js.script(options)
+        launder = model == "launder_sharma"
+        assert "TurbulentChannel(Re_τ = 1000.0, L = 0.2, " in code
+        assert ("disc = DGSEM(1, 16, 4; y = ClusteredSpacing("
+                + ("3.0" if launder else "2.5") + "))") in code
+        assert ("y⁺ = 0.95," if launder else "y⁺ = 2,") in code
+        # RK3CN's default step, and as many of them as the steady state takes
+        assert "RK3CN(); maxit = " in code and "dt = " not in code
+        explicit = js.script(replace(options, time_scheme="rk3"))
+        assert ("dt = 8e-7," if launder else "dt = 2.5e-6,") in explicit
+        assert "a\n# run to the steady state is for RK3CN" in explicit
+    # On MAC2 the channel keeps its length and its step
+    assert "L = 1.0, " in js.script(replace(options, discretization="mac2"))
+
+
+@pytest.mark.parametrize("sides, spacings, steps", [
+    ({}, "uniform", ("2e-4", "2e-4", "2e-4")), ({}, "both", ("2e-4", "1e-4", "2e-4")),
+    ({}, "side", ("2e-5", "1e-5", "3e-5")),
+    ({"west": "inflow"}, "mapped", ("7e-5", "3.5e-5", "9e-5")),
+    ({"west": "inflow"}, "both", ("2.5e-5", "1.2e-5", "3e-5")),
+    ({"west": "inflow"}, "side", ("4e-6", "2e-6", "5e-6")),
+])
+def test_the_explicit_schemes_take_the_dgsem_s_own_steps_with_a_turbulence_model(
+        sides, spacings, steps):
+    x, y = ("west", "south") if spacings == "side" else (spacings, spacings)
+    for scheme, step in zip(("euler", "ab2", "rk3"), steps):
+        options = me.Options(viscosity="k_omega", discretization="dgsem", time_scheme=scheme,
+                             x_spacing=x, y_spacing=y, **sides)
+        assert f"dt = {step}, " in js.script(options)
 
 
 def test_the_dgsem_takes_each_model_of_the_fluid():

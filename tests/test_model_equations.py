@@ -841,13 +841,51 @@ def test_mac2_steps_k_and_epsilon_after_the_flow_in_substeps():
                                      r"\quad N_{\mathrm{s}} = \left\lceil \frac{\Delta t\, "
                                      r"\Lambda}{0.4} \right\rceil")
     assert "`KEpsilon(scheme = …)`, `VanLeer()` by default" in stepping.text
-    # Only MAC2 takes a turbulence model, and its time scheme the model's note
-    for name in ("mac4", "dgsem"):
+    # Only MAC2 takes wall functions, and MAC4 no turbulence model
+    for name, reason in (("mac4", "MAC4 takes no turbulence model."),
+                         ("dgsem", NO_WALL_FUNCTIONS)):
         options = replace(KEPSILON, discretization=name)
         assert "Stepping k and ε" not in [found.title for found in me.sections(options)]
-        reason = {"mac4": "MAC4", "dgsem": "The DGSEM"}[name]
-        assert me.unsupported(options) == [f"{reason} takes no turbulence model, which MAC2 "
-                                           "alone takes."]
+        assert me.unsupported(options) == [reason]
+
+
+#: What the DGSEM says of the k-ε model with wall functions
+NO_WALL_FUNCTIONS = ("The DGSEM takes no wall functions, which MAC2 alone takes: the other "
+                     "turbulence models resolve the viscous sublayer.")
+
+
+@pytest.mark.parametrize("model, title, terms", [
+    ("launder_sharma", "Stepping k and ε", (r"|\nabla \sqrt{k}|^2", r"10^{-3}")),
+    ("chien", "Stepping k and ε", (r"e^{-y^+ / 2}", r"10^{-3}")),
+    ("k_omega", "Stepping k and ω", (r"w = \ln \omega", r"\frac{\sigma_d}{\omega}")),
+    ("sst", "Stepping k and ω", (r"w = \ln \omega", r"2 (1 - F_1)")),
+    ("spalart_allmaras", "Stepping ν̃", (r"\tilde{\nu} < 0", r"\frac{16 + \chi^3}{16 - \chi^3}")),
+])
+def test_the_dgsem_steps_the_models_that_resolve_the_viscous_sublayer(model, title, terms):
+    options = me.Options(discretization="dgsem", viscosity=model)
+    assert me.unsupported(options) == []
+    stepping = section(options, title)
+    for term in terms:
+        assert any(term in equation for equation in stepping.equations)
+    # RK3's stages, whatever the time scheme of the flow
+    assert r"\left(\frac{8}{15}, 0\right)" in stepping.equations[-2]
+    assert "VanLeer" not in stepping.text
+    assert "a stage" in stepping.text or "three stages" in stepping.text
+    # What lies next to a wall are nodes, not MAC2's cells
+    near = section(options, {"k_omega": "Wall treatment", "sst": "Wall treatment",
+                             "spalart_allmaras": "Model functions"}.get(model, "Damping functions"))
+    assert "the first nodes off a wall at $y^+$" in near.after
+    assert "cells" not in near.text + near.after
+    assert "Viscous stress" in [found.title for found in me.sections(options)]
+
+
+def test_the_dgsem_s_wall_terms_go_with_the_walls():
+    for model in me.RESOLVING_MODELS:
+        walled = me.Options(discretization="dgsem", viscosity=model)
+        open_ = replace(walled, **dict.fromkeys(me.SIDES, "periodic"))
+        title = me.sections(walled)[-1].title
+        assert "no-slip wall" in section(walled, title).after
+        assert "no-slip wall" not in section(open_, title).after
 
 
 def test_the_explicit_schemes_take_dt_with_a_turbulence_model():
@@ -1732,8 +1770,8 @@ def test_no_problem_is_within_mac4_and_blocks_and_turbulence_are_within_mac2_alo
                          * me.Options(**variant).blocks
                          + ["The DGSEM takes no immersed bodies, which MAC2 alone takes."]
                          * me.Options(**variant).immersed
-                         + ["The DGSEM takes no turbulence model, which MAC2 alone takes."]
-                         * me.Options(**variant).turbulent
+                         + [NO_WALL_FUNCTIONS]
+                         * (me.normalise(me.Options(**variant)).viscosity == "k_epsilon")
                          + ["The DGSEM carries no phase field, which MAC2 alone carries."]
                          * me.normalise(me.Options(**variant)).phase
                          + ["The DGSEM tracks no volume fraction, which MAC2 alone tracks."]

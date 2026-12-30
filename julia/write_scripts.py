@@ -93,8 +93,9 @@ def candidates() -> tuple[me.Options, ...]:
                          y_spacing="south")]
     found += [me.Options(viscosity=model, **flow) for model in me.RESOLVING_MODELS
               for flow in turbulent]
-    found += [me.Options(viscosity=model, time_scheme=scheme) for model in me.RESOLVING_MODELS
-              for scheme in me.TIME_SCHEMES]
+    found += [me.Options(viscosity=model, time_scheme=scheme, discretization=name)
+              for model in me.RESOLVING_MODELS for scheme in me.TIME_SCHEMES
+              for name in ("mac2", "dgsem")]
     # The package's problems, as tests/test_model_equations.py's problem_setups() has them
     problems = [{"problem": "step"}, {"problem": "step", "inlet": True},
                 *({"problem": "cylinder_channel", "case": case} for case in me.CASES),
@@ -119,8 +120,10 @@ def candidates() -> tuple[me.Options, ...]:
     found += [me.Options(x_spacing="both", y_spacing="mapped", **problem) for problem in problems]
     found += [me.Options(problem=problem, time_scheme=scheme) for problem in me.TURBULENT_PROBLEMS
               for scheme in me.TIME_SCHEMES]
-    found += [me.Options(problem="turbulent_channel", viscosity=model, time_scheme=scheme)
-              for model in me.RESOLVING_MODELS for scheme in me.TIME_SCHEMES]
+    found += [me.Options(problem="turbulent_channel", viscosity=model, time_scheme=scheme,
+                         discretization=name)
+              for model in me.RESOLVING_MODELS for scheme in me.TIME_SCHEMES
+              for name in ("mac2", "dgsem")]
     found += [me.Options(problem="turbulent_step", convection="van_leer")]
     found += [me.Options(problem=problem, time_scheme=scheme) for problem in me.PHASE_PROBLEMS
               for scheme in me.TIME_SCHEMES]
