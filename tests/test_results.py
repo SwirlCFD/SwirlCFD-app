@@ -22,7 +22,7 @@ RESULTS = APP / "julia" / "results"
 MANIFEST = tomllib.loads((DATA / "manifest.toml").read_text())
 #: The columns that hold names rather than numbers.
 TEXT = {"solution", "method", "source", "quantity", "series", "flow", "scheme", "model", "case", "field",
-        "scalar", "width", "shape", "grid", "version"}
+        "scalar", "width", "shape", "grid", "version", "study"}
 
 
 def scripts(speed):

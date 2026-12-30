@@ -1,0 +1,302 @@
+# The largest errors (L-infinity) of the DGSEM on K elements of degree p across the domain, from the
+# exact state to t = 0.5 with RK3CN, against manufactured solutions with each turbulence model, a phase
+# field and two fluids of density ratio 10, and in 3D: the velocity, the pressure (its mean removed)
+# and each of the model's fields
+study,p,n,field,error
+k-epsilon,2,4,velocity,1.455632744
+k-epsilon,2,8,velocity,0.2714734091
+k-epsilon,2,16,velocity,0.04306729991
+k-epsilon,2,4,pressure,6.725270117
+k-epsilon,2,8,pressure,0.7619691855
+k-epsilon,2,16,pressure,0.1079589659
+k-epsilon,2,4,k,0.8705309694
+k-epsilon,2,8,k,0.08234434022
+k-epsilon,2,16,k,0.01041951992
+k-epsilon,2,4,epsilon,12.79779087
+k-epsilon,2,8,epsilon,3.118914279
+k-epsilon,2,16,epsilon,0.4218146824
+k-epsilon,3,4,velocity,0.4461765616
+k-epsilon,3,8,velocity,0.05463527333
+k-epsilon,3,16,velocity,0.001927842135
+k-epsilon,3,4,pressure,1.470969996
+k-epsilon,3,8,pressure,0.1203762494
+k-epsilon,3,16,pressure,0.002274528827
+k-epsilon,3,4,k,0.1654037866
+k-epsilon,3,8,k,0.008530567721
+k-epsilon,3,16,k,0.0004092324196
+k-epsilon,3,4,epsilon,5.044473138
+k-epsilon,3,8,epsilon,0.2991879088
+k-epsilon,3,16,epsilon,0.01818928882
+k-epsilon,4,4,velocity,0.08702196944
+k-epsilon,4,8,velocity,0.002150378648
+k-epsilon,4,16,velocity,5.611599621e-5
+k-epsilon,4,4,pressure,0.1413721045
+k-epsilon,4,8,pressure,0.003214926862
+k-epsilon,4,16,pressure,6.804901772e-5
+k-epsilon,4,4,k,0.02418538824
+k-epsilon,4,8,k,0.0005308624563
+k-epsilon,4,16,k,9.620319655e-6
+k-epsilon,4,4,epsilon,0.5374258826
+k-epsilon,4,8,epsilon,0.01505420302
+k-epsilon,4,16,epsilon,0.0003417085626
+Launder-Sharma,2,4,velocity,0.001115685638
+Launder-Sharma,2,8,velocity,0.0001503430516
+Launder-Sharma,2,16,velocity,9.761107856e-6
+Launder-Sharma,2,4,pressure,9.687183924e-5
+Launder-Sharma,2,8,pressure,6.734867838e-6
+Launder-Sharma,2,16,pressure,5.55452139e-7
+Launder-Sharma,2,4,k,0.007684662056
+Launder-Sharma,2,8,k,0.001194071511
+Launder-Sharma,2,16,k,0.0001124452312
+Launder-Sharma,2,4,epsilon,0.01128761096
+Launder-Sharma,2,8,epsilon,0.001566072324
+Launder-Sharma,2,16,epsilon,0.000159952281
+Launder-Sharma,3,4,velocity,0.0001822297885
+Launder-Sharma,3,8,velocity,9.984658546e-6
+Launder-Sharma,3,16,velocity,4.008898156e-7
+Launder-Sharma,3,4,pressure,9.811220942e-6
+Launder-Sharma,3,8,pressure,5.618792598e-7
+Launder-Sharma,3,16,pressure,2.111174326e-8
+Launder-Sharma,3,4,k,0.0006997744937
+Launder-Sharma,3,8,k,3.671078338e-5
+Launder-Sharma,3,16,k,1.295378649e-6
+Launder-Sharma,3,4,epsilon,0.000778678195
+Launder-Sharma,3,8,epsilon,4.785796881e-5
+Launder-Sharma,3,16,epsilon,1.719274034e-6
+Launder-Sharma,4,4,velocity,3.833963612e-5
+Launder-Sharma,4,8,velocity,7.009403991e-7
+Launder-Sharma,4,16,velocity,1.187040366e-8
+Launder-Sharma,4,4,pressure,2.176291917e-6
+Launder-Sharma,4,8,pressure,2.807699795e-8
+Launder-Sharma,4,16,pressure,7.348361454e-10
+Launder-Sharma,4,4,k,5.254787715e-5
+Launder-Sharma,4,8,k,1.382281439e-6
+Launder-Sharma,4,16,k,2.933590185e-8
+Launder-Sharma,4,4,epsilon,4.819115402e-5
+Launder-Sharma,4,8,epsilon,1.888240982e-6
+Launder-Sharma,4,16,epsilon,4.29707267e-8
+Chien,2,4,velocity,0.0004622497775
+Chien,2,8,velocity,6.139864449e-5
+Chien,2,16,velocity,6.728328185e-6
+Chien,2,4,pressure,2.176490204e-5
+Chien,2,8,pressure,6.250738158e-6
+Chien,2,16,pressure,5.175407075e-7
+Chien,2,4,k,0.007740314398
+Chien,2,8,k,0.001181619952
+Chien,2,16,k,0.0001110692316
+Chien,2,4,epsilon,0.009765606288
+Chien,2,8,epsilon,0.001502095482
+Chien,2,16,epsilon,0.000159650387
+Chien,3,4,velocity,0.0001417163971
+Chien,3,8,velocity,6.635694949e-6
+Chien,3,16,velocity,5.997405799e-7
+Chien,3,4,pressure,1.092583052e-5
+Chien,3,8,pressure,2.061590124e-7
+Chien,3,16,pressure,3.061033358e-8
+Chien,3,4,k,0.000652819053
+Chien,3,8,k,3.614959465e-5
+Chien,3,16,k,1.251203501e-6
+Chien,3,4,epsilon,0.0006849902279
+Chien,3,8,epsilon,4.371915335e-5
+Chien,3,16,epsilon,1.589342879e-6
+Chien,4,4,velocity,6.330522545e-6
+Chien,4,8,velocity,7.078716884e-7
+Chien,4,16,velocity,3.541845148e-7
+Chien,4,4,pressure,3.461279554e-7
+Chien,4,8,pressure,3.901986238e-8
+Chien,4,16,pressure,1.769622175e-8
+Chien,4,4,k,4.34215086e-5
+Chien,4,8,k,1.183251171e-6
+Chien,4,16,k,2.772081764e-8
+Chien,4,4,epsilon,4.775808463e-5
+Chien,4,8,epsilon,1.644090017e-6
+Chien,4,16,epsilon,4.508212059e-8
+k-omega,2,4,velocity,1.428859706
+k-omega,2,8,velocity,0.2793219926
+k-omega,2,16,velocity,0.03763125737
+k-omega,2,4,pressure,6.453842074
+k-omega,2,8,pressure,0.7730573742
+k-omega,2,16,pressure,0.107756595
+k-omega,2,4,k,0.463001055
+k-omega,2,8,k,0.1008286829
+k-omega,2,16,k,0.012647224
+k-omega,2,4,omega,53.0509139
+k-omega,2,8,omega,10.41800916
+k-omega,2,16,omega,1.106827213
+k-omega,3,4,velocity,0.4348298929
+k-omega,3,8,velocity,0.04955654833
+k-omega,3,16,velocity,0.001669129035
+k-omega,3,4,pressure,1.412125509
+k-omega,3,8,pressure,0.1241824839
+k-omega,3,16,pressure,0.002274455427
+k-omega,3,4,k,0.1901868842
+k-omega,3,8,k,0.008421109634
+k-omega,3,16,k,0.0004935225551
+k-omega,3,4,omega,17.03648444
+k-omega,3,8,omega,0.6811693427
+k-omega,3,16,omega,0.03703620894
+k-omega,4,4,velocity,0.07898992081
+k-omega,4,8,velocity,0.001949195751
+k-omega,4,16,velocity,4.65714297e-5
+k-omega,4,4,pressure,0.1462808861
+k-omega,4,8,pressure,0.003243529237
+k-omega,4,16,pressure,6.83753852e-5
+k-omega,4,4,k,0.01945596913
+k-omega,4,8,k,0.0005325016518
+k-omega,4,16,k,1.047060224e-5
+k-omega,4,4,omega,1.851568089
+k-omega,4,8,omega,0.05756407063
+k-omega,4,16,omega,0.001157783134
+SST,2,4,velocity,1.435974238
+SST,2,8,velocity,0.2785742775
+SST,2,16,velocity,0.0376751045
+SST,2,4,pressure,6.437549268
+SST,2,8,pressure,0.7703607961
+SST,2,16,pressure,0.1072056631
+SST,2,4,k,0.4643015426
+SST,2,8,k,0.1007519662
+SST,2,16,k,0.01112661716
+SST,2,4,omega,50.7033589
+SST,2,8,omega,8.290436293
+SST,2,16,omega,0.916529061
+SST,3,4,velocity,0.4360060409
+SST,3,8,velocity,0.0497109962
+SST,3,16,velocity,0.001669669948
+SST,3,4,pressure,1.39337746
+SST,3,8,pressure,0.1231439363
+SST,3,16,pressure,0.00228990578
+SST,3,4,k,0.1936226059
+SST,3,8,k,0.008534905016
+SST,3,16,k,0.0005102407461
+SST,3,4,omega,12.94229798
+SST,3,8,omega,0.5256406478
+SST,3,16,omega,0.1526769725
+SST,4,4,velocity,0.07893350877
+SST,4,8,velocity,0.001959639707
+SST,4,16,velocity,4.661219553e-5
+SST,4,4,pressure,0.1475346593
+SST,4,8,pressure,0.00334442018
+SST,4,16,pressure,7.388616679e-5
+SST,4,4,k,0.01851109555
+SST,4,8,k,0.0008755408559
+SST,4,16,k,0.0001783054508
+SST,4,4,omega,1.937516391
+SST,4,8,omega,0.2277458174
+SST,4,16,omega,0.05647574553
+Spalart-Allmaras,2,4,velocity,1.53069359
+Spalart-Allmaras,2,8,velocity,0.313273286
+Spalart-Allmaras,2,16,velocity,0.05855574623
+Spalart-Allmaras,2,4,pressure,7.285543341
+Spalart-Allmaras,2,8,pressure,0.8297587995
+Spalart-Allmaras,2,16,pressure,0.1237432798
+Spalart-Allmaras,2,4,nu_tilde,0.01902949887
+Spalart-Allmaras,2,8,nu_tilde,0.00149853565
+Spalart-Allmaras,2,16,nu_tilde,0.0002102027939
+Spalart-Allmaras,3,4,velocity,0.560267555
+Spalart-Allmaras,3,8,velocity,0.07194913578
+Spalart-Allmaras,3,16,velocity,0.002611460944
+Spalart-Allmaras,3,4,pressure,2.290669141
+Spalart-Allmaras,3,8,pressure,0.1469284142
+Spalart-Allmaras,3,16,pressure,0.002831418252
+Spalart-Allmaras,3,4,nu_tilde,0.002963435332
+Spalart-Allmaras,3,8,nu_tilde,0.00034191825
+Spalart-Allmaras,3,16,nu_tilde,1.799431727e-5
+Spalart-Allmaras,4,4,velocity,0.1304328563
+Spalart-Allmaras,4,8,velocity,0.002955710059
+Spalart-Allmaras,4,16,velocity,7.886100057e-5
+Spalart-Allmaras,4,4,pressure,0.1694408274
+Spalart-Allmaras,4,8,pressure,0.004218125396
+Spalart-Allmaras,4,16,pressure,7.070185133e-5
+Spalart-Allmaras,4,4,nu_tilde,0.0003158852493
+Spalart-Allmaras,4,8,nu_tilde,1.716836904e-5
+Spalart-Allmaras,4,16,nu_tilde,2.340730819e-7
+phase field,2,4,velocity,1.327528516
+phase field,2,8,velocity,0.2932636757
+phase field,2,16,velocity,0.0517201502
+phase field,2,4,pressure,4.35178865
+phase field,2,8,pressure,0.6804585833
+phase field,2,16,pressure,0.1095857873
+phase field,2,4,phi,0.03448072828
+phase field,2,8,phi,0.004668158769
+phase field,2,16,phi,0.000833141193
+phase field,3,4,velocity,0.5889576183
+phase field,3,8,velocity,0.06801374693
+phase field,3,16,velocity,0.002349499384
+phase field,3,4,pressure,2.168716376
+phase field,3,8,pressure,0.1414484515
+phase field,3,16,pressure,0.002522907275
+phase field,3,4,phi,0.009008708758
+phase field,3,8,phi,0.001352406075
+phase field,3,16,phi,7.10237278e-6
+phase field,4,4,velocity,0.1718937592
+phase field,4,8,velocity,0.004035273918
+phase field,4,16,velocity,6.541419258e-5
+phase field,4,4,pressure,0.1383828381
+phase field,4,8,pressure,0.003988654458
+phase field,4,16,pressure,5.450292673e-5
+phase field,4,4,phi,0.00184831556
+phase field,4,8,phi,3.924606585e-5
+phase field,4,16,phi,8.870426871e-8
+two fluids,2,4,velocity,1.436041362
+two fluids,2,8,velocity,0.371572995
+two fluids,2,16,velocity,0.08731185397
+two fluids,2,4,pressure,41.94480433
+two fluids,2,8,pressure,9.569822643
+two fluids,2,16,pressure,1.140663412
+two fluids,2,4,phi,0.03455045571
+two fluids,2,8,phi,0.008092102361
+two fluids,2,16,phi,0.000976509466
+two fluids,3,4,velocity,0.8155165641
+two fluids,3,8,velocity,0.09884191461
+two fluids,3,16,velocity,0.004696029749
+two fluids,3,4,pressure,29.59755269
+two fluids,3,8,pressure,1.369225364
+two fluids,3,16,pressure,0.05143669589
+two fluids,3,4,phi,0.0152047901
+two fluids,3,8,phi,0.001387773598
+two fluids,3,16,phi,3.109912091e-5
+two fluids,4,4,velocity,0.175872063
+two fluids,4,8,velocity,0.004061720172
+two fluids,4,16,velocity,0.000132064242
+two fluids,4,4,pressure,1.150733041
+two fluids,4,8,pressure,0.05514375661
+two fluids,4,16,pressure,0.0006369727405
+two fluids,4,4,phi,0.002281582562
+two fluids,4,8,phi,8.292503412e-5
+two fluids,4,16,phi,2.484180146e-7
+3D walls,2,2,velocity,3.922284668
+3D walls,2,4,velocity,2.084397943
+3D walls,2,8,velocity,0.2961565251
+3D walls,2,2,pressure,16.70545729
+3D walls,2,4,pressure,7.071072054
+3D walls,2,8,pressure,1.024916963
+3D walls,3,2,velocity,2.911727468
+3D walls,3,4,velocity,0.3311308295
+3D walls,3,8,velocity,0.02057098498
+3D walls,3,2,pressure,11.62746086
+3D walls,3,4,pressure,1.135791882
+3D walls,3,8,pressure,0.0682281975
+3D walls,4,2,velocity,1.097993353
+3D walls,4,4,velocity,0.05512036722
+3D walls,4,8,velocity,0.001158331092
+3D walls,4,2,pressure,4.091640217
+3D walls,4,4,pressure,0.1430375527
+3D walls,4,8,pressure,0.004685207665
+3D Beltrami,2,2,velocity,0.4126843247
+3D Beltrami,2,4,velocity,0.2672196722
+3D Beltrami,2,8,velocity,0.1708692021
+3D Beltrami,2,2,pressure,0.2737355337
+3D Beltrami,2,4,pressure,0.07753742353
+3D Beltrami,2,8,pressure,0.05567458147
+3D Beltrami,3,2,velocity,0.2334236495
+3D Beltrami,3,4,velocity,0.03526152287
+3D Beltrami,3,8,velocity,0.002689673569
+3D Beltrami,3,2,pressure,0.1381679064
+3D Beltrami,3,4,pressure,0.01114892458
+3D Beltrami,3,8,pressure,0.0004521557625
+3D Beltrami,4,2,velocity,0.02910837144
+3D Beltrami,4,4,velocity,0.006661762727
+3D Beltrami,4,8,velocity,0.0007827477257
+3D Beltrami,4,2,pressure,0.007334964182
+3D Beltrami,4,4,pressure,0.001409800498
+3D Beltrami,4,8,pressure,0.0001417535193
