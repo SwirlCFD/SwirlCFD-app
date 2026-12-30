@@ -154,6 +154,19 @@ def body_setups():
 
 
 @lru_cache(maxsize=None)
+def spatial_setups():
+    """The problems in 3D, on each discretization and with each time scheme.
+    julia/write_scripts.py takes them as candidates."""
+    found = [me.Options(discretization=name, **problem) for problem in (
+                 *({"problem": problem} for problem in me.SPATIAL_PROBLEMS),
+                 {"problem": "cube", "regularized": True}) for name in me.DISCRETIZATIONS]
+    found += [me.Options(problem="cube", time_scheme=scheme, discretization=name)
+              for scheme in me.TIME_SCHEMES for name in ("mac2", "dgsem")]
+    assert found == [me.normalise(options) for options in found]
+    return tuple(found)
+
+
+@lru_cache(maxsize=None)
 def steady_setups():
     """The setups whose steady state and modes the page seeks: a cavity with each discretization
     and scheme that takes them, flows of other sides, with scalars and a cylinder, and the
@@ -213,7 +226,7 @@ def covering():
     """Every flow setup without a scalar and, with one, its sides all Dirichlet with a
     source and an initial value, all Neumann with buoyancy, mixed, and all Dirichlet with a
     source and buoyancy, and those of model_setups(), second_scalar_setups(),
-    turbulence_setups(), body_setups(), problem_setups() and steady_setups(): every equation, text and symbol of the setups,
+    turbulence_setups(), body_setups(), problem_setups(), steady_setups() and spatial_setups(): every equation, text and symbol of the setups,
     in a twentieth of them (test_the_covering_setups_have_every_part)."""
     found = {}
     for options in setups():
@@ -225,7 +238,7 @@ def covering():
                            mixed, {"source": True, "buoyancy": True}):
                 found[me.normalise(replace(options, scalar=True, **scalar))] = None
     return (tuple(found) + model_setups() + second_scalar_setups() + turbulence_setups()
-            + body_setups() + problem_setups() + steady_setups())
+            + body_setups() + problem_setups() + steady_setups() + spatial_setups())
 
 
 def cavities():
@@ -238,7 +251,7 @@ def sections_by_problem():
     """The distinct sections of the setups of each problem."""
     found: dict = {}
     for options in (setups() + model_setups() + second_scalar_setups() + turbulence_setups()
-                    + body_setups() + problem_setups() + steady_setups()):
+                    + body_setups() + problem_setups() + steady_setups() + spatial_setups()):
         found.setdefault(options.problem, {}).update(dict.fromkeys(me.sections(options)))
     return {problem: tuple(sections) for problem, sections in found.items()}
 
@@ -1083,9 +1096,10 @@ def test_stretched_cells_only_add_the_grid():
         if (options.x_spacing, options.y_spacing, options.discretization) != (
                 "uniform", "uniform", "mac2"):
             continue
-        if options.blocks or options.tracked or options.immersed:
-            continue                        # a block, a volume fraction, a level set or an
-                                            # immersed body takes uniform cells only
+        if options.blocks or options.tracked or options.immersed or options.spatial:
+            continue                        # a block, a volume fraction, a level set, an
+                                            # immersed body or a problem in 3D takes uniform
+                                            # cells only
         uniform = me.sections(options)
         for x, y in (("west", "uniform"), ("uniform", "mapped"), ("both", "north")):
             stretched = me.sections(replace(options, x_spacing=x, y_spacing=y))
@@ -1393,6 +1407,45 @@ def test_a_steady_state_is_sought_only_where_the_package_solves_for_one():
     beyond = me.Options(steady=True, scalar=True, discretization="mac4")
     assert me.unsupported(beyond)
     assert "Steady state" not in [found.title for found in me.sections(beyond)]
+
+
+def test_a_problem_in_3d_has_three_components_and_six_sides():
+    for options in spatial_setups():
+        if options.discretization == "mac4":
+            assert me.unsupported(options) == ["MAC4 takes problems in 2D only."]
+            continue
+        assert not me.unsupported(options)
+        used = {symbol.tex for symbol in me.symbols(options)}
+        assert r"\mathbf{u} = (u, v, w)" in used and r"\mathbf{u} = (u, v)" not in used
+        assert "N_z" in used if options.discretization == "mac2" else "K_z" in used
+        assert "3D" in me.summary(options)
+        assert "The flow is three-dimensional, and no body force acts on it." in (
+            me.assumptions(options))
+    walls = section(me.Options(problem="cube"), "Boundary conditions")
+    assert all(f"{d} = 0" in walls.equations[1] for d in "xyz")
+    assert "chi" not in " ".join(walls.equations)
+    slowed = section(me.Options(problem="cube", regularized=True), "Boundary conditions")
+    assert r"\chi(x, z) = \left(1 - \xi^{18}\right)^2" in slowed.equations[-1]
+    deep = section(me.Options(problem="extruded"), "Boundary conditions")
+    assert "z + L_z" in deep.equations[-1] and "z = 0" not in deep.equations[1]
+    exact = section(me.Options(problem="beltrami"), "Exact solution")
+    assert len(exact.equations) == 4
+
+
+def test_the_step_in_3d_counts_three_directions():
+    found = section(me.Options(problem="cube", time_scheme="ab2"), "Time stepping")
+    assert r"\frac{\nu h_c^2}{3 U^4}" in found.equations[2]
+    lengths = {symbol.tex: symbol.meaning for symbol in found.symbols}[r"h_c, h_\nu"]
+    assert "1/\\Delta z$" in lengths and "1/\\Delta z^2$" in lengths
+
+
+def test_a_problem_in_3d_convects_centrally_on_uniform_cells():
+    for problem in me.SPATIAL_PROBLEMS:
+        options = me.Options(problem=problem)
+        assert list(me.choices("convection", options)) == ["central"]
+        assert list(me.choices("x_spacing", options)) == ["uniform"]
+        assert me.choices("steady", options) is None
+        assert (me.choices("regularized", options) is None) == (problem != "cube")
 
 
 def test_ab2_s_step_follows_the_convection_scheme():

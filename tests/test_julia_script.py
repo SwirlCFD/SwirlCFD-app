@@ -67,6 +67,7 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
         steps = f"maxit = {maxit:_}, " if maxit else ""
         end = (f"tend = {js._DECAYED_TEND}" if options.decaying else
                f"tend = {js._PHASE_TEND[options.problem]}" if options.problem in js._PHASE_TEND
+               else "tend = 1.0" if options.problem == "beltrami"
                else f"tend = {js._CASE_TEND[options.case][0]}" if options.case in js._CASE_TEND
                else f"{steps}tol = 1e-6")
         scheme = js._SCHEMES[options.time_scheme]
@@ -75,6 +76,21 @@ def test_every_setup_has_a_script_that_builds_it_and_runs_it():
                                                        and not options.cavity_walls)
         scalars = "(; c, T)" if options.second_scalar else "(; c)"
         assert (f"WithScalars(pb, {scalars})" in code) == options.scalar
+
+
+def test_a_problem_in_3d_has_a_script_on_a_box():
+    cube = js.script(me.Options(problem="cube", regularized=True))
+    assert "pb = LidDrivenCavity3D(Re = 100.0, ulid = 1.0, Lx = 1.0, Ly = 1.0, Lz = 1.0,\n" in cube
+    assert "regularized = true)\n" in cube and "disc = MAC2(32, 32, 32)\n" in cube
+    assert "disc = DGSEM(4, 4, 4, 4)\n" in js.script(me.Options(problem="cube",
+                                                               discretization="dgsem"))
+    assert "disc = DGSEM(2, 2, 2, 4)\n" in js.script(me.Options(problem="beltrami",
+                                                               discretization="dgsem"), cells=16)
+    waves = js.script(me.Options(problem="beltrami"))
+    assert "tend = 1.0)" in waves and "SwirlCFD.velocity_error(disc, s.state, pb, s.t)" in waves
+    deep = js.script(me.Options(problem="extruded"), numbers={"re": 400})
+    assert "pb = LidDrivenCavity(Re = 400.0," in deep and "pb = Extruded(pb; Lz = 0.5)\n" in deep
+    assert "disc = MAC2(32, 32, 4)\n" in deep
 
 
 def test_a_steady_setup_s_script_finds_its_steady_state_and_modes():

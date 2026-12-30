@@ -300,6 +300,22 @@ def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
                 "# of it, or 0.0 for none",
                 f"pb = BackwardFacingStep(Re = {given.get('re', 800.0)}, L = 30.0, "
                 f"inlet = {_INLET if o.inlet else 0.0})"]
+    if o.problem == "cube":
+        return ["# The cube: Re, the lid's speed ulid, its size Lx × Ly × Lz, and whether the lid "
+                "slows",
+                "# to rest at its edges",
+                f"pb = LidDrivenCavity3D(Re = {given.get('re', 100.0)}, ulid = 1.0, Lx = 1.0, "
+                "Ly = 1.0, Lz = 1.0,",
+                f"                       regularized = {str(o.regularized).lower()})"]
+    if o.problem == "beltrami":
+        return ["# The flow: Re, the amplitudes A, B and C of its waves and the box's side L",
+                f"pb = BeltramiFlow(Re = {given.get('re', 100.0)}, A = 1.0, B = 0.8, C = 0.6, "
+                "L = 2π)"]
+    if o.problem == "extruded":
+        return ["# The cavity: Re, the lid speed ulid, its ramp time tramp and the size Lx × Ly",
+                f"pb = {_cavity(o, given)}",
+                "# along z over the length Lz, periodic",
+                "pb = Extruded(pb; Lz = 0.5)"]
     if o.problem == "cylinder_channel":
         return ["# Schäfer & Turek's cylinder in a channel: case 1, 2 or 3",
                 f"pb = CylinderInChannel(case = {o.case})"]
@@ -524,6 +540,14 @@ def _discretization(o: me.Options, cells: int) -> str:
     many more along x as MAC2 has cells, stretched alike."""
     if o.discretization == "mac4":
         return f"MAC4({cells})"
+    if o.spatial:
+        # Half as many cells along each side as in 2D, whose cube is what a run costs
+        along = max(cells // 2, 8)
+        deep = 4 if o.problem == "extruded" else along
+        elements = max(along // 8, 2)
+        layers = 1 if o.problem == "extruded" else elements
+        return (f"DGSEM({elements}, {elements}, {layers}, 4)"
+                if o.discretization == "dgsem" else f"MAC2({along}, {along}, {deep})")
     nx, ny = _cells(o, cells)
     spacings = [f"{d} = {_spacing(o, d)}" for d in ("x", "y")
                 if getattr(o, f"{d}_spacing") != "uniform"]
@@ -725,6 +749,9 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
         *(_steady(o, scheme) if o.steady else [
             *_run(o, scheme, step, tend),
             'println("steps: ", s.iters, ", time: ", s.t, ", max |div u|: ", s.divmax)']),
+        *(["# The largest error of the velocity against the exact solution",
+           'println("error: ", SwirlCFD.velocity_error(disc, s.state, pb, s.t))']
+          if o.problem == "beltrami" else []),
         *(["# The force of the fluid on the cylinder",
            'println("force: ", body_force(s.state, pb))']
           if o.immersed and o.discretization == "mac2" else []),
@@ -754,6 +781,10 @@ def _run(o: me.Options, scheme: str, step: str, tend: float | None) -> list[str]
         end, why = _CASE_TEND[o.case]
         return ["# " + line for line in _wrap(why, 90)] + [
             f"s = simulate(pb, disc, {scheme}; {dt}tend = {end})"]
+    if o.problem == "beltrami":
+        return ["# The flow decays for ever: the run goes to t = 1, where the exact solution tells "
+                "its error",
+                f"s = simulate(pb, disc, {scheme}; {dt}tend = 1.0)"]
     if o.problem in _PHASE_TEND:
         return ["# " + line for line in _wrap(_PHASE_TEND_COMMENTS[o.problem], 90)] + [
             f"s = simulate(pb, disc, {scheme}; {dt}tend = {_PHASE_TEND[o.problem]})"]

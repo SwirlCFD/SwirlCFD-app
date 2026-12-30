@@ -20,7 +20,8 @@ import model_equations as me
 # The sidebar's sections in view, and those folded away, each by its heading. A section shows
 # only where one of its options applies.
 IN_VIEW = (
-    ("Problem", ("inlet", "periodic", "ends", "two_fluids", "interface", "case")),
+    ("Problem", ("inlet", "periodic", "ends", "two_fluids", "interface", "case",
+                 "regularized")),
     ("Fluid", ("viscosity", "density")),
 )
 FOLDED = (
@@ -37,6 +38,7 @@ LABELS = {
     "two_fluids": "Two fluids of their own density and viscosity",
     "interface": "Interface",
     "case": "Case",
+    "regularized": "Slow the lid to rest at its edges",
     "south": "South side, y = 0",
     "east": "East side, x = Lx",
     "north": "North side, y = Ly",
@@ -93,6 +95,8 @@ HELP = {
              "the north side is periodic when the south side is, and only then.",
     "west": "Periodic sides come in opposite pairs: the west side is periodic when the east "
             "side is, and only then.",
+    "regularized": "Let the lid's speed fall smoothly to zero at its four edges, as Bouffanais, "
+                   "Deville & Leriche (2007) have it, rather than jump there.",
     "ramp": "Speed the lid up smoothly over the time tramp, rather than start it at full speed.",
     "viscosity": "A constant viscosity, or one that varies: prescribed in space and time, or "
                  "with the strain rate, as in a power-law fluid, a Bingham plastic or a Carreau "
