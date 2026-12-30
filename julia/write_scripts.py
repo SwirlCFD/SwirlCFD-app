@@ -108,6 +108,7 @@ def candidates() -> tuple[me.Options, ...]:
                          y_spacing="south")]
     found += [me.Options(viscosity=model, **flow) for model in me.RESOLVING_MODELS
               for flow in turbulent]
+    found += [me.Options(viscosity="sst", limiter="strain", **flow) for flow in turbulent]
     found += [me.Options(viscosity=model, time_scheme=scheme, discretization=name)
               for model in me.RESOLVING_MODELS for scheme in me.TIME_SCHEMES
               for name in ("mac2", "dgsem")]
@@ -117,6 +118,7 @@ def candidates() -> tuple[me.Options, ...]:
                 {"problem": "heated_cavity"}, {"problem": "rayleigh_benard"},
                 {"problem": "rayleigh_benard", "periodic": True},
                 {"problem": "turbulent_channel"}, {"problem": "turbulent_step"},
+                {"problem": "turbulent_channel", "viscosity": "sst", "limiter": "strain"},
                 *({"problem": "turbulent_channel", "viscosity": model}
                   for model in me.RESOLVING_MODELS),
                 {"problem": "heated_cavity", "ends": "conducting"},

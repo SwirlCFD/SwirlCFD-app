@@ -56,7 +56,8 @@ _VISCOSITY_MODELS = {
 #:   AB2's 1.0e-2 and RK3's 0.11.
 #: - In the cavity with an inflow, which only a model that resolves the viscous sublayer
 #:   takes, ν + ν_t reaches 8.0ν with a low-Reynolds-number model, 11.0ν with k-ω and 1.21ν
-#:   with Spalart–Allmaras, early in the run: the steps keep within the limits of 11ν, which
+#:   with Spalart–Allmaras, early in the run, and 9.9ν with SST limited by the strain rate:
+#:   the steps keep within the limits of 11ν, which
 #:   on the cells 4.9e-3 wide of those clustered toward both sides are 5.4e-5, 2.7e-5 and
 #:   6.8e-5, and on the cells 2.4e-3 wide of those clustered toward one, 1.27e-5, 6.3e-6 and
 #:   1.6e-5. On mapped cells, at least 1.33e-2 wide, AB2's is 2.0e-4.
@@ -122,6 +123,13 @@ _MODEL_COMMENTS = {
 }
 
 
+def _turbulence_model(o: me.Options, keywords: str = "") -> str:
+    """The constructor of the setup's turbulence model, with the keywords given."""
+    if o.limiter == "strain":
+        keywords = (keywords + ", " if keywords else "; ") + "limiter = :strain"
+    return f"{me.TURBULENCE_TYPES[o.viscosity]}({keywords})"
+
+
 def _inflow_turbulence(o: me.Options) -> list[str]:
     """With an inflow, a model that resolves the viscous sublayer takes the values of its
     fields the inflow brings, and on the other sides the conditions it takes by default: zero
@@ -132,14 +140,14 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
              " " * head.index("bc isa") + "bc isa Periodic ? Periodic() : Neumann()",
              "flow_bcs = SwirlCFD.boundary_conditions(pb)",
              "sides(value, wall) = map(bc -> condition(bc, value, wall), flow_bcs)"]
-    model = me.TURBULENCE_TYPES[o.viscosity]
+    model = _turbulence_model(o, "; bcs")
     if o.viscosity == "spalart_allmaras":
         return ["# " + line for line in _wrap(
             "An inflow brings ν̃, here at 3 times the fluid's viscosity, as in a free stream of "
             "NASA's Turbulence Modeling Resource; the other sides take the model's own: zero on "
             "a no-slip wall, and the flow's elsewhere", 90)] + lines + [
             "bcs = (ν̃ = sides(3 * SwirlCFD.viscosity(pb), Dirichlet(0.0)),)",
-            f"pb = WithViscosity(pb, {model}(; bcs))"]
+            f"pb = WithViscosity(pb, {model})"]
     if o.viscosity in me.K_OMEGA_MODELS:
         return ["# " + line for line in _wrap(
             "An inflow brings k and ω, here of a turbulence intensity of 5% and an eddy viscosity "
@@ -149,7 +157,7 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
             "k_in = 1.5 * 0.05^2",
             "ω_in = k_in / (10 * SwirlCFD.viscosity(pb))", *lines,
             "bcs = (k = sides(k_in, Dirichlet(0.0)), ω = sides(ω_in, Neumann()))",
-            f"pb = WithViscosity(pb, {model}(; bcs))"]
+            f"pb = WithViscosity(pb, {model})"]
     return ["# " + line for line in _wrap(
         "An inflow brings k and ε, here of a turbulence intensity of 5% and an eddy viscosity 10 "
         "times the fluid's before damping; the other sides take the model's own: zero on a "
@@ -157,7 +165,7 @@ def _inflow_turbulence(o: me.Options) -> list[str]:
         "k_in = 1.5 * 0.05^2",
         "ε_in = 0.09 * k_in^2 / (10 * SwirlCFD.viscosity(pb))", *lines,
         "bcs = (k = sides(k_in, Dirichlet(0.0)), ε = sides(ε_in, Dirichlet(0.0)))",
-        f"pb = WithViscosity(pb, {model}(; bcs))"]
+        f"pb = WithViscosity(pb, {model})"]
 
 
 _DENSITY_MODELS = {
@@ -360,7 +368,7 @@ def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
             + ("short, as the flow is uniform along it, " if short else "")
             + "between walls at y = 0 and y = 2, and " + _MODEL_COMMENTS[o.viscosity], 90)] + [
             f"pb = TurbulentChannel(Re_τ = 1000.0, L = {0.2 if short else 1.0}, "
-            f"model = {me.TURBULENCE_TYPES[o.viscosity]}())"]
+            f"model = {_turbulence_model(o)})"]
     if o.problem == "turbulent_step":
         return ["# The step: Re, the lengths of the channel ahead of it and behind it, the "
                 "inflow's",
@@ -379,7 +387,7 @@ def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
                     "its height H, in units of its width, and " + _MODEL_COMMENTS[o.viscosity],
                     98)] + [
                 f"pb = DifferentiallyHeatedCavity(Ra = 0.86e6, Pr = 0.71, H = 2180 / 76.2{ends})",
-                f"pb = WithViscosity(pb, {me.TURBULENCE_TYPES[o.viscosity]}())"]
+                f"pb = WithViscosity(pb, {_turbulence_model(o)})"]
     if o.problem == "heated_cavity":
         return ["# The cavity: Ra, Pr and its height H, in units of its width",
                 f"pb = DifferentiallyHeatedCavity(Ra = {ra or '1e5'}, Pr = {pr}, H = 1.0{ends})"]
@@ -547,7 +555,7 @@ def _problem(o: me.Options, cells: int, given: dict) -> list[str]:
             named[0].upper() + named[1:] + ": its eddy viscosity joins the fluid's, which Re "
             "still sets", 90)]
         lines += (_inflow_turbulence(o) if any(o.condition(side) == "inflow" for side in me.SIDES)
-                  else [f"pb = WithViscosity(pb, {me.TURBULENCE_TYPES[o.viscosity]}())"])
+                  else [f"pb = WithViscosity(pb, {_turbulence_model(o)})"])
     elif o.viscosity != "constant":
         lines += ["", "# The viscosity, which Re no longer sets",
                   f"pb = WithViscosity(pb, {_VISCOSITY_MODELS[o.viscosity]})"]

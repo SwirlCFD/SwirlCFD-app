@@ -22,7 +22,7 @@ import model_equations as me
 IN_VIEW = (
     ("Problem", ("inlet", "periodic", "ends", "two_fluids", "interface", "case",
                  "regularized", "subgrid")),
-    ("Fluid", ("viscosity", "density")),
+    ("Fluid", ("viscosity", "limiter", "density")),
 )
 FOLDED = (
     ("Lid and body", ("ramp", "body")),
@@ -46,6 +46,7 @@ LABELS = {
     "west": "West side, x = 0",
     "ramp": "Speed the lid up from rest",
     "viscosity": "Viscosity",
+    "limiter": "Limit the eddy viscosity by",
     "density": "Density",
     "body": "Body in the flow",
     "discretization": "Discretization",
@@ -102,6 +103,9 @@ HELP = {
     "regularized": "Let the lid's speed fall smoothly to zero at its four edges, as Bouffanais, "
                    "Deville & Leriche (2007) have it, rather than jump there.",
     "ramp": "Speed the lid up smoothly over the time tramp, rather than start it at full speed.",
+    "limiter": "What limits SST's eddy viscosity in boundary layers: the vorticity, as Menter "
+               "(1994) has it, or the strain rate, as Menter, Kuntz & Langtry (2003) do. With an "
+               "inflow it is the strain rate, as the flow may never settle by the vorticity.",
     "viscosity": "A constant viscosity, or one that varies: prescribed in space and time, or "
                  "with the strain rate, as in a power-law fluid, a Bingham plastic or a Carreau "
                  "fluid; or, in a flow without a scalar, a model of turbulence, whose eddy "
