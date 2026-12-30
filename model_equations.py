@@ -115,6 +115,8 @@ TURBULENCE_MODELS = ("k_epsilon", "launder_sharma", "chien", "k_omega", "sst",
 LOW_RE_MODELS = ("launder_sharma", "chien")
 #: The k-ω models.
 K_OMEGA_MODELS = ("k_omega", "sst")
+#: What limits SST's eddy viscosity: Menter's (1994) vorticity, or the strain rate.
+STRESS_LIMITERS = {"vorticity": "The vorticity", "strain": "The strain rate"}
 #: The models that resolve the viscous sublayer at the walls.
 RESOLVING_MODELS = LOW_RE_MODELS + K_OMEGA_MODELS + ("spalart_allmaras",)
 #: The package's type of each turbulence model.
@@ -225,6 +227,7 @@ class Options:
     second_scalar_west: str = "dirichlet"
     second_scalar_buoyancy: bool = False
     viscosity: str = "constant"
+    limiter: str = "vorticity"
     density: str = "constant"
     body: str = "none"
     discretization: str = "mac2"
@@ -490,6 +493,12 @@ def choices(name: str, options: Options) -> Optional[dict]:
                 **{model: VISCOSITIES[model] for model in RESOLVING_MODELS}}
     if name == "viscosity" and options.problem in TURBULENT_PROBLEMS:
         return {model: VISCOSITIES[model] for model in _PROBLEM_MODELS[options.problem]}
+    if name == "limiter":
+        # By the vorticity, the flow from an inflow to an outflow never settles, its residual
+        # staying near 0.1: an inflow takes the strain rate alone
+        return (None if options.viscosity != "sst" else
+                {"strain": STRESS_LIMITERS["strain"]} if options.problem == "cavity" and any(
+                    options.condition(side) == "inflow" for side in SIDES) else STRESS_LIMITERS)
     if options.problem != "cavity" and name in OPTION_NAMES and name not in _NUMERICAL:
         return None
     if name in ("south", "east"):
@@ -504,10 +513,9 @@ def choices(name: str, options: Options) -> Optional[dict]:
         if options.scalar:
             return _without(VISCOSITIES, *TURBULENCE_MODELS)
         # Beyond an inflow next to a wall the package's k-ε model can take an eddy viscosity
-        # without bound, from ε extrapolated to near zero, and SST's flow from an inflow to an
-        # outflow never settles, its residual staying near 0.1, so an inflow leaves both out
+        # without bound, from ε extrapolated to near zero, so an inflow leaves it out
         if any(options.condition(side) == "inflow" for side in SIDES):
-            return _without(VISCOSITIES, "k_epsilon", "sst")
+            return _without(VISCOSITIES, "k_epsilon")
         return VISCOSITIES
     if name == "scalar":
         return BOOLEAN
@@ -714,6 +722,7 @@ _TRUE, _FALSE = "yes", "no"
 #: Every value each option that is not yes or no can take, in any setup.
 _ALL_VALUES = {"problem": PROBLEMS, "subgrid": SUBGRID_MODELS, "device": DEVICES} | {side: CONDITIONS for side in SIDES} | {
     "ends": ENDS, "interface": INTERFACES, "case": CASES, "viscosity": VISCOSITIES,
+    "limiter": STRESS_LIMITERS,
     "density": DENSITIES, "body": BODIES, "discretization": DISCRETIZATIONS,
     "convection": CONVECTIONS,
     "time_scheme": TIME_SCHEMES,
@@ -1650,6 +1659,7 @@ def _k_omega_model(o: Options) -> Section:
     blended = (r"\phi = F_1 \phi_1 + (1 - F_1) \phi_2 \quad \text{for } \phi = \sigma_k, "
                r"\sigma_\omega, \beta, \alpha, \quad \alpha_i = \frac{\beta_i}{\beta^*} - "
                r"\frac{\sigma_{\omega i} \varkappa^2}{\sqrt{\beta^*}}")
+    strained = o.limiter == "strain"
     return Section(
         "Turbulence model",
         "Menter's (1994) shear-stress transport (SST) model closes the Reynolds-averaged "
@@ -1658,14 +1668,18 @@ def _k_omega_model(o: Options) -> Section:
         "for $\\omega$ away from them. The turbulent kinetic energy $k$ and its specific rate "
         "of dissipation $\\omega$ ride on the mean flow and diffuse, the shear of the mean flow "
         "produces them, and they set the eddy viscosity $\\nu_t$, which $F_2$ limits in "
-        "boundary layers so that the shear stress follows Bradshaw's relation." + _toward_wall(o),
+        "boundary layers so that the shear stress follows Bradshaw's relation"
+        + (", here by the strain rate, as Menter, Kuntz & Langtry (2003) have it." if strained
+           else ".") + _toward_wall(o),
         (r"\frac{\partial k}{\partial t} + \nabla \cdot (\mathbf{u}\, k) = \nabla \cdot "
          r"\left[(\nu + \sigma_k \nu_t) \nabla k\right] + P_k - \beta^* k \omega",
          r"\frac{\partial \omega}{\partial t} + \nabla \cdot (\mathbf{u}\, \omega) = "
          r"\nabla \cdot \left[(\nu + \sigma_\omega \nu_t) \nabla \omega\right] + \alpha "
          r"\dot{\gamma}^2 - \beta \omega^2 + 2 (1 - F_1) \frac{\sigma_{\omega 2}}{\omega} "
          r"\nabla k \cdot \nabla \omega",
-         r"\nu_t = \frac{a_1 k}{\max(a_1 \omega, \Omega F_2)}, \quad P_k = \min(\nu_t "
+         r"\nu_t = \frac{a_1 k}{\max(a_1 \omega, "
+         + (r"\dot{\gamma}" if strained else r"\Omega")
+         + r" F_2)}, \quad P_k = \min(\nu_t "
          r"\dot{\gamma}^2, 20 \beta^* \omega k), \quad \dot{\gamma} = \sqrt{2\, \mathbf{S} : "
          r"\mathbf{S}}",
          blended,
@@ -1676,7 +1690,7 @@ def _k_omega_model(o: Options) -> Section:
          r"F_2 = \tanh\left(\max\left(\frac{2 \sqrt{k}}{\beta^* \omega d}, \frac{500 \nu}"
          r"{d^2 \omega}\right)^2\right)"),
         (SYMBOL_K, SYMBOL_OMEGA, SYMBOL_EDDY_VISCOSITY, SYMBOL_PRODUCTION, SYMBOL_STRAIN_RATE,
-         SYMBOL_VORTICITY, SYMBOL_CROSS,
+         *(() if strained else (SYMBOL_VORTICITY,)), SYMBOL_CROSS,
          Symbol(r"F_1, F_2", "blending functions, 1 near the walls and 0 away from them"),
          Symbol(r"\mathrm{CD}", "positive part of the cross-diffusion"),
          SYMBOL_WALL_DISTANCE, SYMBOL_NU,
@@ -1697,7 +1711,14 @@ def _k_omega_model(o: Options) -> Section:
         "$\\varkappa = 0.41$ and $a_1 = 0.31$. The production of $k$ is limited, as the "
         "Resource recommends: `KOmegaSST(production_limiter = false)` takes "
         "$P_k = \\nu_t \\dot{\\gamma}^2$. Away from every wall, $d = \\infty$, $F_1$ and $F_2$ "
-        "vanish.")
+        "vanish. "
+        + ("`limiter = :strain` limits $\\nu_t$ by $\\dot{\\gamma}$ in place of the vorticity's "
+           "magnitude, Menter's (1994) own: the two agree in a parallel shear flow, but where the "
+           "vorticity passes through zero in a fluid still strained, as behind an inflow, the "
+           "vorticity leaves $\\nu_t$ a sharp peak that can keep the flow from settling. The "
+           "2003 model's other changes are left out." if strained else
+           "`KOmegaSST(limiter = :strain)` limits $\\nu_t$ by $\\dot{\\gamma}$ in place of "
+           "$\\Omega$, as Menter, Kuntz & Langtry (2003) have it."))
 
 
 def _spalart_allmaras_model(o: Options) -> Section:

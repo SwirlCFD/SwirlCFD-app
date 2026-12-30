@@ -114,6 +114,16 @@ def test_a_script_of_large_eddy_simulation_gives_its_model_and_step():
         me.Options(problem="cube", subgrid="vreman", time_scheme="rk3"))
 
 
+def test_a_script_gives_sst_the_strain_rate_s_limiter():
+    for setup, model in (({}, "KOmegaSST(; limiter = :strain)"),
+                         ({"problem": "turbulent_channel"}, "KOmegaSST(; limiter = :strain)"),
+                         ({"problem": "heated_cavity"}, "KOmegaSST(; limiter = :strain)"),
+                         ({"west": "inflow"}, "KOmegaSST(; bcs, limiter = :strain)")):
+        strain = js.script(me.Options(viscosity="sst", limiter="strain", **setup))
+        assert model in strain
+    assert "KOmegaSST()" in js.script(me.Options(viscosity="sst"))
+
+
 def test_a_gpu_s_script_differs_only_in_the_device():
     # CI has no GPU, but runs the CPU's script, whose other lines are the same
     for setup in ({}, {"problem": "heated_cavity", "x_spacing": "both"}, {"problem": "beltrami"},
@@ -406,11 +416,12 @@ def test_the_explicit_schemes_take_smaller_steps_on_clustered_cells(problem, x, 
 ])
 def test_the_cavity_with_an_inflow_takes_steps_of_its_own(x, y, steps):
     # Its models that resolve the viscous sublayer take a larger eddy viscosity than the
-    # closed cavity's; an inflow leaves SST out
-    for model in set(me.RESOLVING_MODELS) - {"sst"}:
+    # closed cavity's
+    for model in me.RESOLVING_MODELS:
         for scheme, step in steps.items():
             options = me.Options(viscosity=model, time_scheme=scheme, x_spacing=x,
-                                 y_spacing=y, west="inflow")
+                                 y_spacing=y, west="inflow",
+                                 limiter="strain" if model == "sst" else "vorticity")
             assert me.normalise(options) == options
             code = js.script(options)
             assert f"; dt = {step}, tol = 1e-6)" in code

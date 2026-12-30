@@ -114,8 +114,8 @@ TURBULENT_FLOWS = ({}, {"ramp": True}, {"east": "outflow"},
                    {"south": "moving", "east": "periodic", "north": "free_slip",
                     "west": "periodic"},
                    dict.fromkeys(me.SIDES, "periodic"))
-#: The flows with an inflow, which the models that resolve the viscous sublayer alone take,
-#: SST aside
+#: The flows with an inflow, which the models that resolve the viscous sublayer alone take, SST
+#: limited by the strain rate
 RESOLVING_INFLOWS = ({"east": "outflow", "north": "no_slip", "west": "inflow"}, {"west": "inflow"})
 
 
@@ -133,8 +133,9 @@ def turbulence_setups():
     found += [me.Options(viscosity="k_epsilon", discretization=name)
               for name in ("mac4", "dgsem")]
     found += [me.Options(viscosity=model, **flow) for model in me.RESOLVING_MODELS
-              for flow in TURBULENT_FLOWS + RESOLVING_INFLOWS
-              if model != "sst" or flow not in RESOLVING_INFLOWS]
+              for flow in TURBULENT_FLOWS + RESOLVING_INFLOWS]
+    found += [me.Options(viscosity="sst", limiter="strain", **flow)
+              for flow in ({}, {"problem": "turbulent_channel"}, {"problem": "heated_cavity"})]
     found += [me.Options(viscosity=model, time_scheme=scheme) for model in me.RESOLVING_MODELS
               for scheme in me.TIME_SCHEMES]
     return tuple(dict.fromkeys(me.normalise(options) for options in found))
@@ -317,9 +318,10 @@ def test_the_setups_are_every_pairing_of_the_sides_with_or_without_a_scalar():
     assert len(setups()) == flows + with_scalar == 98574
     # and each with any of the viscosities but a turbulence model, and a density that is
     # constant, prescribed, or, with a scalar that does not push the flow, a function of it;
-    # or, without a scalar, with a turbulence model, of constant density: k-ε and SST without
-    # an inflow, 20 south-north pairs that are not periodic and 16 east-west ones, and the
-    # other models that resolve the viscous sublayer with any
+    # or, without a scalar, with a turbulence model, of constant density: k-ε, and SST limited by
+    # the vorticity, without an inflow, 20 south-north pairs that are not periodic and 16
+    # east-west ones, and the models that resolve the viscous sublayer, SST limited by the
+    # strain rate, with any
     buoyant = sum(options.buoyancy for options in setups())
     densities = 2 * flows + 3 * (with_scalar - buoyant) + buoyant
     on_uniform_cells = me.all_options(problem="cavity", x_spacing="uniform", y_spacing="uniform",
@@ -327,7 +329,7 @@ def test_the_setups_are_every_pairing_of_the_sides_with_or_without_a_scalar():
                                       time_scheme="rk3cn", second_scalar=False, body="none",
                                       steady=False, device="cpu")
     laminar = len(me.VISCOSITIES) - len(me.TURBULENCE_MODELS)
-    turbulent = 2 * (20 + 1) * (16 + 1) + (len(me.RESOLVING_MODELS) - 1) * flows
+    turbulent = 2 * (20 + 1) * (16 + 1) + len(me.RESOLVING_MODELS) * flows
     assert sum(1 for _ in on_uniform_cells) == laminar * densities + turbulent
     # by each discretization
     # and on any of the five spacings along each direction, whatever the rest
@@ -859,13 +861,37 @@ def test_k_and_epsilon_take_a_condition_on_each_side(side, condition, expected):
     assert "`Dirichlet((s, t) -> k)`" not in conditions.text
 
 
-@pytest.mark.parametrize("model", ["k_epsilon", "sst"])
-def test_an_inflow_leaves_the_k_epsilon_model_and_sst_out(model):
-    assert model in me.choices("viscosity", me.Options(east="outflow"))
-    assert model not in me.choices("viscosity", me.Options(west="inflow"))
-    assert me.normalise(me.Options(viscosity=model, west="inflow")).viscosity == "constant"
-    assert {"k_omega", "spalart_allmaras", *me.LOW_RE_MODELS} <= set(
-        me.choices("viscosity", me.Options(west="inflow")))
+def test_an_inflow_leaves_the_k_epsilon_model_out():
+    assert "k_epsilon" in me.choices("viscosity", me.Options(east="outflow"))
+    assert "k_epsilon" not in me.choices("viscosity", me.Options(west="inflow"))
+    assert me.normalise(me.Options(viscosity="k_epsilon", west="inflow")).viscosity == "constant"
+    assert set(me.RESOLVING_MODELS) <= set(me.choices("viscosity", me.Options(west="inflow")))
+
+
+def test_sst_limits_its_eddy_viscosity_by_the_vorticity_or_the_strain_rate():
+    for setup in ({}, {"problem": "turbulent_channel"}, {"problem": "heated_cavity"},
+                  {"discretization": "dgsem"}):
+        vorticity = me.normalise(me.Options(viscosity="sst", **setup))
+        strain = me.normalise(replace(vorticity, limiter="strain"))
+        assert list(me.choices("limiter", vorticity)) == ["vorticity", "strain"]
+        assert (vorticity.limiter, strain.limiter) == ("vorticity", "strain")
+        before, after = (section(options, "Turbulence model") for options in (vorticity, strain))
+        assert r"\max(a_1 \omega, \Omega F_2)" in before.equations[2]
+        assert after.equations[2] == before.equations[2].replace(r"\Omega", r"\dot{\gamma}")
+        assert [found for found in before.symbols if found not in after.symbols] == [
+            me.SYMBOL_VORTICITY]
+        others = [[found for found in me.sections(options) if found.title != "Turbulence model"]
+                  for options in (vorticity, strain)]
+        assert others[0] == others[1]
+    assert me.choices("limiter", me.Options(viscosity="k_omega")) is None
+
+
+def test_with_an_inflow_sst_takes_the_strain_rate_alone():
+    # By the vorticity the flow from an inflow to an outflow never settles
+    for flow in RESOLVING_INFLOWS:
+        options = me.normalise(me.Options(viscosity="sst", **flow))
+        assert options.viscosity == "sst" and options.limiter == "strain"
+        assert list(me.choices("limiter", options)) == ["strain"]
 
 
 def test_mac2_steps_k_and_epsilon_after_the_flow_in_substeps():
@@ -1926,8 +1952,9 @@ def test_a_problem_of_the_package_sets_all_but_its_discretization():
                                or options.problem == "cylinder_channel" and options.case != "3"
                   else set())
         device = {"device"} if steady and options.problem != "cylinder_channel" else set()
+        limiter = {"limiter"} if options.viscosity == "sst" else set()
         assert shown == {"problem", *own, "discretization", "convection", "time_scheme",
-                         "x_spacing", "y_spacing", *steady, *device}
+                         "x_spacing", "y_spacing", *limiter, *steady, *device}
     # What the cavity's sidebar had goes back to its defaults, and comes back with the cavity
     picked = me.Options(problem="step", north="free_slip", scalar=True, viscosity="bingham",
                         periodic=True, x_spacing="both")
