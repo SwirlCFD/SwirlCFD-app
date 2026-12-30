@@ -154,7 +154,7 @@ script = "slow/step_re800.jl"
 sources_sha256 = "3640086506e3801b66b6ac709b93198180b5871e32bbc6b49093b96d7dedb13a"
 
 ["exact_solutions.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/exact_solutions.jl"
 sources_sha256 = "25b5582a08632bab7c71ed9c375f3aa412b48ed4ff021e382e531974bc181cf4"
 

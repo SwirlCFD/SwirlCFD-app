@@ -177,6 +177,8 @@ release notes.
 
 ### Changed
 
+- The exact solutions on the **Verification** page and the turbulent backward-facing step are rerun with
+  the package's newest limiters, with which van Leer's pressure error behind an inflow is far smaller.
 - The **Getting started** page names what the solver has gained: three dimensions, turbulence, two
   fluids, bodies in the flow, steady states and their stability, and GPUs.
 - The app, the package and its verification are now together in the GitHub organization

@@ -358,6 +358,9 @@ def test_the_exact_flows_converge_at_second_order_on_mac2_and_p_plus_1_on_the_dg
     ns, errors = va.series(exact, "n", "pressure", solution="MAC2 central", flow="Kovasznay (Re = 40)")
     _, away = va.series(exact, "n", "pressure_away", solution="MAC2 central", flow="Kovasznay (Re = 40)")
     assert va.observed(ns, errors)[-1] < 1.1 and va.observed(ns, away)[-1] > 1.85
+    # The limiter keeps its accuracy next to the inflow
+    _, limited = va.series(exact, "n", "pressure_away", solution="MAC2 van Leer", flow="Kovasznay (Re = 40)")
+    assert all(a < b for a, b in zip(limited, away))
 
 
 # ── turbulent flows ──────────────────────────────────────────────────────────
