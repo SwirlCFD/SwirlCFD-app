@@ -590,11 +590,11 @@ def test_the_verification_page_shows_the_orders_in_space_and_time():
     assert [header.value for header in at.main.header] == [
         "In space", "In time", "Flows with exact solutions", "With a turbulence model",
         "With a phase field", "Around an immersed body"]
-    # Velocity and pressure in space, the time schemes on three discretizations, each
+    # Velocity and pressure in space, and in time on three discretizations, each
     # turbulence model's fields, the phase field's with its two pairs of fluids, and
     # the cylinder at rest and turning
-    assert len(at.main.get("vega_lite_chart")) == 2 + 3 + 6 + 2 + 2
-    assert [tab.label for tab in at.main.tabs] == list(
+    assert len(at.main.get("vega_lite_chart")) == 2 + 6 + 6 + 2 + 2
+    assert [tab.label for tab in at.main.tabs] == ["Velocity", "Pressure"] + list(
         dict.fromkeys(va.read("exact_solutions.csv").column("solution"))) + [
         "k-ε", "Launder–Sharma", "Chien", "k-ω", "SST", "Spalart–Allmaras",
         "Equal densities", "Two fluids, density ratio 10", "At rest", "Turning"]
@@ -611,7 +611,11 @@ def test_the_verification_tables_hold_the_committed_errors():
                           flow="default")
     assert mac2["Velocity error, finest"] == f"{errors[-1]:.2e}"
     time, = [frame for frame in frames if "Scheme" in frame]
-    assert list(time["Formal order"])[:4] == ["1", "2", "3", "2"]
+    assert list(time["Formal orders"])[:4] == ["1, 1", "2, 2", "3, 2", "2, 2"]
+    for quantity in ("velocity", "pressure"):
+        _, errors = va.series(va.read("mms_time.csv"), "n", quantity, solution="MAC2 N=16",
+                              scheme="Euler")
+        assert time[f"{quantity.capitalize()} error"][0] == f"{errors[-1]:.2e}"
     exact = [frame for frame in frames if "Orders away" in frame]
     assert len(exact) == len(set(va.read("exact_solutions.csv").column("solution")))
     assert len(exact[0]) == 7

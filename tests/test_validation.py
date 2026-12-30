@@ -310,6 +310,13 @@ def test_each_time_scheme_keeps_its_order_on_each_discretization(solution, schem
     assert abs(va.observed(ns, errors)[-1] - order) < 0.1
 
 
+def test_the_pressure_is_second_order_in_time_with_every_scheme_but_euler():
+    time = va.read("mms_time.csv")
+    for solution, scheme in dict.fromkeys((row["solution"], row["scheme"]) for row in va.rows(time)):
+        ns, errors = va.series(time, "n", "pressure", solution=solution, scheme=scheme)
+        assert va.observed(ns, errors)[-1] == pytest.approx(1 if scheme == "Euler" else 2, abs=0.06)
+
+
 def test_the_exact_flows_converge_at_second_order_on_mac2_and_p_plus_1_on_the_dgsem():
     exact = va.read("exact_solutions.csv")
     for flow in dict.fromkeys(exact.column("flow")):

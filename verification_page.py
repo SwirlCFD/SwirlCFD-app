@@ -88,30 +88,44 @@ st.header("In time")
 st.markdown(
     "The transient manufactured flow, whose forcing varies in time, to T = 0.5 in n steps "
     "from each scheme's default step down, against a run in steps 16 times smaller on the same "
-    "grid, so that the error in space cancels. Euler is first order, AB2 second, RK3 third, and "
-    "RK3CN, which treats the viscous term by Crank–Nicolson, second:")
+    "grid, so that the error in space cancels. In velocity Euler is first order, AB2 second, RK3 "
+    "third, and RK3CN, which treats the viscous term by Crank–Nicolson, second; in pressure Euler "
+    "is first order and the others second:")
 time = va.read("mms_time.csv")
 grids = ("MAC2 N=16", "MAC4 N=16", "DGSEM K=4 p=3")
 frame = pd.DataFrame(va.rows(time))
-for column, grid in zip(st.columns(3), grids):
-    with column:
-        loglog(frame[frame["solution"] == grid], "dt", "velocity", "scheme", grid, "dt",
-               f"The largest error of u at T = 0.5 on {grid} against the step dt, on logarithmic "
-               "axes, one line for each time scheme: Euler's falls with dt, AB2's with dt², "
-               "RK3's with dt³ and RK3CN's between dt² and dt³ on these steps.", height=440)
-FORMAL = {"Euler": "1", "AB2": "2", "RK3": "3", "RK3CN": "2"}
+FALLS = {"velocity": "Euler's falls with dt, AB2's with dt², RK3's with dt³ and RK3CN's between dt² "
+                     "and dt³ on these steps.",
+         "pressure": "Euler's falls with dt and the others' with dt²."}
+for tab, quantity in zip(st.tabs(["Velocity", "Pressure"]), FALLS):
+    with tab:
+        for column, grid in zip(st.columns(3), grids):
+            with column:
+                loglog(frame[frame["solution"] == grid], "dt", quantity, "scheme", grid, "dt",
+                       f"The largest error of {'u' if quantity == 'velocity' else 'the pressure'} at "
+                       f"T = 0.5 on {grid} against the step dt, on logarithmic axes, one line for "
+                       f"each time scheme: {FALLS[quantity]}", height=440)
+#: The formal orders in velocity and in pressure.
+FORMAL = {"Euler": "1, 1", "AB2": "2, 2", "RK3": "3, 2", "RK3CN": "2, 2"}
 rows = []
 for solution, scheme in dict.fromkeys((row["solution"], row["scheme"]) for row in va.rows(time)):
     ns, e = va.series(time, "n", "velocity", solution=solution, scheme=scheme)
+    _, ep = va.series(time, "n", "pressure", solution=solution, scheme=scheme)
     rows.append({"Discretization": solution, "Scheme": scheme, "Steps": ", ".join(map(str, ns)),
-                 "Error, fewest steps": error(e[0]), "Error, most steps": error(e[-1]),
-                 "Orders": listed(va.observed(ns, e)), "Formal order": FORMAL[scheme]})
+                 "Velocity error": error(e[-1]),
+                 "Velocity orders": listed(va.observed(ns, e)),
+                 "Pressure error": error(ep[-1]),
+                 "Pressure orders": listed(va.observed(ns, ep)),
+                 "Formal orders": FORMAL[scheme]})
 st.dataframe(pd.DataFrame(rows), hide_index=True, height=36 * (len(rows) + 1) + 3)
 st.markdown(
-    "Each scheme keeps its order on every discretization. RK3CN is second order, but on the "
+    "The errors in the table are those of the most steps, and its formal orders the velocity's, then "
+    "the pressure's. Each scheme keeps its order on every discretization. RK3CN is second order, but in velocity on the "
     "coarsest grids' steps the third-order part of its error, from RK3, still outweighs the "
     "second-order part; on a grid twice as fine, whose default steps are half as large, its "
-    "second order shows.")
+    "second order shows. The projection finds a step's mean pressure, which `simulate` "
+    "extrapolates to the step's end from the last two steps': that makes it second order, with "
+    "RK3 too.")
 provenance("mms_time.csv")
 
 st.header("Flows with exact solutions")
