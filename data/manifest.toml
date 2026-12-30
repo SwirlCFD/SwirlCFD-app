@@ -268,6 +268,11 @@ package_version = "0.9.0"
 script = "slow/mixed_convection.jl"
 sources_sha256 = "eb78e6d36a42f844e8c3d91dfe68e66e3307f3d84c392b5883868afa00dbcf36"
 
+["mms_dgsem.csv"]
+package_version = "0.10.0-alpha"
+script = "slow/mms_dgsem.jl"
+sources_sha256 = "bb2653967861977796252563761f80d3bceb1535bb562d85cde133c3dd16102d"
+
 ["mms_phase_field.csv"]
 package_version = "0.9.0"
 script = "slow/mms_phase_field.jl"

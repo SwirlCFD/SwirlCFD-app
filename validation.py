@@ -386,6 +386,10 @@ FIELDS = {"velocity": "velocity", "pressure": "pressure", "k": "k", "epsilon": "
 #: The models of large-eddy simulation, as their results name them.
 LES_MODELS = {"none": "None", "smagorinsky": "Smagorinsky", "wale": "WALE", "vreman": "Vreman",
               "dynamic": "Dynamic Smagorinsky"}
+#: The studies of the DGSEM's models, as their table names them, and the degrees of its elements.
+DGSEM_STUDIES = TURBULENCE_MODELS | {"phase field": "Phase field", "two fluids": "Two fluids",
+                                     "3D walls": "3D, walls", "3D Beltrami": "3D, Beltrami"}
+DEGREES = (2, 3, 4)
 
 
 def cells(grid: str) -> str:
