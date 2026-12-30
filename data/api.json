@@ -664,7 +664,7 @@
     {
       "name": "DGSEM",
       "kind": "type",
-      "doc": "    DGSEM(K, p; x = UniformSpacing(), y = UniformSpacing())\n    DGSEM(Kx, Ky, p; x, y)\n\nThe nodal discontinuous Galerkin spectral element method on Kx × Ky elements (K × K), spaced\nalong x and y as the `Spacing`s say, with the velocity of degree `p` and the pressure of degree\np - 1. The velocity converges at order p + 1 on smooth flows.",
+      "doc": "    DGSEM(K, p; x = UniformSpacing(), y = UniformSpacing())\n    DGSEM(Kx, Ky, p; x, y)\n    DGSEM(Kx, Ky, Kz, p; x, y, z)\n\nThe nodal discontinuous Galerkin spectral element method on Kx × Ky elements (K × K), or on\nKx × Ky × Kz for a problem in 3D (K along every direction with `DGSEM(K, p)`), spaced along x, y\nand z as the `Spacing`s say, with the velocity of degree `p` and the pressure of degree\np - 1. The velocity converges at order p + 1 on smooth flows.",
       "supertype": "Discretization",
       "fields": [
         {
@@ -676,6 +676,11 @@
           "name": "Ky",
           "type": "Int64",
           "note": "and along y"
+        },
+        {
+          "name": "Kz",
+          "type": "Int64",
+          "note": "and along z, in 3D (0 if not given)"
         },
         {
           "name": "p",
@@ -706,6 +711,11 @@
           "name": "y",
           "type": "Spacing",
           "note": "and along y"
+        },
+        {
+          "name": "z",
+          "type": "Spacing",
+          "note": "and along z, in 3D"
         }
       ],
       "methods": [
@@ -717,20 +727,29 @@
           "doc": ""
         },
         {
-          "signature": "DGSEM(Kx, Ky, p, ξ, w, D, x, y)",
+          "signature": "DGSEM(Kx, Ky, Kz, p, ξ, w, D, x, y, z)",
           "keywords": [],
           "doc": ""
         },
         {
-          "signature": "DGSEM(Kx::Int64, Ky::Int64, p::Int64, ξ::Vector{Float64}, w::Vector{Float64}, D::Matrix{Float64}, x::Spacing, y::Spacing)",
+          "signature": "DGSEM(Kx::Int64, Ky::Int64, Kz::Int64, p::Int64, ξ::Vector{Float64}, w::Vector{Float64}, D::Matrix{Float64}, x::Spacing, y::Spacing, z::Spacing)",
           "keywords": [],
           "doc": ""
         },
         {
-          "signature": "DGSEM(Kx::Int64, Ky::Int64, p::Int64; x, y)",
+          "signature": "DGSEM(Kx::Int64, Ky::Int64, Kz::Int64, p::Int64; kw...)",
           "keywords": [
+            "kw..."
+          ],
+          "doc": ""
+        },
+        {
+          "signature": "DGSEM(Kx::Int64, Ky::Int64, p::Int64; Kz, x, y, z)",
+          "keywords": [
+            "Kz",
             "x",
-            "y"
+            "y",
+            "z"
           ],
           "doc": ""
         }
@@ -953,7 +972,7 @@
     {
       "name": "Extruded",
       "kind": "type",
-      "doc": "    Extruded(pb; Lz = 1.0)\n\nA problem in 2D extruded along z over the length Lz, periodic along it: its sides, its viscosity,\nits forcing, initial velocity and exact solution, with w = 0. A 2D flow solves the equations in 3D\nso, and `MAC2` in 3D then repeats `MAC2` in 2D (but for rounding), each z-plane a copy. A wall's\nvelocity along its side becomes the first of its two directions in 3D (x on south and north, y on\nwest and east). Sides with an inflow or an outflow are not offered in 3D.",
+      "doc": "    Extruded(pb; Lz = 1.0)\n\nA problem in 2D extruded along z over the length Lz, periodic along it: its sides, its viscosity,\nits forcing, initial velocity and exact solution, with w = 0. A 2D flow solves the equations in 3D\nso, and `MAC2` or the `DGSEM` in 3D then repeats itself in 2D (but for rounding), each z-plane a copy. A wall's\nvelocity along its side becomes the first of its two directions in 3D (x on south and north, y on\nwest and east). Sides with an inflow or an outflow are not offered in 3D.",
       "supertype": "Problem3D",
       "fields": [
         {
@@ -1468,7 +1487,7 @@
     {
       "name": "KOmega",
       "kind": "type",
-      "doc": "    KOmega(; βstar = 0.09, β0 = 0.0708, γ = 13 / 25, σk = 0.6, σω = 0.5, σd0 = 0.125, Clim = 7 / 8,\n           production_limiter = false, wall_treatment = true, scheme = VanLeer(), bcs = nothing,\n           initial = nothing, sources = nothing, exact = nothing)\n\nWilcox's (2006) k-ω model as NASA's Turbulence Modeling Resource (TMR) gives it (Wilcox2006):\n\n```\n∂k/∂t + ∇·(u k) = P - β* k ω + ∇·[(ν + σk k/ω) ∇k],\n∂ω/∂t + ∇·(u ω) = γ (ω/k) P - β ω² + (σd/ω) ∇k·∇ω + ∇·[(ν + σω k/ω) ∇ω],\n```\n\nwith `ν_t` = k/ω̂, the stress limiter `ω̂ = max(ω, Clim √(γ̇²/β*))`, P = `ν_t` γ̇², and σd = σd0\nwhere ∇k·∇ω > 0, zero elsewhere. In two dimensions β = β0 (Wilcox's fβ is 1). The constants are\n`β* = 0.09`, β0 = 0.0708, γ = 13/25, σk = 3/5, σω = 1/2, σd0 = 1/8 and Clim = 7/8. With\n`production_limiter`, k's production is `min(P, 20β* ω k)`, TMR's Wilcox2006-klim\n(ω's is not limited), which TMR finds makes very little difference.\n\n`wall_treatment` sets ω in the cells next to a no-slip wall. `scheme`, `bcs`, `initial`, `sources`\nand `exact` are as for `KEpsilon`, for the fields k and ω.",
+      "doc": "    KOmega(; βstar = 0.09, β0 = 0.0708, γ = 13 / 25, σk = 0.6, σω = 0.5, σd0 = 0.125, Clim = 7 / 8,\n           production_limiter = false, wall_treatment = true, scheme = VanLeer(), bcs = nothing,\n           initial = nothing, sources = nothing, exact = nothing)\n\nWilcox's (2006) k-ω model as NASA's Turbulence Modeling Resource (TMR) gives it (Wilcox2006):\n\n```\n∂k/∂t + ∇·(u k) = P - β* k ω + ∇·[(ν + σk k/ω) ∇k],\n∂ω/∂t + ∇·(u ω) = γ (ω/k) P - β ω² + (σd/ω) ∇k·∇ω + ∇·[(ν + σω k/ω) ∇ω],\n```\n\nwith `ν_t` = k/ω̂, the stress limiter `ω̂ = max(ω, Clim √(γ̇²/β*))`, P = `ν_t` γ̇², and σd = σd0\nwhere ∇k·∇ω > 0, zero elsewhere. In two dimensions β = β0 (Wilcox's fβ is 1). The constants are\n`β* = 0.09`, β0 = 0.0708, γ = 13/25, σk = 3/5, σω = 1/2, σd0 = 1/8 and Clim = 7/8. With\n`production_limiter`, k's production is `min(P, 20β* ω k)`, TMR's Wilcox2006-klim\n(ω's is not limited), which TMR finds makes very little difference.\n\n`wall_treatment` sets ω in the cells next to a no-slip wall, on the `DGSEM` at the nodes next to it.\n`scheme`, `bcs`, `initial`, `sources` and `exact` are as for `KEpsilon`, for the fields k and ω.",
       "supertype": "SwirlCFD.AbstractKOmega",
       "fields": [
         {
@@ -1573,7 +1592,7 @@
     {
       "name": "KOmegaSST",
       "kind": "type",
-      "doc": "    KOmegaSST(; σk1 = 0.85, σω1 = 0.5, β1 = 0.075, σk2 = 1.0, σω2 = 0.856, β2 = 0.0828, βstar = 0.09,\n              κ = 0.41, a1 = 0.31, production_limiter = true, limiter = :vorticity,\n              wall_treatment = true, scheme = VanLeer(), bcs = nothing, initial = nothing,\n              sources = nothing, exact = nothing)\n\nMenter's (1994) shear-stress transport (SST) model as TMR gives it (SST): Wilcox's (1988) k-ω model\nnear walls, blended into the k-ε model written for ω away from them,\n\n```\n∂k/∂t + ∇·(u k) = P_k - β* k ω + ∇·[(ν + σk ν_t) ∇k],\n∂ω/∂t + ∇·(u ω) = (γ/ν_t) P - β ω² + ∇·[(ν + σω ν_t) ∇ω] + 2 (1 - F1) (σω2/ω) ∇k·∇ω,\n```\n\nwith `ν_t` = a1 k/max(a1 ω, Ω F2), Ω the vorticity's magnitude, P = `ν_t` γ̇², and with\n`production_limiter` (the default, as TMR recommends) `P_k = min(P, 20β* ω k)`, else P. Each of σk,\nσω, β and γ blends its value near walls (set 1) with its value away from them (set 2), φ = F1\nφ1 + (1 - F1) φ2, through\n\n```\nF1 = tanh(arg1⁴),  arg1 = min(max(√k/(β* ω d), 500ν/(d² ω)), 4σω2 k/(CD d²)),\nCD = max(2σω2 ∇k·∇ω/ω, 10⁻²⁰),  F2 = tanh(arg2²),  arg2 = max(2√k/(β* ω d), 500ν/(d² ω)),\n```\n\nd being the distance to the nearest wall; away from every wall (d = ∞) both vanish. The constants\nare σk1 = 0.85, σω1 = 0.5, β1 = 0.075, σk2 = 1, σω2 = 0.856, β2 = 0.0828, `β* = 0.09`, κ = 0.41 and\na1 = 0.31, and `γi = βi/β* - σωi κ²/√β*`.\n\n`limiter = :strain` limits `ν_t` by the strain rate γ̇ in place of Ω, a1 k/max(a1 ω, γ̇ F2), as\nMenter, Kuntz & Langtry's (2003) SST does, whose other changes the model leaves out. The two agree\nin a parallel shear flow. Where the vorticity passes through zero in a fluid still strained, as in\nthe core behind an inflow, the `ν_t` limited by Ω rises to a sharp peak about that line, and a flow\nwhose turbulence is weak for its shear may then never settle; γ̇ does not vanish there.\n\n`wall_treatment` sets ω in the cells next to a no-slip wall. `scheme`, `bcs`, `initial`, `sources`\nand `exact` are as for `KEpsilon`, for the fields k and ω.",
+      "doc": "    KOmegaSST(; σk1 = 0.85, σω1 = 0.5, β1 = 0.075, σk2 = 1.0, σω2 = 0.856, β2 = 0.0828, βstar = 0.09,\n              κ = 0.41, a1 = 0.31, production_limiter = true, limiter = :vorticity,\n              wall_treatment = true, scheme = VanLeer(), bcs = nothing, initial = nothing,\n              sources = nothing, exact = nothing)\n\nMenter's (1994) shear-stress transport (SST) model as TMR gives it (SST): Wilcox's (1988) k-ω model\nnear walls, blended into the k-ε model written for ω away from them,\n\n```\n∂k/∂t + ∇·(u k) = P_k - β* k ω + ∇·[(ν + σk ν_t) ∇k],\n∂ω/∂t + ∇·(u ω) = (γ/ν_t) P - β ω² + ∇·[(ν + σω ν_t) ∇ω] + 2 (1 - F1) (σω2/ω) ∇k·∇ω,\n```\n\nwith `ν_t` = a1 k/max(a1 ω, Ω F2), Ω the vorticity's magnitude, P = `ν_t` γ̇², and with\n`production_limiter` (the default, as TMR recommends) `P_k = min(P, 20β* ω k)`, else P. Each of σk,\nσω, β and γ blends its value near walls (set 1) with its value away from them (set 2), φ = F1\nφ1 + (1 - F1) φ2, through\n\n```\nF1 = tanh(arg1⁴),  arg1 = min(max(√k/(β* ω d), 500ν/(d² ω)), 4σω2 k/(CD d²)),\nCD = max(2σω2 ∇k·∇ω/ω, 10⁻²⁰),  F2 = tanh(arg2²),  arg2 = max(2√k/(β* ω d), 500ν/(d² ω)),\n```\n\nd being the distance to the nearest wall; away from every wall (d = ∞) both vanish. The constants\nare σk1 = 0.85, σω1 = 0.5, β1 = 0.075, σk2 = 1, σω2 = 0.856, β2 = 0.0828, `β* = 0.09`, κ = 0.41 and\na1 = 0.31, and `γi = βi/β* - σωi κ²/√β*`.\n\n`limiter = :strain` limits `ν_t` by the strain rate γ̇ in place of Ω, a1 k/max(a1 ω, γ̇ F2), as\nMenter, Kuntz & Langtry's (2003) SST does, whose other changes the model leaves out. The two agree\nin a parallel shear flow. Where the vorticity passes through zero in a fluid still strained, as in\nthe core behind an inflow, the `ν_t` limited by Ω rises to a sharp peak about that line, and a flow\nwhose turbulence is weak for its shear may then never settle; γ̇ does not vanish there.\n\n`wall_treatment` sets ω in the cells next to a no-slip wall, on the `DGSEM` at the nodes next to it.\n`scheme`, `bcs`, `initial`, `sources` and `exact` are as for `KEpsilon`, for the fields k and ω.",
       "supertype": "SwirlCFD.AbstractKOmega",
       "fields": [
         {
@@ -2683,7 +2702,7 @@
     {
       "name": "Problem3D",
       "kind": "abstract type",
-      "doc": "    Problem3D <: Problem\n\nA problem in 3D, on the box [0, Lx] × [0, Ly] × [0, Lz] with `(Lx, Ly, Lz) = domain(pb)`, the unit\ncube by default. It has six sides, `back` (z = 0) and `front` (z = Lz) besides the four of 2D, and\nits functions take positions as `x, y, z` and give velocities as `(u, v, w)`. `MAC2` solves it.",
+      "doc": "    Problem3D <: Problem\n\nA problem in 3D, on the box [0, Lx] × [0, Ly] × [0, Lz] with `(Lx, Ly, Lz) = domain(pb)`, the unit\ncube by default. It has six sides, `back` (z = 0) and `front` (z = Lz) besides the four of 2D, and\nits functions take positions as `x, y, z` and give velocities as `(u, v, w)`. `MAC2` and the `DGSEM` solve it.",
       "supertype": "Problem",
       "fields": [],
       "methods": []
@@ -3025,7 +3044,7 @@
     {
       "name": "SpalartAllmaras",
       "kind": "type",
-      "doc": "    SpalartAllmaras(; cb1 = 0.1355, σ = 2 / 3, cb2 = 0.622, κ = 0.41, cw2 = 0.3, cw3 = 2.0,\n                    cv1 = 7.1, ct3 = 1.2, ct4 = 0.5, scheme = VanLeer(), bcs = nothing,\n                    initial = nothing, sources = nothing, exact = nothing)\n\nSpalart and Allmaras's (1992) one-equation model as NASA's Turbulence Modeling Resource (TMR) gives\nit (SA): a working viscosity ν̃, equal to `ν_t` away from walls, is carried by the mean flow and\ndiffused, and the state holds it as (ν̃ = ...,):\n\n```\n∂ν̃/∂t + ∇·(u ν̃) = cb1 (1 - ft2) S̃ ν̃ - (cw1 fw - (cb1/κ²) ft2) (ν̃/d)²\n                    + (1/σ) [∇·((ν + ν̃) ∇ν̃) + cb2 |∇ν̃|²],\n```\n\nwith `ν_t` = ν̃ fv1, fv1 = χ³/(χ³ + cv1³) and χ = ν̃/ν; S̃ = Ω + S̄, Ω the vorticity's magnitude,\nS̄ = ν̃ fv2/(κ² d²), fv2 = 1 - χ/(1 + χ fv1) and d the distance to the nearest wall; fw = g\n((1 + cw3⁶)/(g⁶ + cw3⁶))^(1/6), g = r + cw2 (r⁶ - r), r = min(ν̃/(S̃ κ² d²), 10); and ft2 = ct3\nexp(-ct4 χ²). Where S̄ < -c2 Ω, S̃ = Ω + Ω (c2² Ω + c3 S̄)/((c3 - 2c2) Ω - S̄) instead\n(TMR's note 1(c), after Allmaras, Johnson & Spalart 2012, with c2 = 0.7 and c3 = 0.9), which keeps\nS̃ positive where Ω is; where S̃ vanishes, r = 10. Away from every wall (d = ∞) S̄ and the\ndestruction vanish. The constants are cb1 = 0.1355, σ = 2/3, cb2 = 0.622, κ = 0.41,\ncw1 = cb1/κ² + (1 + cb2)/σ, cw2 = 0.3, cw3 = 2, cv1 = 7.1, ct3 = 1.2 and ct4 = 0.5; ct3 = 0 is TMR's\nSA-noft2. ν̃ grows linearly from zero on a no-slip wall, on grids whose cells next to it have their\ncentres at y⁺ of about 1 or less.\n\nν̃ takes, on each side, the condition of `bcs`, by default the flow's: periodic where the flow is,\nzero on a no-slip wall, and no flux through a free-slip wall or an outflow. An inflow needs its\nvalue there, which TMR puts at 3ν to 5ν in a free stream: give `bcs = (ν̃ = sides,)`, sides a\nNamedTuple of `Dirichlet`, `Neumann` or `Periodic` for south, east, north and west. `initial` gives\nν̃ at t = 0, (ν̃ = f,) with f(x, y) or a number, by default the k-ε models' `ν_t`, uniform at\nk₀ = 1.5 (0.05 U)² and a length of 7% of the domain's smaller side ℓ: ν̃₀ = Cμ^(1/4) √k₀ 0.07 ℓ.\n`sources` adds (ν̃ = f,) with f(x, y, t) to its equation, and `exact` gives its exact solution, for\nmanufactured solutions. `scheme` convects it, van Leer's limiter by default.",
+      "doc": "    SpalartAllmaras(; cb1 = 0.1355, σ = 2 / 3, cb2 = 0.622, κ = 0.41, cw2 = 0.3, cw3 = 2.0,\n                    cv1 = 7.1, ct3 = 1.2, ct4 = 0.5, scheme = VanLeer(), bcs = nothing,\n                    initial = nothing, sources = nothing, exact = nothing)\n\nSpalart and Allmaras's (1992) one-equation model as NASA's Turbulence Modeling Resource (TMR) gives\nit (SA): a working viscosity ν̃, equal to `ν_t` away from walls, is carried by the mean flow and\ndiffused, and the state holds it as (ν̃ = ...,):\n\n```\n∂ν̃/∂t + ∇·(u ν̃) = cb1 (1 - ft2) S̃ ν̃ - (cw1 fw - (cb1/κ²) ft2) (ν̃/d)²\n                    + (1/σ) [∇·((ν + ν̃) ∇ν̃) + cb2 |∇ν̃|²],\n```\n\nwith `ν_t` = ν̃ fv1, fv1 = χ³/(χ³ + cv1³) and χ = ν̃/ν; S̃ = Ω + S̄, Ω the vorticity's magnitude,\nS̄ = ν̃ fv2/(κ² d²), fv2 = 1 - χ/(1 + χ fv1) and d the distance to the nearest wall; fw = g\n((1 + cw3⁶)/(g⁶ + cw3⁶))^(1/6), g = r + cw2 (r⁶ - r), r = min(ν̃/(S̃ κ² d²), 10); and ft2 = ct3\nexp(-ct4 χ²). Where S̄ < -c2 Ω, S̃ = Ω + Ω (c2² Ω + c3 S̄)/((c3 - 2c2) Ω - S̄) instead\n(TMR's note 1(c), after Allmaras, Johnson & Spalart 2012, with c2 = 0.7 and c3 = 0.9), which keeps\nS̃ positive where Ω is; where S̃ vanishes, r = 10. Away from every wall (d = ∞) S̄ and the\ndestruction vanish. The constants are cb1 = 0.1355, σ = 2/3, cb2 = 0.622, κ = 0.41,\ncw1 = cb1/κ² + (1 + cb2)/σ, cw2 = 0.3, cw3 = 2, cv1 = 7.1, ct3 = 1.2 and ct4 = 0.5; ct3 = 0 is TMR's\nSA-noft2. ν̃ grows linearly from zero on a no-slip wall, on grids whose cells next to it have their\ncentres at y⁺ of about 1 or less.\n\nν̃ takes, on each side, the condition of `bcs`, by default the flow's: periodic where the flow is,\nzero on a no-slip wall, and no flux through a free-slip wall or an outflow. An inflow needs its\nvalue there, which TMR puts at 3ν to 5ν in a free stream: give `bcs = (ν̃ = sides,)`, sides a\nNamedTuple of `Dirichlet`, `Neumann` or `Periodic` for south, east, north and west. `initial` gives\nν̃ at t = 0, (ν̃ = f,) with f(x, y) or a number, by default the k-ε models' `ν_t`, uniform at\nk₀ = 1.5 (0.05 U)² and a length of 7% of the domain's smaller side ℓ: ν̃₀ = Cμ^(1/4) √k₀ 0.07 ℓ.\n`sources` adds (ν̃ = f,) with f(x, y, t) to its equation, and `exact` gives its exact solution, for\nmanufactured solutions. `scheme` convects it on MAC2, van Leer's limiter by default.\n\nOn the DGSEM a polynomial may undershoot zero: there ν̃ follows Allmaras, Johnson & Spalart's (2012)\ncontinuation of the model below zero, with `ν_t` = 0.",
       "supertype": "TurbulenceModel",
       "fields": [
         {
@@ -3304,7 +3323,7 @@
     {
       "name": "TurbulenceModel",
       "kind": "abstract type",
-      "doc": "    TurbulenceModel <: ViscosityModel\n\nA closure of the Reynolds-averaged equations by an eddy viscosity `ν_t`, computed from fields that\nthe flow carries: `KEpsilon`, `LaunderSharmaKEpsilon`, `ChienKEpsilon`, `KOmega`, `KOmegaSST` or\n`SpalartAllmaras`. `WithViscosity(pb, model)` gives any problem one, on `MAC2` in 2D. `Euler`, `AB2`\nand `RK3` need `dt` with it; `RK3CN` does not.",
+      "doc": "    TurbulenceModel <: ViscosityModel\n\nA closure of the Reynolds-averaged equations by an eddy viscosity `ν_t`, computed from fields that\nthe flow carries: `KEpsilon`, `LaunderSharmaKEpsilon`, `ChienKEpsilon`, `KOmega`, `KOmegaSST` or\n`SpalartAllmaras`. `WithViscosity(pb, model)` gives any problem one, on `MAC2` in 2D, and on the\n`DGSEM` too, but for `KEpsilon`'s wall functions. `Euler`, `AB2` and `RK3` need `dt` with it; `RK3CN` does not.",
       "supertype": "ViscosityModel",
       "fields": [],
       "methods": []
@@ -3935,12 +3954,17 @@
     {
       "name": "chemical_potential",
       "kind": "function",
-      "doc": "    chemical_potential(state, pb, name)\n\nThe chemical potential of the phase field `name` at the centres of the cells, without ghosts.",
+      "doc": "    chemical_potential(state, pb, name)\n\nWith a state of the `DGSEM`, the chemical potential of the phase field `name` at its nodes.\n\n    chemical_potential(state, pb, name)\n\nThe chemical potential of the phase field `name` at the centres of the cells, without ghosts.",
       "supertype": "",
       "fields": [],
       "methods": [
         {
           "signature": "chemical_potential(st::Fields, pb::Problem, name::Symbol)",
+          "keywords": [],
+          "doc": ""
+        },
+        {
+          "signature": "chemical_potential(st::SwirlCFD.DGState, pb::Problem, name::Symbol)",
           "keywords": [],
           "doc": ""
         }
@@ -4414,7 +4438,7 @@
     {
       "name": "wall_shear_stress",
       "kind": "function",
-      "doc": "    wall_shear_stress(state, pb, side)\n    wall_shear_stress(state, pb, n, side)\n\nThe shear stress of the fluid on a no-slip wall along it, per unit density, on MAC2: on a `side` of\nthe domain, or of the `n`-th solid block of `solids(pb)`. It is given at the grid lines that end on\nthe wall, those at its two ends left out, and with a model's wall functions it is theirs.",
+      "doc": "    wall_shear_stress(state, pb, side)\n    wall_shear_stress(state, pb, n, side)\n\nThe shear stress of the fluid on a no-slip wall along it, per unit density: on a `side` of the domain,\nor on MAC2 of the `n`-th solid block of `solids(pb)`. MAC2 gives it at the grid lines that end on the\nwall, those at its two ends left out, and with a model's wall functions it is theirs; the DGSEM gives\nit at the nodes along the side.",
       "supertype": "",
       "fields": [],
       "methods": [
@@ -4427,6 +4451,11 @@
           "signature": "wall_shear_stress(st::Fields, pb::Problem, side::Symbol)",
           "keywords": [],
           "doc": ""
+        },
+        {
+          "signature": "wall_shear_stress(st::SwirlCFD.DGState, pb::Problem, side::Symbol)",
+          "keywords": [],
+          "doc": "The flux of the tangential velocity through the wall that the stress takes there: ν times its derivative into the fluid, less the penalty on its departure from the wall's velocity."
         }
       ]
     }
