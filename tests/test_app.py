@@ -829,11 +829,11 @@ def test_the_ramp_shows_only_with_the_lid():
     at = equations_page()
     assert options_shown(at) == {"south", "east", "north", "west", "ramp", "viscosity",
                                  "density", "scalar", "body", "discretization", "convection",
-                                 "time_scheme", "x_spacing", "y_spacing"}
+                                 "time_scheme", "x_spacing", "y_spacing", "steady"}
     choose(at, "north", "free_slip")
     assert options_shown(at) == {"south", "east", "north", "west", "viscosity",
                                  "density", "scalar", "body", "discretization", "convection",
-                                 "time_scheme", "x_spacing", "y_spacing"}
+                                 "time_scheme", "x_spacing", "y_spacing", "steady"}
 
 
 SCALAR_OPTIONS = {"scalar_south", "scalar_east", "scalar_north", "scalar_west", "source",
@@ -875,6 +875,8 @@ def test_a_problem_of_the_package_leaves_only_the_discretization_to_pick(problem
     assert not at.exception
     applying = {*own, "discretization", "convection", "time_scheme", "x_spacing", "y_spacing"}
     options = me.normalise(me.Options(problem=problem))
+    if me.choices("steady", options) is not None:
+        applying.add("steady")
     assert {name for name in me.OPTION_NAMES
             if me.choices(name, options) is not None} - {"problem"} == applying
     assert options_shown(at) == offered(options)

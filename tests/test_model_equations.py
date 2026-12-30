@@ -39,7 +39,7 @@ def setups():
     return tuple(me.all_options(problem="cavity", viscosity="constant", density="constant",
                                 second_scalar=False, body="none",
                                 discretization="mac2", convection="central", time_scheme="rk3cn",
-                                x_spacing="uniform", y_spacing="uniform"))
+                                x_spacing="uniform", y_spacing="uniform", steady=False))
 
 
 #: The models of a viscosity that varies with space and time or the strain rate, which
@@ -153,6 +153,22 @@ def body_setups():
     return tuple(me.normalise(options) for options in found)
 
 
+@lru_cache(maxsize=None)
+def steady_setups():
+    """The setups whose steady state and modes the page seeks: a cavity with each discretization
+    and scheme that takes them, flows of other sides, with scalars and a cylinder, and the
+    package's problems. julia/write_scripts.py takes them as candidates."""
+    found = [me.Options(steady=True, **changes) for changes in (
+        {}, {"time_scheme": "rk3"}, {"discretization": "mac4"}, {"discretization": "dgsem"},
+        {"east": "outflow", "north": "no_slip", "west": "inflow"}, {"scalar": True},
+        {"scalar": True, "buoyancy": True, "second_scalar": True}, {"body": "turning"},
+        {"problem": "step"}, {"problem": "cylinder_channel", "case": "2"},
+        {"problem": "heated_cavity"}, {"problem": "heated_cavity", "discretization": "dgsem"},
+        {"problem": "rayleigh_benard"})]
+    assert found == [me.normalise(options) for options in found]
+    return tuple(found)
+
+
 #: Each of the package's problems, in each of its variants, and the turbulent channel with
 #: each turbulence model.
 PROBLEM_VARIANTS = ({"problem": "step"}, {"problem": "step", "inlet": True},
@@ -197,7 +213,7 @@ def covering():
     """Every flow setup without a scalar and, with one, its sides all Dirichlet with a
     source and an initial value, all Neumann with buoyancy, mixed, and all Dirichlet with a
     source and buoyancy, and those of model_setups(), second_scalar_setups(),
-    turbulence_setups(), body_setups() and problem_setups(): every equation, text and symbol of the setups,
+    turbulence_setups(), body_setups(), problem_setups() and steady_setups(): every equation, text and symbol of the setups,
     in a twentieth of them (test_the_covering_setups_have_every_part)."""
     found = {}
     for options in setups():
@@ -209,7 +225,7 @@ def covering():
                            mixed, {"source": True, "buoyancy": True}):
                 found[me.normalise(replace(options, scalar=True, **scalar))] = None
     return (tuple(found) + model_setups() + second_scalar_setups() + turbulence_setups()
-            + body_setups() + problem_setups())
+            + body_setups() + problem_setups() + steady_setups())
 
 
 def cavities():
@@ -222,7 +238,7 @@ def sections_by_problem():
     """The distinct sections of the setups of each problem."""
     found: dict = {}
     for options in (setups() + model_setups() + second_scalar_setups() + turbulence_setups()
-                    + body_setups() + problem_setups()):
+                    + body_setups() + problem_setups() + steady_setups()):
         found.setdefault(options.problem, {}).update(dict.fromkeys(me.sections(options)))
     return {problem: tuple(sections) for problem, sections in found.items()}
 
@@ -292,7 +308,8 @@ def test_the_setups_are_every_pairing_of_the_sides_with_or_without_a_scalar():
     densities = 2 * flows + 3 * (with_scalar - buoyant) + buoyant
     on_uniform_cells = me.all_options(problem="cavity", x_spacing="uniform", y_spacing="uniform",
                                       discretization="mac2", convection="central",
-                                      time_scheme="rk3cn", second_scalar=False, body="none")
+                                      time_scheme="rk3cn", second_scalar=False, body="none",
+                                      steady=False)
     laminar = len(me.VISCOSITIES) - len(me.TURBULENCE_MODELS)
     turbulent = 2 * (20 + 1) * (16 + 1) + (len(me.RESOLVING_MODELS) - 1) * flows
     assert sum(1 for _ in on_uniform_cells) == laminar * densities + turbulent
@@ -310,7 +327,7 @@ def test_all_options_fixes_the_options_it_is_given_where_they_apply():
     fixed = list(me.all_options(problem="cavity", south="periodic", east="periodic", scalar=False,
                                 viscosity="constant", density="constant", body="none",
                                 discretization="mac2", convection="central", time_scheme="rk3cn",
-                                x_spacing="uniform", y_spacing="uniform"))
+                                x_spacing="uniform", y_spacing="uniform", steady=False))
     assert fixed == [me.Options(south="periodic", east="periodic", north="periodic",
                                 west="periodic")]
     # An option fixed where it does not apply keeps its default; a value ruled out, none
@@ -318,7 +335,7 @@ def test_all_options_fixes_the_options_it_is_given_where_they_apply():
                                viscosity="constant", density="constant", body="none",
                                discretization="mac2", convection="central", time_scheme="rk3cn",
                                x_spacing="uniform", y_spacing="uniform", south="no_slip",
-                               east="no_slip", west="no_slip")) == [
+                               east="no_slip", west="no_slip", steady=False)) == [
         me.Options(north="free_slip")]
     assert list(me.all_options(problem="cavity", density="scalar", scalar=False)) == []
 
@@ -606,8 +623,8 @@ def test_a_model_of_the_fluid_changes_only_the_momentum_balance():
                         after=re.sub(r"\(\d+\)", "(N)", section.after)) for section in found]
     # A problem of the package takes the fluid of its type
     for options in cavities():
-        if options.immersed:
-            continue                        # a cylinder takes a constant ν and ρ only
+        if options.immersed or options.steady:
+            continue                        # these take a constant ν and ρ only
         # MAC2 takes every model; another discretization says what is beyond it
         if (options.viscosity, options.density, options.discretization, options.convection,
                 options.time_scheme) != ("constant", "constant", "mac2", "central", "rk3cn"):
@@ -1344,6 +1361,40 @@ def test_the_runge_kutta_schemes_name_their_coefficients_and_safety():
                                         f"as here, and {central} with central convection.")
 
 
+def test_a_steady_state_and_its_modes_follow_the_other_sections():
+    for options in steady_setups():
+        assert not me.unsupported(options)
+        without = me.sections(replace(options, steady=False))
+        found = me.sections(options)
+        assert found[:len(without)] == without
+        assert [new.title for new in found[len(without):]] == [
+            "Steady state", "Stability of the steady state"]
+        assert "steady state" in me.summary(options)
+        assert "steady state" not in me.summary(replace(options, steady=False))
+        assert me.outline(options)["Discretization"].endswith(", steady state")
+    modes = section(me.Options(steady=True, scalar=True, buoyancy=True),
+                    "Stability of the steady state")
+    assert "The scalars' equations are linearized alike, and so is the buoyancy." in modes.after
+    assert "RK3's own steps" in section(me.Options(steady=True, time_scheme="rk3"),
+                                        "Stability of the steady state").after
+    layer = me.Options(problem="rayleigh_benard", steady=True)
+    assert "several steady states" in section(layer, "Steady state").after
+
+
+def test_a_steady_state_is_sought_only_where_the_package_solves_for_one():
+    for changes in ({"viscosity": "carreau"}, {"viscosity": "k_omega"}, {"density": "prescribed"},
+                    {"time_scheme": "euler"}, {"time_scheme": "ab2"},
+                    {"problem": "step", "inlet": True}, {"problem": "turbulent_channel"},
+                    {"problem": "static_drop"}, {"problem": "cylinder_channel", "case": "3"}):
+        options = me.Options(steady=True, **changes)
+        assert me.choices("steady", me.normalise(options)) is None
+        assert not me.normalise(options).steady
+    # Beyond the discretization the page says why, and leaves the sections out
+    beyond = me.Options(steady=True, scalar=True, discretization="mac4")
+    assert me.unsupported(beyond)
+    assert "Steady state" not in [found.title for found in me.sections(beyond)]
+
+
 def test_ab2_s_step_follows_the_convection_scheme():
     convective, joint = r"\left(\frac{\nu h_c^2}{2 U^4}\right)^{1/3}", r"\frac{4 U}{h_c} + "
     for scheme in me.CONVECTIONS:
@@ -1750,8 +1801,13 @@ def test_a_problem_of_the_package_sets_all_but_its_discretization():
                {"viscosity"} if options.problem in me.TURBULENT_PROBLEMS else
                {"periodic", "two_fluids", "interface"} if options.problem == "static_drop" else
                {"interface"} if options.immiscible else set())
+        steady = ({"steady"} if options.problem == "rayleigh_benard"
+                  or options.problem == "heated_cavity" and options.viscosity == "constant"
+                               or options.problem == "step" and not options.inlet
+                               or options.problem == "cylinder_channel" and options.case != "3"
+                  else set())
         assert shown == {"problem", *own, "discretization", "convection", "time_scheme",
-                         "x_spacing", "y_spacing"}
+                         "x_spacing", "y_spacing", *steady}
     # What the cavity's sidebar had goes back to its defaults, and comes back with the cavity
     picked = me.Options(problem="step", north="free_slip", scalar=True, viscosity="bingham",
                         periodic=True, x_spacing="both")

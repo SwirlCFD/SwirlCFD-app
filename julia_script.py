@@ -722,8 +722,9 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
            "shorter", "# than RK3's and RK3CN's"]
           if o.phase and o.discretization == "dgsem" and o.time_scheme in ("euler", "ab2")
           else []),
-        *_run(o, scheme, step, tend),
-        'println("steps: ", s.iters, ", time: ", s.t, ", max |div u|: ", s.divmax)',
+        *(_steady(o, scheme) if o.steady else [
+            *_run(o, scheme, step, tend),
+            'println("steps: ", s.iters, ", time: ", s.t, ", max |div u|: ", s.divmax)']),
         *(["# The force of the fluid on the cylinder",
            'println("force: ", body_force(s.state, pb))']
           if o.immersed and o.discretization == "mac2" else []),
@@ -773,6 +774,26 @@ def _run(o: me.Options, scheme: str, step: str, tend: float | None) -> list[str]
         "# To a steady state, or up to a time with tend = … in place of tol",
         f"s = simulate(pb, disc, {scheme}; {dt}{f'maxit = {maxit:_}, ' if maxit else ''}"
         f"tol = {TOLERANCE})"]
+
+
+def _steady(o: me.Options, scheme: str) -> list[str]:
+    """The lines that find a setup's steady state and its least stable modes."""
+    return [
+        "# The steady state, by a Newton–Krylov method: from = another run's state starts it from "
+        "there",
+        "s = steady_state(pb, disc; tol = 1e-9)",
+        'println("iterations: ", s.iters, ", residual: ", s.residual, ", max |div u|: ", '
+        "s.divmax)",
+        "# Its least stable modes, which grow as e^(λt): it is stable if every λ has a negative "
+        "real part",
+        *(["# In the step's long channel the default interval, 0.5, is too short to find them"]
+          if o.problem == "step" else []),
+        f"m = leading_modes(pb, disc, s.state; nev = 2, ts = {scheme}"
+        + (", interval = 10.0)" if o.problem == "step" else ")"),
+        "for λ in m.values",
+        '    println("growth rate: ", real(λ), ", angular frequency: ", imag(λ))',
+        "end",
+    ]
 
 
 def _wrap(text: str, width: int) -> list[str]:

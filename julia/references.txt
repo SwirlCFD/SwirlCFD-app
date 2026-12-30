@@ -138,6 +138,7 @@ StaticDrop:width
 SwirlCFD.bodies
 SwirlCFD.body_force
 SwirlCFD.cell_faces
+SwirlCFD.domain
 SwirlCFD.eddy_viscosity
 SwirlCFD.forcing
 SwirlCFD.lid_speed
@@ -158,5 +159,8 @@ TwoFluids:viscosities
 WithDensity.model
 WithScalars.scalars
 WithViscosity.model
+leading_modes:interval
+leading_modes:nev
 simulate:dt
 simulate:tend
+steady_state:maxit

@@ -18,6 +18,9 @@ release notes.
   scripts.
 - The DGSEM with a phase field, of one density or of two fluids, on the **Model equations** page:
   how it takes the Cahn–Hilliard term and the capillary force, and the scripts of its problems.
+- Steady states and their stability on the **Model equations** page: the equations of
+  `steady_state` and `leading_modes`, and a script that finds a setup's steady flow and its least
+  stable modes.
 - The default time steps of the solver's newest version on the **Model equations** page: AB2's own
   stability limit, the turbulent channel's step along its flow, and the DGSEM's steps. The scripts
   of the turbulent channel and step take AB2's longer steps, and RK3CN's default in the channel.
