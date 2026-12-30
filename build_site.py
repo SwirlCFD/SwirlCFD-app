@@ -51,7 +51,7 @@ SITE_CONFIG = {"client.toolbarMode": "viewer"}
 SITE = "https://swirlcfd.github.io/SwirlCFD-equations/"
 
 #: What a search result or a shared link says of the site.
-DESCRIPTION = ("The models of SwirlCFD, a Julia framework for 2D incompressible "
+DESCRIPTION = ("The models of SwirlCFD, a Julia package for incompressible "
                "flow: their equations, verification and validation. Runs in the browser.")
 
 #: The icon of the browser tab, there before Python loads: the app's own.
@@ -121,7 +121,7 @@ PAGE = """\
     <div class="loading" role="status" aria-live="polite">
       <div class="loading-spinner" aria-hidden="true"></div>
       <h1>SwirlCFD</h1>
-      <p>The models of a Julia framework for 2D incompressible flow.</p>
+      <p>The models of a Julia package for incompressible flow.</p>
       <p class="loading-note">Loading Python in your browser. The first visit takes up
         to a minute; later visits are quicker.</p>
     </div>
