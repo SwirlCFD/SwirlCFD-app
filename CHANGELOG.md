@@ -18,6 +18,9 @@ release notes.
   scripts.
 - The DGSEM with a phase field, of one density or of two fluids, on the **Model equations** page:
   how it takes the Cahn–Hilliard term and the capillary force, and the scripts of its problems.
+- The default time steps of the solver's newest version on the **Model equations** page: AB2's own
+  stability limit, the turbulent channel's step along its flow, and the DGSEM's steps. The scripts
+  of the turbulent channel and step take AB2's longer steps, and RK3CN's default in the channel.
 - The logo of SwirlCFD, a swirl drawn by the cells of a grid, at the top of every page, and as the
   icon of the browser tab with fewer cells.
 - Flows that play in the validation gallery, with a slider for the time: the two rising bubbles
