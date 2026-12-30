@@ -36,7 +36,8 @@ def candidates() -> tuple[me.Options, ...]:
     the package's example convects it."""
     flows = list(me.all_options(problem="cavity", scalar=False, viscosity="constant",
                                 density="constant", body="none", x_spacing="uniform",
-                                y_spacing="uniform", steady=False))
+                                y_spacing="uniform", steady=False,
+                                device="cpu"))
     neumann = {f"scalar_{side}": "neumann" for side in me.SIDES}
     mixed = {"scalar_east": "neumann", "scalar_west": "neumann"}
     scalars = [{"source": True, "initial": True}, neumann | {"buoyancy": True}, mixed,
