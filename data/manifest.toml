@@ -129,12 +129,12 @@ script = "slow/dam_break.jl"
 sources_sha256 = "b76b8538fcc9d4dbf91e72b5440f70aad32502c94d96801fd58a9ec51947a54c"
 
 ["driver_seegmiller_cf.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
 ["driver_seegmiller_profiles.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
@@ -509,27 +509,27 @@ script = "slow/turbulent_channel.jl"
 sources_sha256 = "3bbb33bfe0d92051c41687ad3f4c13f95397234c7e9613231940e0b5d7686454"
 
 ["turbulent_step.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
 ["turbulent_step_cf.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
 ["turbulent_step_peaks.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
 ["turbulent_step_profiles.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
 ["turbulent_step_references.csv"]
-package_version = "0.9.0"
+package_version = "0.10.0-alpha"
 script = "slow/turbulent_step.jl"
 sources_sha256 = "d4b93d1d3e3a8dbefc148462f33940e519f712e880810c3677e3dc788966ddfe"
 
