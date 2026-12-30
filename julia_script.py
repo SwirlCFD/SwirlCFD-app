@@ -69,6 +69,21 @@ _TURBULENT_DT = {
                       "both": {"euler": "5e-5", "ab2": "2.5e-5", "rk3": "6e-5"},
                       "one side": {"euler": "1.2e-5", "ab2": "6e-6", "rk3": "1.5e-5"}},
 }
+#: The same on the DGSEM, on elements of degree 4 for the grid's cells, from the spectral radii of
+#: its operators, for the range of ν + ν_t above: 1.28ν in the cavity and 2.1ν on elements
+#: clustered toward one side, 11ν with an inflow and 12ν on elements clustered so, and in the
+#: channel 143ν on 16 elements.
+_DGSEM_TURBULENT_DT = {
+    "cavity": {"uniform": {"euler": "2e-4", "ab2": "2e-4", "rk3": "2e-4"},
+               "both": {"euler": "2e-4", "ab2": "1e-4", "rk3": "2e-4"},
+               "one side": {"euler": "2e-5", "ab2": "1e-5", "rk3": "3e-5"}},
+    "inflow cavity": {"uniform": {"euler": "7e-5", "ab2": "3.5e-5", "rk3": "9e-5"},
+                      "both": {"euler": "2.5e-5", "ab2": "1.2e-5", "rk3": "3e-5"},
+                      "one side": {"euler": "4e-6", "ab2": "2e-6", "rk3": "5e-6"}},
+}
+_DGSEM_RESOLVING_DT = {"euler": "2e-6", "ab2": "1e-6", "rk3": "2.5e-6"}
+#: Launder & Sharma's model takes elements clustered more, whose narrowest are about half as wide.
+_DGSEM_LAUNDER_SHARMA_DT = {"euler": "6e-7", "ab2": "3e-7", "rk3": "8e-7"}
 #: When the flow of each problem with a turbulence model is steady, as RK3 finds it on the
 #: problem's grid of 64 cells. Where reaching it takes more steps of dt than simulate's
 #: 400 000, a run to it allows half as many again as it needs. In the tall cavity, on its
@@ -206,10 +221,30 @@ def _first_y_plus(cells: int) -> float:
     return 1000.0 * s
 
 
+#: Where the first of the velocity's nodes off its end lies in an element of degree 4, as a
+#: fraction of its width: (1 - √(3/7)) / 2.
+_FIRST_NODE = (1 - math.sqrt(3 / 7)) / 2
+
+
+def _dgsem_first_y_plus(o: me.Options, elements: int) -> float:
+    """y⁺ of the first nodes off the turbulent channel's walls, likewise, on elements."""
+    strength = _strength(o)
+    face = 1 + math.tanh(strength * (2 / elements - 1)) / math.tanh(strength)
+    return 1000.0 * face * _FIRST_NODE
+
+
+def _strength(o: me.Options) -> float:
+    """How strongly the cells or the elements of the turbulent channel cluster at its walls.
+    On the DGSEM Launder & Sharma's model needs the first nodes at y⁺ of about 1, where the
+    others do with 3."""
+    dgsem = o.discretization == "dgsem"
+    return 3.0 if dgsem and o.viscosity == "launder_sharma" else _RESOLVING
+
+
 def _spacing(o: me.Options, direction: str) -> str:
     spacing = getattr(o, f"{direction}_spacing")
     if spacing == "both":
-        strength = (_RESOLVING if direction == "y" and _resolves_sublayer(o) else
+        strength = (_strength(o) if direction == "y" and _resolves_sublayer(o) else
                     2.0 if o.turbulent_convection else 1.5)
         return f"ClusteredSpacing({strength})"
     if spacing == "mapped":
@@ -234,8 +269,14 @@ _CONVECTION_DT = "0.02"
 
 def _turbulent_dt(o: me.Options) -> str:
     """The step a script takes with a turbulence model, or none for RK3CN's default."""
+    dgsem = o.discretization == "dgsem" and not me.unsupported(o)
+    if dgsem and o.time_scheme == "rk3cn":
+        return ""
     if o.turbulent_convection:
         return _CONVECTION_DT
+    if dgsem and _resolves_sublayer(o):
+        return (_DGSEM_LAUNDER_SHARMA_DT if o.viscosity == "launder_sharma"
+                else _DGSEM_RESOLVING_DT)[o.time_scheme]
     if _resolves_sublayer(o):
         if o.viscosity == "sst" and o.time_scheme == "rk3":
             return _SST_RK3_DT
@@ -247,7 +288,7 @@ def _turbulent_dt(o: me.Options) -> str:
     # A spacing clustered toward one side has that side's name
     narrowest = ("one side" if spacings & set(me.SIDES) else
                  "both" if "both" in spacings else "uniform")
-    return _TURBULENT_DT[_flow(o)][narrowest][o.time_scheme]
+    return (_DGSEM_TURBULENT_DT if dgsem else _TURBULENT_DT)[_flow(o)][narrowest][o.time_scheme]
 
 
 def _cavity(o: me.Options, given: dict) -> str:
@@ -269,10 +310,12 @@ def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
         return ["# Schäfer & Turek's cylinder in a channel: case 1, 2 or 3",
                 f"pb = CylinderInChannel(case = {o.case})"]
     if o.problem == "turbulent_channel":
+        short = o.discretization == "dgsem" and o.resolving
         return ["# " + line for line in _wrap(
-            "The channel: Re_τ and its length L, between walls at y = 0 and y = 2, and "
-            + _MODEL_COMMENTS[o.viscosity], 90)] + [
-            "pb = TurbulentChannel(Re_τ = 1000.0, L = 1.0, "
+            "The channel: Re_τ and its length L, "
+            + ("short, as the flow is uniform along it, " if short else "")
+            + "between walls at y = 0 and y = 2, and " + _MODEL_COMMENTS[o.viscosity], 90)] + [
+            f"pb = TurbulentChannel(Re_τ = 1000.0, L = {0.2 if short else 1.0}, "
             f"model = {me.TURBULENCE_TYPES[o.viscosity]}())"]
     if o.problem == "turbulent_step":
         return ["# The step: Re, the lengths of the channel ahead of it and behind it, the "
@@ -474,6 +517,12 @@ def _problem(o: me.Options, cells: int, given: dict) -> list[str]:
     return lines
 
 
+def _channel_elements(cells: int) -> int:
+    """The DGSEM's elements across the channel in place of cells of MAC2's, for a model that
+    resolves the viscous sublayer: twice as many as another flow has."""
+    return max(cells // 4, 1)
+
+
 def _discretization(o: me.Options, cells: int) -> str:
     """MAC2 on cells × cells cells, or the step's, stretched as the setup has them; MAC4 on
     cells × cells; or the DGSEM on elements of degree 4, an eighth as many along y and as
@@ -483,6 +532,9 @@ def _discretization(o: me.Options, cells: int) -> str:
     nx, ny = _cells(o, cells)
     spacings = [f"{d} = {_spacing(o, d)}" for d in ("x", "y")
                 if getattr(o, f"{d}_spacing") != "uniform"]
+    if o.discretization == "dgsem" and _resolves_sublayer(o):
+        # One element along the channel, where the flow is uniform: on several a wave along it grows
+        return f"DGSEM(1, {_channel_elements(ny)}, 4; " + ",\n             ".join(spacings) + ")"
     if o.discretization == "dgsem":
         elements = max(ny // 8, 1)
         dgsem = f"DGSEM({max(elements * nx // ny, 1)}, {elements}, 4"
@@ -606,8 +658,13 @@ def benchmark_script(benchmark: str, cells: int, ra: float | None = None) -> str
 
 
 def _maxit(o: me.Options, dt: str) -> int | None:
-    """The most steps of a run to the steady state with the step dt, where simulate's
-    400 000 fall short: half as many again as it needs, rounded up to two figures."""
+    """The most steps of a run to the steady state with the step dt, or RK3CN's default in the
+    DGSEM's channel, where simulate's 400 000 fall short: half as many again as it needs,
+    rounded up to two figures."""
+    if not dt and o.discretization == "dgsem" and _resolves_sublayer(o):
+        dt = "1e-4" if o.viscosity == "launder_sharma" else "2e-4"
+    if not dt:
+        return None
     steps = 1.5 * _steady_by(o) / float(dt)
     if steps <= 400_000:
         return None
@@ -645,16 +702,24 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
             f"{_first_y_plus(_cells(o, cells)[1]):.2g}, which the model needs at about 1 or "
             "less", 90)
           if _resolves_sublayer(o) and o.discretization == "mac2"],
+        *["# " + line for line in _wrap(
+            "Elements of degree 4 clustered at the walls: the first nodes off them lie at y⁺ = "
+            f"{_dgsem_first_y_plus(o, _channel_elements(_cells(o, cells)[1])):.2g}, which the "
+            f"model needs at about {'1' if o.viscosity == 'launder_sharma' else '3'} or less", 90)
+          if _resolves_sublayer(o) and o.discretization == "dgsem"],
         f"disc = {_discretization(o, cells)}",
         *(["# A turbulence model's viscosity has no bounds known beforehand, so the explicit "
            "schemes", "# need dt: one within their limits over the range of ν + ν_t"]
           if explicit else []),
+        *(["# In the thin elements at the walls these limits are far below RK3CN's default step: a",
+           "# run to the steady state is for RK3CN"]
+          if explicit and o.discretization == "dgsem" and _resolves_sublayer(o) else []),
         *(["# RK3CN's default step, which the narrowest cells set, would take some 430 000 steps",
            "# to the steady state: this is the step of the package's example of the channel"]
           if step and not explicit and not o.turbulent_convection else []),
         *(["# RK3CN takes the step of the package's example of the tall cavity: its default "
            "follows", "# the cells at the walls"]
-          if o.turbulent_convection else []),
+          if o.turbulent_convection and step else []),
         *(["# Euler and AB2 convect φ by central differences stably only at a step that the "
            "phase", "# field's diffusion sets, far shorter than RK3's: a limiter, such as "
            "MAC2(…; scheme = VanLeer()),", "# lifts that bound"]
@@ -705,9 +770,9 @@ def _run(o: me.Options, scheme: str, step: str, tend: float | None) -> list[str]
             f"the run goes up to t = "
             f"{_DECAYED_TEND.removesuffix('.0')}, past the steady state the velocity reaches by "
             "t ≈ 22", 90)] + [f"s = simulate(pb, disc, {scheme}; {dt}tend = {_DECAYED_TEND})"]
-    maxit = _maxit(o, step) if step else None
+    maxit = _maxit(o, step)
     return ([f"# The flow is steady by t ≈ {_steady_by(o)}, and maxit allows half as "
-             "many steps of dt again as that takes"] if maxit else []) + [
+             "many steps" + (" of dt" if step else "") + " again as that takes"] if maxit else []) + [
         "# To a steady state, or up to a time with tend = … in place of tol",
         f"s = simulate(pb, disc, {scheme}; {dt}{f'maxit = {maxit:_}, ' if maxit else ''}"
         f"tol = {TOLERANCE})"]
