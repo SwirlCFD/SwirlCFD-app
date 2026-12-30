@@ -348,9 +348,10 @@ def _package_problem(o: me.Options, cells: int, given: dict) -> list[str]:
 
 def _phase_problem(o: me.Options, cells: int, given: dict) -> list[str]:
     """The lines that build one of the package's problems of two fluids: of a phase field, its
-    interface two cells wide, as the package's examples have it, or of a volume fraction or a
+    interface two cells wide, as the package's examples have it, or half an element, or of a volume fraction or a
     conservative level set, and the rest at its type's defaults."""
     width = f"width = 2 / {_cells(o, cells)[0]}"
+    wide = "half an element" if o.discretization == "dgsem" else "two cells"
     if o.problem == "dam_break":
         return ["# Martin & Moyce's dam break: the tank's length and height, in units of the "
                 "column's width a,",
@@ -364,7 +365,7 @@ def _phase_problem(o: me.Options, cells: int, given: dict) -> list[str]:
     if o.problem == "static_drop":
         comment = ("The drop: its radius R, the side L of the box, the fluids' viscosity, the "
                    "surface tension, "
-                   + ("the interface's width, two cells, and the mobility" if o.phase else
+                   + (f"the interface's width, {wide}, and the mobility" if o.phase else
                       "and a volume fraction" if o.vof else "and a conservative level set")
                    + (", in a periodic box" if o.periodic else "")
                    + (", and the two fluids, the drop's density and viscosity first"
@@ -381,7 +382,7 @@ def _phase_problem(o: me.Options, cells: int, given: dict) -> list[str]:
     if o.problem == "capillary_wave":
         return ["# The wave: its wavelength λ, the depth H of each fluid, its amplitude, the "
                 "fluids' viscosity,",
-                "# the surface tension, the interface's width, two cells, and the mobility",
+                f"# the surface tension, the interface's width, {wide}, and the mobility",
                 "pb = CapillaryWave(λ = 1.0, H = 1.5, amplitude = 0.01, viscosity = 1 / "
                 f"sqrt(3000), tension = 1.0,\n                   {width}, mobility = 1e-4)"]
     if o.problem == "rising_bubble" and o.vof:
@@ -391,12 +392,12 @@ def _phase_problem(o: me.Options, cells: int, given: dict) -> list[str]:
         return ["# Hysing et al.'s bubble: case 1 or 2, a conservative level set, and gravity",
                 "pb = RisingBubble(case = 1, level_set = true, gravity = 0.98)"]
     if o.problem == "rising_bubble":
-        return ["# Hysing et al.'s bubble: case 1 or 2, the interface's width, two cells, the "
-                "mobility and gravity",
+        return [f"# Hysing et al.'s bubble: case 1 or 2, the interface's width, {wide}, the",
+                "# mobility and gravity",
                 f"pb = RisingBubble(case = 1, {width}, mobility = 1e-6, gravity = 0.98)"]
     return ["# The instability: the Atwood number, the Reynolds number, the wave's amplitude, "
             "the surface",
-            "# tension, the interface's width, two cells, and the mobility",
+            f"# tension, the interface's width, {wide}, and the mobility",
             f"pb = RayleighTaylor(atwood = 0.5, reynolds = {given.get('re', 3000.0)}, "
             f"amplitude = 0.1, tension = 1e-3,\n                    {width}, mobility = 1e-4)"]
 
@@ -536,7 +537,8 @@ def _discretization(o: me.Options, cells: int) -> str:
         # One element along the channel, where the flow is uniform: on several a wave along it grows
         return f"DGSEM(1, {_channel_elements(ny)}, 4; " + ",\n             ".join(spacings) + ")"
     if o.discretization == "dgsem":
-        elements = max(ny // 8, 1)
+        # Twice as many for a phase field, whose interface is half an element wide
+        elements = max(ny // (4 if o.phase else 8), 1)
         dgsem = f"DGSEM({max(elements * nx // ny, 1)}, {elements}, 4"
         return dgsem + ("; " + ",\n             ".join(spacings) if spacings else "") + ")"
     if o.convection != "central":
@@ -723,8 +725,12 @@ def script(options: me.Options, cells: int | None = None, tend: float | None = N
         *(["# Euler and AB2 convect φ by central differences stably only at a step that the "
            "phase", "# field's diffusion sets, far shorter than RK3's: a limiter, such as "
            "MAC2(…; scheme = VanLeer()),", "# lifts that bound"]
-          if o.phase and o.time_scheme in ("euler", "ab2")
+          if o.phase and o.discretization == "mac2" and o.time_scheme in ("euler", "ab2")
           and o.convection in ("central", "blend") else []),
+        *(["# Euler and AB2 take a step that the phase field's diffusion sets, which may be far "
+           "shorter", "# than RK3's and RK3CN's"]
+          if o.phase and o.discretization == "dgsem" and o.time_scheme in ("euler", "ab2")
+          else []),
         *_run(o, scheme, step, tend),
         'println("steps: ", s.iters, ", time: ", s.t, ", max |div u|: ", s.divmax)',
         *(["# The force of the fluid on the cylinder",

@@ -125,8 +125,9 @@ def candidates() -> tuple[me.Options, ...]:
               for model in me.RESOLVING_MODELS for scheme in me.TIME_SCHEMES
               for name in ("mac2", "dgsem")]
     found += [me.Options(problem="turbulent_step", convection="van_leer")]
-    found += [me.Options(problem=problem, time_scheme=scheme) for problem in me.PHASE_PROBLEMS
-              for scheme in me.TIME_SCHEMES]
+    found += [me.Options(problem=problem, time_scheme=scheme, discretization=name)
+              for problem in me.PHASE_PROBLEMS for scheme in me.TIME_SCHEMES
+              for name in ("mac2", "dgsem")]
     found += [me.Options(problem=problem, interface=interface, time_scheme=scheme)
               for problem in ("static_drop", "rising_bubble") for interface in ("vof", "level_set")
               for scheme in me.TIME_SCHEMES]
