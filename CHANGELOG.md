@@ -235,6 +235,8 @@ release notes.
 
 ### Fixed
 
+- The TVD limiters on the **Model equations** page: how they continue the velocity beyond an inflow and
+  a free-slip wall, and compare slopes on stretched cells, as the solver now does.
 - A run takes the package's newest master, as the scripts and the API reference do: the
   first run after the app starts updates the package where juliacall's environment holds
   an older commit, on which a script that used a name added since failed.

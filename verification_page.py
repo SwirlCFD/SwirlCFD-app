@@ -80,8 +80,8 @@ st.markdown(
     "normal velocity of the wall cells, whose viscous stress shifts the pressure. Van Leer's "
     "limiter makes MAC2's errors larger, ten times as large on 16 × 16 cells, but they fall "
     "faster than second order on these grids, as the limiter acts on fewer cells the finer the "
-    "grid; it has no single formal order, falling back to upwind next to the walls, for want of "
-    "a value beyond them, and at the flow's extrema.")
+    "grid; it has no single formal order, falling back to upwind in flow away from "
+    "the walls and at the flow's extrema.")
 provenance("mms_space.csv")
 
 st.header("In time")
