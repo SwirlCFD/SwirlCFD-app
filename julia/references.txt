@@ -56,6 +56,7 @@ DifferentiallyHeatedCavity:H
 DifferentiallyHeatedCavity:Pr
 DifferentiallyHeatedCavity:Ra
 Dirichlet.value
+DynamicSmagorinsky:max_coefficient
 Extruded:Lz
 Inflow.velocity
 KEpsilon:C1
@@ -133,6 +134,8 @@ Scalar:initial
 Scalar:source
 Scalar:turbulent_prandtl
 ScalarDensity.f
+Smagorinsky:constant
+Smagorinsky:damping
 SpalartAllmaras:bcs
 SpalartAllmaras:cb1
 SpalartAllmaras:ct3
@@ -150,6 +153,7 @@ StaticDrop:width
 SwirlCFD.bodies
 SwirlCFD.body_force
 SwirlCFD.cell_faces
+SwirlCFD.channel_bulk
 SwirlCFD.domain
 SwirlCFD.eddy_viscosity
 SwirlCFD.forcing
@@ -164,10 +168,16 @@ TurbulentBackwardStep:Tu
 TurbulentBackwardStep:downstream
 TurbulentBackwardStep:ratio
 TurbulentBackwardStep:upstream
+TurbulentChannel3D:Lx
+TurbulentChannel3D:Lz
+TurbulentChannel3D:Re_τ
+TurbulentChannel3D:amplitude
 TurbulentChannel:L
 TurbulentChannel:Re_τ
 TwoFluids:densities
 TwoFluids:viscosities
+Vreman:constant
+WALE:constant
 WithDensity.model
 WithScalars.scalars
 WithViscosity.model

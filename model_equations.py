@@ -41,9 +41,17 @@ PROBLEMS = {
     "cube": "Lid-driven cube, in 3D",
     "beltrami": "Beltrami flow, in 3D",
     "extruded": "Lid-driven cavity extruded into 3D",
+    "les_channel": "Turbulent channel in 3D",
 }
+#: The models of large-eddy simulation, each of the eddies that the cells of a flow in 3D do
+#: not resolve.
+SUBGRID_MODELS = {"none": "None: every eddy resolved", "wale": "WALE",
+                  "smagorinsky": "Smagorinsky", "vreman": "Vreman",
+                  "dynamic": "Dynamic Smagorinsky"}
+SUBGRID_TYPES = {"wale": "WALE", "smagorinsky": "Smagorinsky", "vreman": "Vreman",
+                 "dynamic": "DynamicSmagorinsky"}
 #: The package's problems in 3D.
-SPATIAL_PROBLEMS = ("cube", "beltrami", "extruded")
+SPATIAL_PROBLEMS = ("cube", "beltrami", "extruded", "les_channel")
 #: The package's problems that buoyancy drives, whose type carries a temperature T.
 BUOYANT_PROBLEMS = ("heated_cavity", "rayleigh_benard")
 #: The package's turbulent problems, whose type carries a turbulence model.
@@ -192,6 +200,7 @@ class Options:
     interface: str = "phase_field"
     case: str = "1"
     regularized: bool = False
+    subgrid: str = "none"
     south: str = "no_slip"
     east: str = "no_slip"
     north: str = "moving"
@@ -268,6 +277,12 @@ class Options:
         return self.problem in SPATIAL_PROBLEMS
 
     @property
+    def les(self) -> bool:
+        """Whether a model of large-eddy simulation stands for the eddies the cells do not
+        resolve."""
+        return self.subgrid != "none"
+
+    @property
     def immersed(self) -> bool:
         """Whether the flow holds an immersed body, a cylinder whose surface the grid's lines
         need not follow: the channel's, or the one the visitor puts in the cavity."""
@@ -332,7 +347,8 @@ class Options:
             return "free_slip"
         if self.problem == "rayleigh_taylor" and side in ("east", "west"):
             return "periodic"
-        if self.problem == "beltrami":
+        if self.problem == "beltrami" or (self.problem == "les_channel"
+                                          and side in ("east", "west")):
             return "periodic"
         if self.problem in ("cube", "extruded") and side == "north":
             return "moving"
@@ -408,6 +424,8 @@ FLOWS = {
     "Two-phase: Dam break": Options(problem="dam_break", interface="vof",
                                     convection="van_leer"),
     "3D: Lid-driven cube": Options(problem="cube"),
+    "3D: Large eddies in a cube": Options(problem="cube", regularized=True, subgrid="dynamic"),
+    "3D: Large eddies in a channel": Options(problem="les_channel", subgrid="wale"),
     "3D: Beltrami flow": Options(problem="beltrami"),
     "3D: Cavity extruded along z": Options(problem="extruded"),
 }
@@ -454,6 +472,9 @@ def choices(name: str, options: Options) -> Optional[dict]:
         return CASES if options.problem == "cylinder_channel" else None
     if name == "regularized":
         return BOOLEAN if options.problem == "cube" else None
+    if name == "subgrid":
+        return (SUBGRID_MODELS if options.problem == "cube" else
+                _without(SUBGRID_MODELS, "none") if options.problem == "les_channel" else None)
     if name == "ends":
         return ENDS if options.problem == "heated_cavity" else None
     if name == "viscosity" and options.problem == "heated_cavity":
@@ -513,6 +534,9 @@ def choices(name: str, options: Options) -> Optional[dict]:
     if name == "discretization":
         return DISCRETIZATIONS
     if name == "time_scheme":
+        if options.les:
+            # Euler's and AB2's limits of the fluid's small viscosity are far shorter
+            return {name: TIME_SCHEMES[name] for name in ("rk3cn", "rk3")}
         if options.turbulent_convection:
             # The package's example's step, which the explicit schemes, held to the cells
             # 0.0026 wide at the walls, would take far shorter
@@ -637,7 +661,7 @@ def numbers(options: Options) -> dict[str, Number]:
     script's time steps and cells at the walls are worked out for them. Re sets the cavity's
     viscosity only where that is constant."""
     o = normalise(options)
-    if o.turbulent:
+    if o.turbulent or o.les:
         return {}
     found = dict(_PROBLEM_NUMBERS.get(o.problem, {}))
     if o.problem == "cavity" and o.viscosity == "constant":
@@ -674,7 +698,7 @@ def numbers_outline(options: Options, given: dict) -> str:
 
 _TRUE, _FALSE = "yes", "no"
 #: Every value each option that is not yes or no can take, in any setup.
-_ALL_VALUES = {"problem": PROBLEMS} | {side: CONDITIONS for side in SIDES} | {
+_ALL_VALUES = {"problem": PROBLEMS, "subgrid": SUBGRID_MODELS} | {side: CONDITIONS for side in SIDES} | {
     "ends": ENDS, "interface": INTERFACES, "case": CASES, "viscosity": VISCOSITIES,
     "density": DENSITIES, "body": BODIES, "discretization": DISCRETIZATIONS,
     "convection": CONVECTIONS,
@@ -2437,6 +2461,8 @@ def unsupported(options: Options) -> list[str]:
     reasons = []
     if o.spatial and o.discretization == "mac4":
         return [f"{name} takes problems in 2D only."]
+    if o.les and o.discretization == "dgsem":
+        return [f"{name} takes no large-eddy simulation, which MAC2 alone takes."]
     if o.discretization == "mac4":
         if not o.cavity_walls:
             reasons.append(f"{name} imposes the cavity's walls only.")
@@ -2869,7 +2895,7 @@ def _time_stepping(o: Options) -> Section:
             safety = (f"$\\sigma$ is {central} with central convection and {biased} with an "
                       "upwind-biased scheme. ")
         after = safety + after
-    if scheme == "rk3cn" and o.viscosity != "constant":
+    if scheme == "rk3cn" and (o.viscosity != "constant" or o.les):
         after += (" With a variable viscosity, RK3CN takes $\\nu_0 \\nabla^2 \\mathbf{u}$ "
                   "implicitly, $\\nu_0$ being 1.2 times the largest viscosity at the "
                   "substep's start, and the rest of the stress explicitly.")
@@ -2877,6 +2903,12 @@ def _time_stepping(o: Options) -> Section:
             and o.discretization == "dgsem":
         after += (" In the channel the script takes the default step, which the elements at its "
                   "walls set: much longer ones do not stay stable on the DGSEM.")
+    if o.les:
+        after += (" The eddy viscosity has no bounds known beforehand, so RK3 has no default step "
+                  "with it, and the script gives it one." if scheme == "rk3" else
+                  " In the channel the default step counts the narrow cells at the walls, which "
+                  "the flow hardly crosses: the script takes the package's example's, `dt = 0.005`."
+                  if o.problem == "les_channel" else "")
     if scheme != "rk3cn" and o.turbulent:
         after += (" A turbulence model's viscosity has no bounds known beforehand, so the "
                   "explicit schemes have no default step with one: `dt` gives the step, within "
@@ -3031,6 +3063,7 @@ SYMBOL_PERTURBATION = Symbol("a", "amplitude of the perturbation the temperature
                              "RayleighBenard:perturbation")
 #: The package's type of each problem.
 PROBLEM_TYPES = {"cube": "LidDrivenCavity3D", "beltrami": "BeltramiFlow", "extruded": "Extruded",
+                 "les_channel": "TurbulentChannel3D",
                  "step": "BackwardFacingStep", "heated_cavity": "DifferentiallyHeatedCavity",
                  "rayleigh_benard": "RayleighBenard", "turbulent_channel": "TurbulentChannel",
                  "turbulent_step": "TurbulentBackwardStep", "static_drop": "StaticDrop",
@@ -3102,11 +3135,15 @@ def _spatial_sections(o: Options) -> list[Section]:
     """A problem in 3D: the lid-driven cube, the Beltrami flow, or the cavity extruded."""
     if o.problem == "beltrami":
         return _beltrami_sections()
+    if o.problem == "les_channel":
+        return _les_channel_sections(o)
     extruded = o.problem == "extruded"
     kind = "LidDrivenCavity" if extruded else "LidDrivenCavity3D"
     made = ("`Extruded(pb; Lz)` takes a problem in 2D, here the lid-driven cavity, along $z$: the "
             "flow in 2D, with $w = 0$, solves these equations." if extruded else
-            "`LidDrivenCavity3D()` is the unit cube at $\\mathrm{Re} = 100$.")
+            "`LidDrivenCavity3D()` is the unit cube at $\\mathrm{Re} = 100$"
+            + ("; the script takes $\\mathrm{Re} = 12\\,000$, where the flow is turbulent, as "
+               "Bouffanais, Deville & Leriche (2007) do." if o.les else "."))
     lid = Symbol(r"U_{\mathrm{lid}}", "speed of the lid", f"{kind}:ulid")
     sizes = (Symbol("L_x", "width of the box", f"{kind}:Lx"),
              Symbol("L_y", "height of the box", f"{kind}:Ly"),
@@ -3114,12 +3151,13 @@ def _spatial_sections(o: Options) -> list[Section]:
     momentum = Section(
         "Mass and momentum",
         "An incompressible fluid fills the box $(0, L_x) \\times (0, L_y) \\times (0, L_z)$. "
-        + _FLOWS,
-        (r"\nabla \cdot \mathbf{u} = 0", _MOMENTUM + r"\nu \nabla^2 \mathbf{u}",
+        + _FLOWS + (_RESOLVED if o.les else ""),
+        (r"\nabla \cdot \mathbf{u} = 0",
+         _MOMENTUM + (_LES_STRESS if o.les else r"\nu \nabla^2 \mathbf{u}"),
          r"\nu = \frac{|U_{\mathrm{lid}}|}{\mathrm{Re}}"),
         (SYMBOL_U3, SYMBOL_P, SYMBOL_T, SYMBOL_NU, lid,
          Symbol(r"\mathrm{Re}", "Reynolds number, of the lid's speed and the unit of length",
-                f"{kind}:Re"), *sizes),
+                f"{kind}:Re"), *sizes, *(_LES_SYMBOLS if o.les else ())),
         "$\\nabla$ takes the derivatives along $x$, $y$ and $z$. " + made)
     initial = Section("Initial condition", f"The flow starts at rest, as `{kind}` has it.",
                       (r"\mathbf{u}(x, y, z, 0) = \mathbf{0}",), ())
@@ -3146,9 +3184,134 @@ def _spatial_sections(o: Options) -> list[Section]:
                    Symbol(r"\xi, \zeta", "position across the lid, from -1 to 1")]
         after = ("The regularized lid slows to rest at its edges, with its first derivatives: the "
                  "velocity has no jump there, as Bouffanais, Deville & Leriche (2007) have it.")
-    return [momentum, initial,
+    return [momentum, *([_subgrid(o)] if o.les else []), initial,
             Section("Boundary conditions", text, tuple(equations), tuple(symbols),
                     " ".join(filter(None, (_PRESSURE_3D, after))))]
+
+
+#: The large eddies' equations: the viscous term with the eddy viscosity of the small ones.
+_RESOLVED = (" $\\mathbf{u}$ is the velocity of the eddies that the cells resolve, and an eddy "
+             "viscosity $\\nu_t$ takes from them what the smaller ones would.")
+_LES_STRESS = r"\nabla \cdot \left[2 (\nu + \nu_t)\, \mathbf{S}\right]"
+_LES_SYMBOLS = (Symbol(r"\nu_t", "eddy viscosity of the eddies that the cells do not resolve"),
+                Symbol(r"\mathbf{S}", "rate of strain of the resolved velocity"))
+
+
+def _subgrid(o: Options) -> Section:
+    """The eddy viscosity of a model of large-eddy simulation."""
+    kind = SUBGRID_TYPES[o.subgrid]
+    channel = o.problem == "les_channel"
+    strain = (r"\mathbf{S} = \frac{1}{2} \left(\nabla \mathbf{u} + \nabla "
+              r"\mathbf{u}^{\mathsf{T}}\right), \quad |\mathbf{S}| = \sqrt{2\, \mathbf{S} : "
+              r"\mathbf{S}}")
+    width = r"\Delta = \left(\Delta x\, \Delta y\, \Delta z\right)^{1/3}"
+    symbols = [*_LES_SYMBOLS, Symbol(r"\Delta", "width of the filter, the cube root of the cell's "
+                                     "volume"),
+               Symbol(r"\Delta x, \Delta y, \Delta z", "widths of the control volume")]
+    if o.subgrid == "smagorinsky":
+        text = ("`Smagorinsky()` takes the small eddies' viscosity from the rate of strain of the "
+                "large ones:")
+        equations = [r"\nu_t = \left(C_s\, d\, \Delta\right)^2 |\mathbf{S}|", strain, width]
+        symbols += [Symbol("C_s", "constant of the model, 0.18 by default", f"{kind}:constant"),
+                    Symbol("d", "damping next to the walls, 1 by default", f"{kind}:damping")]
+        after = ("It does not vanish at a wall, where too much eddy viscosity can turn the flow "
+                 "laminar"
+                 + (": the script damps it as van Driest does, $d = 1 - e^{-y^+ / 25}$, $y^+$ being "
+                    "the distance to the nearest wall in wall units." if channel else
+                    ", unless a `damping` lessens it there."))
+    elif o.subgrid == "wale":
+        text = ("`WALE()`, the wall-adapting local eddy viscosity of Ducros, Nicoud & Poinsot "
+                "(1998), takes the rotation as well as the strain of the large eddies:")
+        equations = [r"\nu_t = (C_w \Delta)^2 \frac{(\mathbf{S}^d : \mathbf{S}^d)^{3/2}}"
+                     r"{(\mathbf{S} : \mathbf{S})^{5/2} + (\mathbf{S}^d : \mathbf{S}^d)^{5/4}}",
+                     r"\mathbf{S}^d = \frac{1}{2} \left(\mathbf{g}^2 + (\mathbf{g}^2)^{\mathsf{T}}"
+                     r"\right) - \frac{1}{3} \mathrm{tr}(\mathbf{g}^2)\, \mathbf{I}, \quad "
+                     r"g_{ab} = \frac{\partial u_a}{\partial x_b}",
+                     strain.split(", \\quad")[0], width]
+        symbols += [Symbol("C_w", "constant of the model, 0.586 by default", f"{kind}:constant"),
+                    Symbol(r"\mathbf{S}^d", "traceless symmetric part of $\\mathbf{g}^2$"),
+                    Symbol(r"\mathbf{g}", "gradient of the resolved velocity"),
+                    Symbol(r"\mathbf{I}", "identity")]
+        after = ("It vanishes in a pure shear, and next to a wall falls as the cube of the distance "
+                 "to it, without damping.")
+    elif o.subgrid == "vreman":
+        text = ("`Vreman()` takes Vreman's (2004) model, whose filter has the cell's width along "
+                "each direction:")
+        equations = [r"\nu_t = c_v \sqrt{\frac{B_\beta}{\alpha_{ij} \alpha_{ij}}}, \quad "
+                     r"\alpha_{ij} = \frac{\partial u_j}{\partial x_i}, \quad \beta_{ij} = "
+                     r"\Delta_m^2 \alpha_{mi} \alpha_{mj}",
+                     r"B_\beta = \beta_{11} \beta_{22} - \beta_{12}^2 + \beta_{11} \beta_{33} - "
+                     r"\beta_{13}^2 + \beta_{22} \beta_{33} - \beta_{23}^2",
+                     strain.split(", \\quad")[0]]
+        symbols = [*_LES_SYMBOLS,
+                   Symbol("c_v", "constant of the model, 0.07 by default", f"{kind}:constant"),
+                   Symbol(r"\alpha_{ij}, \beta_{ij}, B_\beta", "gradient of the resolved velocity, "
+                          "its products and their invariant, summed over repeated indices"),
+                   Symbol(r"\Delta_m", "width of the cell along direction $m$")]
+        after = "It vanishes in a pure shear and at a wall, without damping."
+    else:
+        text = ("`DynamicSmagorinsky()` takes the coefficient of Smagorinsky's model from the "
+                "resolved velocity itself, by a second filter twice as wide, as Bouffanais, "
+                "Deville & Leriche (2007) write it:")
+        equations = [r"\nu_t = C_d\, \Delta^2 |\mathbf{S}|, \quad C_d = \frac{\mathbf{M} : "
+                     r"\mathbf{L}^d}{\mathbf{M} : \mathbf{M}}",
+                     r"\mathbf{L} = \widehat{\mathbf{u} \otimes \mathbf{u}} - "
+                     r"\widehat{\mathbf{u}} \otimes \widehat{\mathbf{u}}, \quad \mathbf{M} = "
+                     r"2 \Delta^2\, \widehat{|\mathbf{S}| \mathbf{S}} - 2 (2 \Delta)^2 "
+                     r"|\widehat{\mathbf{S}}|\, \widehat{\mathbf{S}}", strain, width]
+        symbols += [Symbol("C_d", "coefficient, clipped to between 0 and $0.18^2$",
+                           f"{kind}:max_coefficient"),
+                    Symbol(r"\mathbf{L}, \mathbf{L}^d", "stress of the eddies between the two "
+                           "filters, and its traceless part"),
+                    Symbol(r"\mathbf{M}", "what the model gives that stress, over $C_d$"),
+                    Symbol(r"\widehat{\cdot}", "the second filter")]
+        after = ("The coefficient falls to zero where the flow is laminar and at a wall."
+                 + (" The script averages $\\mathbf{M} : \\mathbf{L}^d$ and $\\mathbf{M} : "
+                    "\\mathbf{M}$ along $x$ and $z$, where the mean flow does not change, which "
+                    "steadies it (`average`)." if channel else ""))
+    return Section("Eddy viscosity", text, tuple(equations), tuple(symbols), after
+                   + " MAC2 works $\\nu_t$ out at the cells' centres, and takes the shear stresses "
+                   "at their edges with the mean of the four cells around each.")
+
+
+def _les_channel_sections(o: Options) -> list[Section]:
+    """The fully developed turbulent channel in 3D, its large eddies resolved."""
+    kind = "TurbulentChannel3D"
+    momentum = Section(
+        "Mass and momentum",
+        "An incompressible fluid flows between two walls at $y = 0$ and $y = 2$, in the box "
+        "$(0, L_x) \\times (0, 2) \\times (0, L_z)$. " + _FLOWS + _RESOLVED,
+        (r"\nabla \cdot \mathbf{u} = 0", _MOMENTUM + _LES_STRESS + r" + \mathbf{f}",
+         r"\nu = \frac{1}{\mathrm{Re}_\tau}, \quad \mathbf{f} = (1, 0, 0)"),
+        (SYMBOL_U3, SYMBOL_P, SYMBOL_T, SYMBOL_NU,
+         Symbol(r"\mathrm{Re}_\tau", "friction Reynolds number, of the friction velocity and the "
+                "channel's half height", f"{kind}:Re_τ"),
+         Symbol(r"\mathbf{f}", "force that stands for the mean pressure gradient",
+                "SwirlCFD.forcing"),
+         Symbol("L_x", "length of the box", f"{kind}:Lx"),
+         Symbol("L_z", "depth of the box", f"{kind}:Lz"), *_LES_SYMBOLS),
+        "Lengths are in units of the channel's half height, and velocities in units of the "
+        "friction velocity: once the flow is steady in the mean, the force balances the mean "
+        "shear stress on the walls, 1. `TurbulentChannel3D()` is at $\\mathrm{Re}_\\tau = 180$ in "
+        "a box $2 \\pi$ long and $\\pi$ deep. $\\nabla$ takes the derivatives along $x$, $y$ and "
+        "$z$.")
+    initial = Section(
+        "Initial condition",
+        "The flow starts from the 1/7 power law and eddies that set off the turbulence, the curl "
+        "of a field that vanishes at the walls with its derivative:",
+        (r"\mathbf{u}(x, y, z, 0) = \left(\frac{8}{7} U_b\, (1 - |1 - y|)^{1/7}, 0, 0\right) + "
+         r"A\, \nabla \times \left[y^2 (2 - y)^2 (P, 0, Q)\right]",),
+        (Symbol("U_b", "bulk velocity of the log law", "SwirlCFD.channel_bulk"),
+         Symbol("A", "amplitude of the eddies, 0.25 by default", f"{kind}:amplitude"),
+         Symbol("P, Q", "sums of three waves along $x$ and $z$ each")),
+        "The eddies grow into turbulence, and the statistics of the flow count from when it has "
+        "forgotten how it started.")
+    return [momentum, _subgrid(o), initial, Section(
+        "Boundary conditions", "The walls are at rest, and the flow is periodic along $x$ and $z$.",
+        (_WALLS_3D + r"y = 0,\ y = 2",
+         r"\mathbf{u}(x + L_x, y, z, t) = \mathbf{u}(x, y, z + L_z, t) = "
+         r"\mathbf{u}(x, y, z, t)"), (), "The pressure is periodic along them too. "
+        + _PRESSURE_3D)]
 
 
 def _beltrami_sections() -> list[Section]:
@@ -4453,11 +4616,23 @@ _PHRASES = {
 }
 
 
+def _subgrid_summary(o: Options) -> str:
+    """The sentence that names the model of large-eddy simulation, or nothing without one."""
+    named = {"wale": "The WALE model", "smagorinsky": "Smagorinsky's model",
+             "vreman": "Vreman's model", "dynamic": "The dynamic Smagorinsky model"}
+    return (f" {named[o.subgrid]} stands for the eddies its cells do not resolve." if o.les
+            else "")
+
+
 def _problem_summary(o: Options) -> str:
     """The sentences that name one of the package's problems."""
     if o.problem == "cube":
         return ("A lid-driven cavity in 3D: a cube of no-slip walls, whose lid slides along $x$"
-                + (", slowing to rest at its edges" if o.regularized else "") + ".")
+                + (", slowing to rest at its edges" if o.regularized else "") + "."
+                + _subgrid_summary(o))
+    if o.problem == "les_channel":
+        return ("A turbulent channel in 3D: the flow between two walls at rest, periodic along $x$ "
+                "and $z$ and driven by a pressure gradient." + _subgrid_summary(o))
     if o.problem == "beltrami":
         return ("A Beltrami flow in 3D: the Arnold–Beltrami–Childress flow, an exact solution "
                 "that decays in a box periodic along $x$, $y$ and $z$.")
@@ -4754,15 +4929,20 @@ def _problem_assumptions(o: Options) -> list[str]:
     if o.spatial:
         return (["The fluid is incompressible and Newtonian, with a constant density and "
                  "viscosity.",
-                 "The flow is three-dimensional, and no body force acts on it.",
+                 "The flow is three-dimensional, and no body force acts on it"
+                 + (" but the force that stands for the pressure gradient."
+                    if o.problem == "les_channel" else "."),
                  "The equations are nondimensional, and $p$ is the pressure divided by the "
                  "density.",
                  "No side fixes the pressure, which is determined only up to a constant."]
                 + (["The flow repeats along $x$, $y$ and $z$ with the period $L$."]
                    if o.problem == "beltrami" else
+                   ["The flow repeats along $x$ and $z$ with the periods $L_x$ and $L_z$."]
+                   if o.problem == "les_channel" else
                    ["The lid starts at full speed at once."]
                    + ["The flow repeats along $z$ with the period $L_z$."]
-                   * (o.problem == "extruded")))
+                   * (o.problem == "extruded"))
+                + ["The small eddies act on the large ones as a viscosity does."] * o.les)
     if o.problem in TURBULENT_PROBLEMS:
         channel = o.problem == "turbulent_channel"
         return (["The fluid is incompressible and Newtonian, with a constant density and "
